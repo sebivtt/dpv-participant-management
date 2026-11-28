@@ -205,9 +205,9 @@
 
   <section class="a-abschnitt a-baustein" aria-labelledby="h-kreisauswahl">
     {% include "core/_katalogeintrag.html" with block=blocks.kreisauswahl %}
-    {# Das Feld wie in Schritt 3 (#387): mit zwei Gruppen, mit „Alle“ einer anderen Leitung (grau gestrichelt) und leer; die Knöpfe schicken nichts ab. Darunter die Kachel der Leitungsseite und beide Dialoge an ihrem Platz. #}
-    <form class="a-flaeche" id="katalog-schritt" novalidate data-nur-ansicht>{% for field in examples.audience_fields %}{% include "core/_kreisauswahl_feld.html" %}{% endfor %}</form>
-    <div class="a-kacheln">{% include "core/_teilnahmekreis.html" with audience=examples.audience_tile level=3 %}</div>
+    {# Das Feld in einer eigenen Fläche wie in Schritt 3 (#387; dort über core/_teilnahmekreis.html, hier direkt, damit der Katalog das Feld selbst zeigt): mit zwei Gruppen, mit „Alle“ einer anderen Leitung (grau gestrichelt) und leer; die Knöpfe schicken nichts ab. Daneben die Kachel der Leitungsseite, darunter beide Dialoge an ihrem Platz. #}
+    <form id="katalog-schritt" novalidate data-nur-ansicht></form>
+    <div class="a-kacheln">{% for audience in examples.audience_areas %}<section class="a-flaeche a-kachel" aria-labelledby="{{ audience.heading_id }}">{% include "core/_flaechenkopf.html" with symbol="personen" title=audience.title heading_id=audience.heading_id level=3 %}{% include "core/_kreisauswahl_feld.html" with field=audience.field %}</section>{% endfor %}{% include "core/_teilnahmekreis.html" with audience=examples.audience_tile level=3 %}</div>
     {% include "core/_kreisauswahl_dialog.html" with dialog=examples.audience_dialog preview=True %}
     {% include "core/_kreisauswahl_dialog.html" with dialog=examples.audience_confirm preview=True %}
   </section>

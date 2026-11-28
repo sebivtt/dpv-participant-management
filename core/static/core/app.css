@@ -854,11 +854,11 @@ dialog.a-dialog.ist-breit.ist-vorschau { max-width: 860px; }
 .a-textfeld textarea.form-control { min-height: 6.5rem; resize: vertical; }
 
 /* Baustein „Kreisauswahl“ (#387, Zielbild docs/zielbilder/teilnahmekreis.html; Nachklärung N1: alle Marken zart blau,
-   die Art am Symbol). Feld: Kasten mit Titel, Knopf, Satz und Marken; in Kachel und Zusammenfassung ruhig ohne Kasten. */
-.a-kreisfeld { display: grid; gap: 8px; margin-top: 16px; padding: 12px 14px; border: 1px solid var(--linie); border-radius: var(--radius-klein); }
-.a-kreisfeld.ist-ruhig { margin: 0; padding: 0; border: 0; }
+   die Art am Symbol). Feld: Satz, in Schritt 3 mit Knopf daneben, und Marken; immer in einer eigenen Fläche. */
+.a-kreisfeld { display: grid; gap: 8px; }
+/* In Schritt 3 die eigene Fläche unter den Fristen (Vorschau, 28.11.2026), mit demselben Abstand wie der Ort in Schritt 1. */
+form > .a-flaeche + .a-kachel { margin-top: 20px; }
 .a-kreisfeld-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.a-kreisfeld-titel { margin: 0; font-size: 1rem; }
 .a-kreisfeld-knopf { display: inline-flex; align-items: center; gap: 6px; }
 .a-kreisfeld-knopf .ic { width: 16px; height: 16px; }
 .a-kreisfeld-satz, .a-kreisfeld-noetig { margin: 0; color: var(--text-leise); }

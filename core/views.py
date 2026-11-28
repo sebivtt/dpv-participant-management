@@ -1500,19 +1500,20 @@ def audience_marks(parts, options: AudienceOptions | None = None) -> list[dict]:
 def audience_tile(parts, edit_href: str, edit_label) -> dict:
     """Was die Kachel „Teilnahmekreis“ (Leitungsseite, Zusammenfassung) zeigt: Marken ohne × oder „Noch nicht festgelegt“
     mit „Zum Veröffentlichen nötig.“ (Zielbild, Ansicht 5; TG1, TG2)."""
-    return {"title": event_texts.AUDIENCE, "edit_href": edit_href, "edit_label": edit_label,
-            "field": {"sentence": event_texts.AUDIENCE_TILE_TEXT, "parts": audience_marks(parts),
+    return {"title": event_texts.AUDIENCE, "heading_id": "h-teilnahmekreis", "anchor": AUDIENCE_ID,
+            "edit_href": edit_href, "edit_label": edit_label, "field": {"sentence": event_texts.AUDIENCE_TILE_TEXT, "parts": audience_marks(parts),
                       "empty": event_texts.AUDIENCE_NOT_SET, "needed": event_texts.AUDIENCE_NEEDED}}
 
 
-def audience_step_field(parts, version) -> dict:
-    """Das Feld „Teilnahmekreis“ in Schritt 3 (Zielbild, Ansichten 1 und 3): „Festlegen“ oder „Ändern“ und die Marken
-    mit ×; beide Knöpfe speichern zuerst die Fristen wie „Weiter“."""
-    return {"title": event_texts.AUDIENCE, "heading_id": "h-teilnahmekreis-feld", "anchor": AUDIENCE_ID,
-            "sentence": event_texts.AUDIENCE_STEP_TEXT, "parts": audience_marks(parts), "removable": True,
-            "form_id": STEP_FORM, "empty": event_texts.AUDIENCE_NOT_SET,
-            "action_label": event_texts.AUDIENCE_CHANGE_SHORT if parts else event_texts.AUDIENCE_SET,
-            "action_symbol": "stift" if parts else "plus"}
+def audience_step_area(parts, form_id: str = STEP_FORM) -> dict:
+    """Die Fläche „Teilnahmekreis“ in Schritt 3 unter den Fristen (Zielbild, Ansichten 1 und 3; eigene Fläche seit der
+    Vorschau, Sebastian, 28.11.2026): „Festlegen“ oder „Ändern“ und die Marken mit ×; beide Knöpfe speichern zuerst die
+    Fristen wie „Weiter“."""
+    return {"title": event_texts.AUDIENCE, "heading_id": "h-teilnahmekreis", "anchor": AUDIENCE_ID,
+            "field": {"sentence": event_texts.AUDIENCE_STEP_TEXT, "parts": audience_marks(parts), "removable": True,
+                      "form_id": form_id, "empty": event_texts.AUDIENCE_NOT_SET,
+                      "action_label": event_texts.AUDIENCE_CHANGE_SHORT if parts else event_texts.AUDIENCE_SET,
+                      "action_symbol": "stift" if parts else "plus"}}
 
 
 def _audience_choice(options: AudienceOptions, selected: dict, search: str, notes: list[tuple[str, str]],
@@ -1825,7 +1826,7 @@ def _create_page(request: HttpRequest, step: int, entry=None, form=None, hidden:
     elif step == SIGNUP_STEP:
         context.update({
             "action": reverse("event_create_registration", args=[entry.key]), "deadlines_form": form,
-            "audience_field": audience_step_field(request.rights.audience_of(entry), entry.audience_version),
+            "audience_area": audience_step_area(request.rights.audience_of(entry)),
             "deadlines_title": event_texts.DEADLINES, "hidden": list(hidden), "conflict": conflict,
             "cancel_href": reverse("event_create_cancel", args=[entry.key]),
             "back_href": reverse("event_create_invitation", args=[entry.key]), "submit_label": event_texts.NEXT,
@@ -3054,15 +3055,16 @@ def _audience_examples() -> dict:
                               action="#h-kreisauswahl", form_id="katalog-kreisauswahl", auto_id="katalog_ka_%s")
     confirm = _audience_confirm(camp, AudienceOutcome("confirm", camp, "", added=[unit_part(zugvoegel)]), [], 1,
                                 "#h-kreisauswahl", "#h-kreisauswahl")
-    field = dict(audience_step_field([unit_part(falken), unit_part(woelfe)], 1), form_id="katalog-schritt", anchor="",
-                 heading_id="h-kreisauswahl-feld")
-    foreign = dict(audience_step_field([AudiencePart(kind=AudiencePart.Kind.ALL)], 1), form_id="katalog-schritt",
-                   anchor="", heading_id="h-kreisauswahl-fremd")
-    foreign["parts"] = [dict(part, foreign=True) for part in foreign["parts"]]
-    empty = dict(audience_step_field([], 1), form_id="katalog-schritt", anchor="", heading_id="h-kreisauswahl-leer")
+    def area(parts, heading_id):
+        return dict(audience_step_area(parts, form_id="katalog-schritt"), anchor="", heading_id=heading_id)
+    field = area([unit_part(falken), unit_part(woelfe)], "h-kreisauswahl-feld")
+    foreign = area([AudiencePart(kind=AudiencePart.Kind.ALL)], "h-kreisauswahl-fremd")
+    foreign["field"]["parts"] = [dict(part, foreign=True) for part in foreign["field"]["parts"]]
+    empty = area([], "h-kreisauswahl-leer")
     return {
-        "audience_fields": [field, foreign, empty],
-        "audience_tile": audience_tile([unit_part(walhall)], "#h-kreisauswahl", event_texts.AUDIENCE_CHANGE),
+        "audience_areas": [field, foreign, empty],
+        "audience_tile": dict(audience_tile([unit_part(walhall)], "#h-kreisauswahl", event_texts.AUDIENCE_CHANGE),
+                              anchor="", heading_id="h-kreisauswahl-kachel"),
         "audience_dialog": dict(dialog, preview_id="h-kreisauswahl-dialog"),
         "audience_confirm": dict(confirm, preview_id="h-kreisauswahl-rueckfrage"),
     }
