@@ -203,6 +203,15 @@
     <div class="a-kacheln">{% for timeline in examples.timelines %}<div class="a-flaeche">{% include "core/_zeitleiste.html" %}</div>{% endfor %}</div>
   </section>
 
+  <section class="a-abschnitt a-baustein" aria-labelledby="h-kreisauswahl">
+    {% include "core/_katalogeintrag.html" with block=blocks.kreisauswahl %}
+    {# Das Feld wie in Schritt 3 (#387): mit zwei Gruppen, mit „Alle“ einer anderen Leitung (grau gestrichelt) und leer; die Knöpfe schicken nichts ab. Darunter die Kachel der Leitungsseite und beide Dialoge an ihrem Platz. #}
+    <form class="a-flaeche" id="katalog-schritt" novalidate data-nur-ansicht>{% for field in examples.audience_fields %}{% include "core/_kreisauswahl_feld.html" %}{% endfor %}</form>
+    <div class="a-kacheln">{% include "core/_teilnahmekreis.html" with audience=examples.audience_tile level=3 %}</div>
+    {% include "core/_kreisauswahl_dialog.html" with dialog=examples.audience_dialog preview=True %}
+    {% include "core/_kreisauswahl_dialog.html" with dialog=examples.audience_confirm preview=True %}
+  </section>
+
   <section class="a-abschnitt a-baustein" aria-labelledby="h-fortschritt">
     {% include "core/_katalogeintrag.html" with block=blocks.fortschritt %}
     {% include "core/_fortschritt.html" with steps=examples.steps %}

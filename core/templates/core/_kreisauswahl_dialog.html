@@ -1,0 +1,49 @@
+{% load i18n layout %}{# Baustein „Kreisauswahl“, Dialog (#387, Zielbild docs/zielbilder/teilnahmekreis.html, Ansichten 2, 4, 4b, 6 und 7): bindet den Baustein „Dialog“ unverändert ein, in seiner breiten Form (Nachklärung N2). Mit dialog.choice der Dialog „Teilnahmekreis festlegen“: oben ein Satz und die Meldungen (Ablehnung, gleichzeitiges Speichern, Hinweis auf Gewähltes einer anderen Leitung), dann die Fläche „Alle“ und aufklappbare Listen statt Reitern (Elemente details): „Organisationen“ mit „Organisation suchen“ (Baustein „Suchfeld“, Spielart „Filter“), darunter je eigener Bund „Mein Bund: …“ mit allen Organisationen als Baum und „Andere Bünde“ nur als Ganzes, dann „Rollen“. Listen und „Alle“ stehen nur da, wenn die Person dort etwas wählen darf. Beim Öffnen ist „Organisationen“ aufgeklappt, zugeklappte Listen nennen, wie viel darin gewählt ist. Unter einer gewählten Organisation steht alles als „mit dabei“ mit Haken, nicht einzeln abwählbar. „Gewählt:“ zeigt immer alles als Marken mit ×; Gewähltes ohne Kästchen (was die Person selbst nicht wählen dürfte) geht als verstecktes Feld mit. Alle Felder gehören über ihr Attribut „form“ zum Formular des Dialogs. Ohne Skript schicken „Suchen“ und × das Formular ab, und dieselbe Seite kommt mit den Häkchen wieder; mit Skript filtert die Liste beim Tippen, × und Häkchen ändern die Marken sofort (core/static/core/app.js, „Kreisauswahl“). Mit dialog.audience_confirm die Rückfrage „Teilnahmekreis jetzt ändern?“ mit „Neu dabei“ und „Nicht mehr dabei“. #}
+{% include "core/_dialog_auf.html" %}
+{% if dialog.choice %}{% with choice=dialog.choice %}
+  <div class="a-kreisauswahl" data-kreisauswahl>
+    <p class="a-ka-einleitung">{{ choice.intro }}</p>
+    {% for kind, text in choice.notes %}{% meldung kind text=text live=True %}{% endfor %}
+    {% if choice.all %}
+      <div class="a-ka-alle">
+        <input type="checkbox" class="form-check-input" id="ka-alle" name="auswahl" value="{{ choice.all.token }}" form="{{ choice.form_id }}"{% if choice.all.checked %} checked{% endif %} data-ka-marke="{{ choice.all.label }}" data-ka-symbol="welt" data-ka-entfernen="{{ choice.all.remove_label }}">
+        <label for="ka-alle"><span class="a-ka-alle-ic">{% icon "welt" %}</span><span><strong class="a-ka-name">{{ choice.all.label }}</strong><span class="a-ka-alle-text">{{ choice.all.text }}</span></span></label>
+      </div>
+    {% endif %}
+    {% if choice.units %}
+      <details class="a-ka-liste" open>
+        <summary>{% icon "organisation" %}<span class="a-ka-titel">{{ choice.units.title }}</span><span class="a-ka-zahl"{% if not choice.units.counted %} hidden{% endif %}>{{ choice.units.count }}</span></summary>
+        {% textfeld choice.units.search.suche button=choice.units.search_button filters="ka-organisationen" %}
+        <div class="a-ka-baum-rahmen" id="ka-organisationen">
+          {% for group in choice.units.groups %}
+            <p class="a-ka-unterkopf">{{ group.title }}</p>
+            <ul class="a-ka-baum">{% for item in group.items %}<li class="a-ka-eintrag ist-ebene-{{ item.level }}{% if item.included %} ist-mit-dabei{% endif %}"{% if item.above %} data-ka-ueber="{{ item.above }}"{% endif %}{% if item.hidden %} hidden{% endif %}><input type="checkbox" class="form-check-input" id="ka-{{ item.token }}" name="auswahl" value="{{ item.token }}" form="{{ choice.form_id }}"{% if item.checked or item.included %} checked{% endif %}{% if item.included %} disabled{% endif %} data-ka-marke="{{ item.label }}" data-ka-symbol="{{ item.symbol }}" data-ka-zusatz="{{ item.note }}" data-ka-entfernen="{{ item.remove_label }}"><label for="ka-{{ item.token }}"><span class="a-ka-name">{{ item.label }}</span><em class="a-ka-mit"{% if not item.included %} hidden{% endif %}>{{ choice.included_label }}</em></label></li>{% endfor %}</ul>
+          {% endfor %}
+          <p class="a-ka-keine"{% if not choice.units.nothing_found %} hidden{% endif %}>{{ choice.units.no_hits }}</p>
+        </div>
+      </details>
+    {% endif %}
+    {% if choice.roles %}
+      <details class="a-ka-liste"{% if choice.roles.open %} open{% endif %}>
+        <summary>{% icon "rolle" %}<span class="a-ka-titel">{{ choice.roles.title }}</span><span class="a-ka-zahl"{% if not choice.roles.counted %} hidden{% endif %}>{{ choice.roles.count }}</span></summary>
+        <p class="a-ka-unterkopf">{{ choice.roles.subtitle }}</p>
+        <ul class="a-ka-baum">{% for item in choice.roles.items %}<li class="a-ka-eintrag ist-ebene-0"><input type="checkbox" class="form-check-input" id="ka-{{ item.token }}" name="auswahl" value="{{ item.token }}" form="{{ choice.form_id }}"{% if item.checked %} checked{% endif %} data-ka-marke="{{ item.label }}" data-ka-symbol="{{ item.symbol }}" data-ka-entfernen="{{ item.remove_label }}"><label for="ka-{{ item.token }}"><span class="a-ka-name">{{ item.label }}</span></label></li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+    <div class="a-ka-gewaehlt">
+      <span class="a-ka-gewaehlt-wort">{{ choice.chosen_label }}</span>
+      <ul class="a-kreismarken" aria-live="polite">{% for part in choice.chosen %}<li class="a-kreismarke{% if part.foreign %} ist-fremd{% endif %}" data-ka-token="{{ part.token }}">{% icon part.symbol %}<span class="a-kreismarke-name">{{ part.label }}</span>{% if part.note %}<small>{{ part.note }}</small>{% endif %}<button type="submit" class="a-kreismarke-weg" name="weg" value="{{ part.token }}" form="{{ choice.form_id }}">{% icon "schliessen" %}<span class="sr-nur">{{ part.remove_label }}</span></button></li>{% endfor %}</ul>
+      <span class="a-ka-nichts"{% if choice.chosen %} hidden{% endif %}>{{ choice.nothing_chosen }}</span>
+      {% for token in choice.hidden_tokens %}<input type="hidden" name="auswahl" value="{{ token }}" form="{{ choice.form_id }}">{% endfor %}
+    </div>
+  </div>
+{% endwith %}{% else %}{% with confirm=dialog.audience_confirm %}
+  <p>{{ dialog.text }}</p>
+  <dl class="a-ka-aenderung">
+    <dt>{{ confirm.added_label }}</dt>
+    <dd>{% if confirm.added %}<ul class="a-kreismarken">{% for part in confirm.added %}<li class="a-kreismarke">{% icon part.symbol %}<span class="a-kreismarke-name">{{ part.label }}</span>{% if part.note %}<small>{{ part.note }}</small>{% endif %}</li>{% endfor %}</ul>{% else %}<span class="a-ka-niemand">{{ confirm.nobody }}</span>{% endif %}</dd>
+    <dt>{{ confirm.removed_label }}</dt>
+    <dd>{% if confirm.removed %}<ul class="a-kreismarken">{% for part in confirm.removed %}<li class="a-kreismarke">{% icon part.symbol %}<span class="a-kreismarke-name">{{ part.label }}</span>{% if part.note %}<small>{{ part.note }}</small>{% endif %}</li>{% endfor %}</ul>{% else %}<span class="a-ka-niemand">{{ confirm.nobody }}</span>{% endif %}</dd>
+  </dl>
+{% endwith %}{% endif %}
+{% include "core/_dialog_zu.html" %}

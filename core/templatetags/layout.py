@@ -129,7 +129,7 @@ def _textfeld(field, described_by: str = "") -> dict:
 
 
 @register.inclusion_tag("core/_textfeld.html")
-def textfeld(field, button: str = "", help_text: str = "") -> dict:
+def textfeld(field, button: str = "", help_text: str = "", filters: str = "") -> dict:
     """Gemeinsamer Baustein für Textfelder (#111), den jedes Formular statt eines eigenen Felds einbindet.
 
     `field` ist ein Feld eines Django-Formulars. Die Beschriftung steht über dem Feld, bei
@@ -140,10 +140,16 @@ def textfeld(field, button: str = "", help_text: str = "") -> dict:
 
     Als Suchfeld (#190) steht mit `button` ein Knopf zum Abschicken rechts neben dem Feld, mit
     `help_text` ein Satz darunter, mit dem Feld verknüpft.
+
+    Spielart „Filter“ (#387, Nachklärung N3): `filters` ist die Kennung einer Liste, die schon ganz auf der Seite
+    steht. Mit Skript filtert core/static/core/app.js sie beim Tippen und blendet den Knopf aus; ohne Skript heißt der
+    Knopf „suchen“ und gehört wie das Feld zum Formular aus dessen Attribut „form“. Die Kontosuche beim Benennen
+    (PK-13, PK-24) bleibt das Suchfeld ohne diese Spielart, weil jedes Suchen dort zum Limit zählt.
     """
     help_id = f"{field.auto_id}-hilfe" if help_text else ""
     context = _textfeld(field, described_by=help_id)
-    context.update(button=button, help_text=help_text, help_id=help_id)
+    context.update(button=button, help_text=help_text, help_id=help_id, filters=filters,
+                   form_id=field.field.widget.attrs.get("form", ""))
     return context
 
 
