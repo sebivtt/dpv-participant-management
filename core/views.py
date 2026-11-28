@@ -1440,6 +1440,19 @@ def event_edit_deadlines(request: HttpRequest, event: str) -> HttpResponse:
     return _event_page(request, entry, _deadlines_dialog(entry, form, version, conflict))
 
 
+# Teilnahmekreis (#387, Teil A von #361): wer die Kachel, Schritt 3 und den Dialog „Teilnahmekreis festlegen“ sieht und
+# was darin wählbar ist (TK-01 bis TK-05, TK-07). Alles kommt über `Rights.audience_options()` und
+# `Rights.edit_audience()`; Seiten lesen keine Organisationen selbst aus der Datenbank.
+AUDIENCE_ROWS = ("TK-01", "TK-02", "TK-03", "TK-04", "TK-05", "TK-07")
+
+
+@checks_rights(*EVENT_ROWS, *AUDIENCE_ROWS)
+def event_edit_audience(request: HttpRequest, event: str) -> HttpResponse:
+    """Dialog des Stifts der Kachel „Teilnahmekreis“ (#387); Gerüst, gebaut im nächsten Schritt."""
+    request.rights.event(event)
+    raise Http404
+
+
 def _publish_dialog(entry, publish: bool, error: str = "") -> dict:
     """Die Rückfrage des Schalters „Veröffentlicht“ (#359, Ansichten 6b und 6d; Baustein „Dialog“).
 
@@ -1711,6 +1724,16 @@ def event_create_registration(request: HttpRequest, event: str) -> HttpResponse:
         raise Http404
     return _create_page(request, SIGNUP_STEP, entry=entry, form=form, hidden=[("deadlines_version", version)],
                         conflict=conflict)
+
+
+@checks_rights(*EVENT_CREATE_ROWS, *AUDIENCE_ROWS)
+@cache_control(max_age=0, no_cache=True, no_store=True, must_revalidate=True, private=True)
+def event_create_audience(request: HttpRequest, event: str) -> HttpResponse:
+    """Dialog „Teilnahmekreis festlegen“ über Schritt 3 beim Anlegen (#387); Gerüst, gebaut im nächsten Schritt."""
+    entry, finished = _draft(request, event)
+    if finished:
+        return finished
+    raise Http404
 
 
 @checks_rights(*EVENT_CREATE_ROWS)

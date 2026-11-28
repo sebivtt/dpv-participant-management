@@ -90,6 +90,9 @@ class Event(PostalAddress):
     changes_close = models.DateField(null=True, blank=True, editable=False)
     # Eigener Stand für gleichzeitiges Speichern der Fristen (#360, FG7), getrennt von Grunddaten und Einladungstext.
     deadlines_version = models.PositiveIntegerField(default=1, editable=False)
+    # Eigener Stand für gleichzeitiges Speichern des Teilnahmekreises (#387, TG5); seine Bausteine stehen in
+    # `AudiencePart`, gesetzt nur über `Rights.edit_audience()`.
+    audience_version = models.PositiveIntegerField(default=1, editable=False)
 
     class Meta:
         constraints = [
@@ -192,6 +195,56 @@ class Event(PostalAddress):
     def has_begun(self, now: datetime) -> bool:
         """Hat sie zum Zeitpunkt `now` schon begonnen? Dann lässt sich die Veröffentlichung nicht zurücknehmen (Frage 3)."""
         return now >= self.begins_at()
+
+
+# Die Rollen, die als Baustein des Teilnahmekreises wählbar sind, je im ganzen Verband (#361, Frage 3); „Mitglied“ und
+# „Admin“ nicht. Reihenfolge wie im Dialog.
+AUDIENCE_ROLES = (Role.Kind.GROUP_LEAD, Role.Kind.TROOP_LEAD, Role.Kind.RING_LEAD, Role.Kind.ASSOCIATION_LEAD,
+                  Role.Kind.FEDERATION_LEAD, Role.Kind.EVENT_TEAM)
+
+
+class AudiencePart(models.Model):
+    """Ein Baustein des Teilnahmekreises einer Veranstaltung (#387, BER-04): „Alle“, eine Organisation oder eine Rolle.
+
+    Gespeichert werden nur Bausteine, nie eine Liste von Personen: Wer dazugehört, bestimmt das Tool bei jedem Aufruf
+    neu (#362). Eine Organisation umfasst alle Mitglieder und Leitungen dieser Organisation und aller darunter (#361,
+    Frage 1); eine Rolle gilt im ganzen Verband (Frage 3); „Alle“ heißt alle mit Zuordnung (BER-03). Wer welchen
+    Baustein hinzufügen darf, prüft die Rechteprüfung (`Rights.edit_audience()`); die Datenbank hält nur fest, dass
+    jeder Baustein genau zu seiner Art passt und je Veranstaltung nur einmal vorkommt. Wird eine Organisation gelöscht,
+    fällt ihr Baustein mit ihr weg; was dann gilt, klärt #108.
+    """
+
+    class Kind(models.TextChoices):
+        ALL = "alle", texts.AUDIENCE_ALL
+        UNIT = "organisation", texts.AUDIENCE_UNITS
+        ROLE = "rolle", texts.AUDIENCE_ROLES
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="audience")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    unit = models.ForeignKey(Unit, null=True, blank=True, on_delete=models.CASCADE, related_name="+")
+    role = models.CharField(max_length=30, blank=True, default="", choices=[(kind, kind.label) for kind in AUDIENCE_ROLES])
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(kind="alle") & Q(unit__isnull=True) & Q(role=""))
+                | (Q(kind="organisation") & Q(unit__isnull=False) & Q(role=""))
+                | (Q(kind="rolle") & Q(unit__isnull=True) & Q(role__in=[kind.value for kind in AUDIENCE_ROLES])),
+                name="audience_part_matches_kind"),
+            models.UniqueConstraint(fields=["event"], condition=Q(kind="alle"), name="audience_all_once"),
+            models.UniqueConstraint(fields=["event", "unit"], condition=Q(kind="organisation"),
+                                    name="audience_unit_once"),
+            models.UniqueConstraint(fields=["event", "role"], condition=Q(kind="rolle"), name="audience_role_once"),
+        ]
+
+    @property
+    def token(self) -> str:
+        """Wie der Baustein im Formular heißt: „alle“, „organisation-<Kennung>“ oder „rolle-<Art>“ (#387)."""
+        if self.kind == self.Kind.UNIT:
+            return f"{self.Kind.UNIT}-{self.unit.key}"
+        if self.kind == self.Kind.ROLE:
+            return f"{self.Kind.ROLE}-{self.role}"
+        return str(self.Kind.ALL)
 
 
 def day_begins(day: date) -> datetime:

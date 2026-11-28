@@ -5,7 +5,8 @@ Wortlaute aus dem Text von #100 und den Szenarien vom 30.10.2026, für Anmeldung
 17.11.2026, für das Anlegen in Schritten aus dem Text von #380 und seinen Szenarien vom 17.11.2026, für Zustand und
 Veröffentlichen aus dem Text von #359 und seinen Szenarien vom 17.11.2026, für den Einladungstext aus dem Text von #358,
 seiner Nachklärung und seinen Szenarien vom 17.11.2026 (Fassung nach dem Zielbild), für die Fristen aus dem Text von
-#360 und seinen Szenarien vom 17.11.2026.
+#360 und seinen Szenarien vom 17.11.2026, für den Teilnahmekreis aus dem Text von #387 und seinen Szenarien vom 17.11.2026
+(Fassung nach dem Zielbild).
 """
 
 from django.utils.translation import gettext_lazy, ngettext_lazy
@@ -182,3 +183,61 @@ REGISTERED_PERSONS = gettext_lazy("Angemeldete Personen")
 REGISTRATION_ONLY_WITH_PERSONS = gettext_lazy(
     "Eine Anmeldung entsteht nur zusammen mit ihrer Veranstaltung, ihrer Ansprechperson und mindestens einer Person.")
 NOT_REGISTERABLE = gettext_lazy("Diese Personen kannst du nicht anmelden: %(persons)s.")
+
+# Teilnahmekreis (#387, Teil A von #361): Baustein „Kreisauswahl“ in Schritt 3, Kachel „Teilnahmekreis“, Zusammenfassung,
+# Dialog „Teilnahmekreis festlegen“, Rückfrage beim Ändern einer veröffentlichten Veranstaltung und die Ablehnungen
+# (Zielbild docs/zielbilder/teilnahmekreis.html, Ansichten 1 bis 8).
+AUDIENCE = gettext_lazy("Teilnahmekreis")
+AUDIENCE_SET = gettext_lazy("Festlegen")
+AUDIENCE_CHANGE_SHORT = gettext_lazy("Ändern")
+AUDIENCE_CHANGE = gettext_lazy("Teilnahmekreis ändern")
+AUDIENCE_DIALOG = gettext_lazy("Teilnahmekreis festlegen")
+AUDIENCE_STEP_TEXT = gettext_lazy("Wer die Veranstaltung sehen und sich anmelden darf. Zum Veröffentlichen nötig.")
+AUDIENCE_TILE_TEXT = gettext_lazy("Sieht die Einladung und darf sich anmelden.")
+AUDIENCE_NOT_SET = gettext_lazy("Noch nicht festgelegt")
+AUDIENCE_NEEDED = gettext_lazy("Zum Veröffentlichen nötig.")
+AUDIENCE_INTRO = gettext_lazy("Wähle, wer die Veranstaltung sehen und sich anmelden darf. Eine Organisation schließt "
+                              "alle Organisationen darunter ein.")
+AUDIENCE_ALL = gettext_lazy("Alle")
+AUDIENCE_ALL_TEXT = gettext_lazy("Jede Person mit Zuordnung im Verband. Schließt alles andere ein; andere Auswahlen "
+                                 "entfallen.")
+AUDIENCE_UNITS = gettext_lazy("Organisationen")
+AUDIENCE_ROLES = gettext_lazy("Rollen")
+AUDIENCE_OWN_ASSOCIATION = gettext_lazy("Mein Bund: %(association)s")
+AUDIENCE_OTHER_ASSOCIATIONS = gettext_lazy("Andere Bünde")
+AUDIENCE_ROLES_EVERYWHERE = gettext_lazy("Rollen im ganzen Verband")
+AUDIENCE_SEARCH = gettext_lazy("Organisation suchen …")
+AUDIENCE_SEARCH_BUTTON = gettext_lazy("Suchen")
+AUDIENCE_NO_HITS = gettext_lazy("Keine Organisation gefunden.")
+AUDIENCE_INCLUDED = gettext_lazy("mit dabei")
+AUDIENCE_CHOSEN = gettext_lazy("Gewählt:")
+AUDIENCE_NOTHING_CHOSEN = gettext_lazy("noch nichts")
+AUDIENCE_COUNT = gettext_lazy("%(count)s gewählt")
+AUDIENCE_REMOVE = gettext_lazy("%(part)s entfernen")
+AUDIENCE_APPLY = gettext_lazy("Übernehmen")
+# Die Rollen im Plural, wie sie als Baustein heißen (Frage 3); Verbandsleitung und Team stehen für alle in der Rolle.
+AUDIENCE_ROLE_NAMES = {
+    "group_lead": gettext_lazy("Gruppenleitungen"),
+    "troop_lead": gettext_lazy("Stammesleitungen"),
+    "ring_lead": gettext_lazy("Ringleitungen"),
+    "association_lead": gettext_lazy("Bundesleitungen"),
+    "federation_lead": gettext_lazy("Verbandsleitung"),
+    "event_team": gettext_lazy("DPV-Veranstaltungsteam"),
+}
+# Mitleitung mit weniger Rechten (Frage 6): Gewähltes, das die Person selbst nicht wählen dürfte.
+AUDIENCE_FOREIGN = gettext_lazy("%(parts)s hat eine andere Leitung gewählt. Du kannst sie entfernen, aber nicht wieder "
+                                "hinzufügen.")
+# Ablehnungen des Servers (TV1 bis TV3, TV5, TV6) und gleichzeitiges Speichern (TG5, wie AG7).
+AUDIENCE_NOT_POSSIBLE = gettext_lazy("Diese Auswahl ist nicht möglich.")
+AUDIENCE_PUBLISHED_EMPTY = gettext_lazy("Die Veranstaltung ist veröffentlicht und braucht einen Teilnahmekreis. Wähle "
+                                        "mindestens eine Auswahl oder nimm die Veröffentlichung zuerst zurück.")
+NO_AUDIENCE = gettext_lazy("%(event)s hat noch keinen Teilnahmekreis. Lege ihn fest, bevor du die Veranstaltung "
+                           "veröffentlichst.")
+AUDIENCE_SAVED = gettext_lazy("Der Teilnahmekreis von %(event)s ist gespeichert.")
+# Rückfrage beim Ändern einer veröffentlichten Veranstaltung (Frage 5, T7; Zielbild Ansicht 7).
+AUDIENCE_CONFIRM_QUESTION = gettext_lazy("Teilnahmekreis jetzt ändern?")
+AUDIENCE_CONFIRM_TEXT = gettext_lazy("%(event)s ist veröffentlicht. Die Änderung wirkt sofort:")
+AUDIENCE_ADDED = gettext_lazy("Neu dabei")
+AUDIENCE_REMOVED = gettext_lazy("Nicht mehr dabei")
+AUDIENCE_NOBODY = gettext_lazy("niemand")
+AUDIENCE_CONFIRM_BUTTON = gettext_lazy("Ändern")
