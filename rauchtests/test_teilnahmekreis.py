@@ -53,6 +53,12 @@ def _boreas_mit_zugvoegeln() -> Unit:
     return Unit.objects.get(name="Sippe Falken")
 
 
+def _marke(where) -> None:
+    """Genau eine Marke „Sippe Falken“ mit „Stamm Walhall“ klein daneben."""
+    expect(where.locator(".a-kreismarke .a-kreismarke-name")).to_have_text(["Sippe Falken"])
+    expect(where.locator(".a-kreismarke small")).to_have_text(["Stamm Walhall"])
+
+
 def _sichtbar(page: Page) -> list[str]:
     """Die Namen der Einträge im Dialog, die gerade zu sehen sind."""
     return page.locator("dialog .a-ka-eintrag:visible .a-ka-name").all_inner_texts()
@@ -92,7 +98,7 @@ def _mit_der_tastatur(page: Page, steps: int) -> None:
     _all_visible(_stations_to_element(page, box, steps=10))
     page.keyboard.press(" ")
     expect(page.locator(box)).to_be_checked()
-    expect(dialog.locator(".a-ka-gewaehlt .a-kreismarke")).to_have_text(["Sippe Falken Stamm Walhall"])
+    _marke(dialog.locator(".a-ka-gewaehlt"))
     expect(dialog.locator("summary .a-ka-zahl").first).to_have_text("1 gewählt")
     # Leeren zeigt wieder alles; das Häkchen bleibt (TG9).
     page.locator(SEARCH).fill("")
@@ -103,7 +109,7 @@ def _mit_der_tastatur(page: Page, steps: int) -> None:
     _all_visible(_stations_to_element(page, SUBMIT, steps=20))
     page.keyboard.press("Enter")
     page.wait_for_url(f"{LIST}{entry.key}/anlegen/anmeldung/**")
-    expect(page.locator(".a-kreisfeld .a-kreismarke")).to_have_text(["Sippe Falken Stamm Walhall"])
+    _marke(page.locator(".a-kreisfeld"))
     _no_side_scroll(page)
     assert run_axe(page) == []
 
@@ -137,7 +143,7 @@ def _ohne_skript(page: Page) -> None:
 
     page.wait_for_url(f"{LIST}{entry.key}/**")
     expect(page.get_by_text("Der Teilnahmekreis von Pfingstlager 2028 ist gespeichert.")).to_be_visible()
-    expect(page.locator(f"{TILE} .a-kreismarke")).to_have_text(["Sippe Falken Stamm Walhall"])
+    _marke(page.locator(TILE))
     _no_side_scroll(page)
 
 
