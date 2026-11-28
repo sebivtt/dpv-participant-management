@@ -20,7 +20,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from events.models import Event
+from events.models import AudiencePart, Event
 from tests.test_benennen import dialog_of, short_notices
 from tests.test_gestaltung import _all, _attr, _by_tag, _classes, _one, _text, _tree, _visible_text
 from tests.test_nicht_gefunden import assert_like_missing
@@ -68,7 +68,14 @@ def pfingstlager(org):
     found = event_of(org.wanda, "Pfingstlager 2028", date(2028, 6, 2), date(2028, 6, 5))
     found.start_time, found.end_time, found.location = time(18, 0), time(12, 0), "Burg Ludwigstein"
     found.save()
-    return found
+    # Seit #387 lässt sich nur mit Teilnahmekreis veröffentlichen (TV5).
+    return with_audience(found, org.walhall)
+
+
+def with_audience(entry, unit) -> Event:
+    """Dieselbe Veranstaltung mit `unit` als Teilnahmekreis; ohne lässt sie sich seit #387 nicht veröffentlichen (TV5)."""
+    AudiencePart.objects.create(event=entry, kind=AudiencePart.Kind.UNIT, unit=unit)
+    return entry
 
 
 def published(entry) -> Event:

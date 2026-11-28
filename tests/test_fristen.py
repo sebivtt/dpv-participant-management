@@ -26,7 +26,7 @@ from tests.test_grunddaten import _one_after_the_other
 from tests.test_nicht_gefunden import assert_like_missing
 from tests.test_organisation import client_for, page_tree, unit_address
 from tests.test_veranstaltungen import LIST, SCRIPT, build_people, edit_address, event_address, event_of, field_errors
-from tests.test_veroeffentlichen import at, page_state, publish_address, published
+from tests.test_veroeffentlichen import at, page_state, publish_address, published, with_audience
 
 pytestmark = pytest.mark.django_db
 
@@ -58,7 +58,8 @@ def lager(org, **deadlines) -> Event:
     for name, value in deadlines.items():
         setattr(found, name, value)
     found.save()
-    return found
+    # Seit #387 lässt sich nur mit Teilnahmekreis veröffentlichen (TV5).
+    return with_audience(found, org.walhall)
 
 
 @pytest.fixture
@@ -326,7 +327,7 @@ def test_f3_der_stift_der_kachel_fuehrt_zum_dialog(org, pfingstlager):
 
 
 def test_f4_ohne_fristen_offen_vom_veroeffentlichen_bis_zum_beginn(org):
-    aktion = event_of(org.wanda, "Sippenaktion Falken", date(2028, 1, 21), date(2028, 1, 23))
+    aktion = with_audience(event_of(org.wanda, "Sippenaktion Falken", date(2028, 1, 21), date(2028, 1, 23)), org.falken)
 
     assert publish_lines(org.wanda, aktion)[1:] == ["Die Anmeldung öffnet sofort und läuft bis zum Beginn."]
     assert tile_of(org.wanda, aktion) == [
