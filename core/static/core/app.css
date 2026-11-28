@@ -895,6 +895,9 @@ dialog.a-dialog.ist-breit.ist-vorschau { max-width: 860px; }
 .a-ka-eintrag[hidden] { display: none; }
 .a-ka-eintrag:hover { background: var(--grund); }
 .a-ka-eintrag .form-check-input { flex: none; width: 20px; height: 20px; margin: 0; }
+/* Fokusrahmen wie bei der Auswahl im Dialog; Bootstrap nimmt ihn den Kästchen sonst weg. */
+.a-kreisauswahl .form-check-input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; box-shadow: none; }
+.a-ka-liste > summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; border-radius: 4px; }
 .a-ka-eintrag label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; cursor: pointer; overflow-wrap: anywhere; }
 .a-ka-eintrag.ist-ebene-1 { padding-left: 32px; }
 .a-ka-eintrag.ist-ebene-2 { padding-left: 56px; }
