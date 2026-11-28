@@ -235,6 +235,19 @@ def test_t1_wanda_waehlt_in_schritt_3_stamm_walhall(org, pfingstlager):
     assert stift_href(page) == dialog_address(entry)
 
 
+def test_schritt_3_zeigt_den_teilnahmekreis_als_eigene_flaeche_unter_den_fristen(org, pfingstlager):
+    """Anmerkung aus der Vorschau (Sebastian, 28.11.2026): eigene Fläche mit Überschrift, nicht in den Fristen."""
+    entry = creating(pfingstlager, org.wanda)
+    root = _tree(client_for(org.wanda).get(step_address(entry)))
+    deadlines_area = _one(_by_tag(root, "section", aria_labelledby="h-fristen"))
+    assert _all(deadlines_area, lambda e: "a-kreisfeld" in _classes(e)) == []
+    area = tile(root)
+    assert _text(_one(_by_tag(area, "h2", id="h-teilnahmekreis"))) == "Teilnahmekreis"
+    assert field_of(area) is field_of(root)
+    sections = [_attr(e, "aria-labelledby") for e in _by_tag(root, "section")]
+    assert sections.index("h-teilnahmekreis") == sections.index("h-fristen") + 1
+
+
 @pytest.mark.rechtematrix("TK-01")
 def test_t2_wanda_waehlt_sippe_falken_und_meute_woelfe(org, pfingstlager):
     client = client_for(org.wanda)
