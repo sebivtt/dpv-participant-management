@@ -885,6 +885,11 @@ dialog.a-dialog.ist-breit.ist-vorschau { max-width: 860px; }
 .a-ka-liste { padding: 10px 12px; border: 1px solid var(--linie); border-radius: var(--radius-klein); }
 .a-ka-liste > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; }
 .a-ka-liste > summary .ic { width: 18px; height: 18px; flex: none; }
+/* Zeichen zum Auf- und Zuklappen rechts (Zielbild ⌄ und ⌃), statt des Dreiecks des Browsers. */
+.a-ka-liste > summary { list-style: none; }
+.a-ka-liste > summary::-webkit-details-marker { display: none; }
+.a-ka-liste > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 4px 6px; border-right: 2px solid var(--text-leise); border-bottom: 2px solid var(--text-leise); transform: rotate(45deg); }
+.a-ka-liste[open] > summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
 .a-ka-titel { flex: 1; }
 .a-ka-zahl { color: var(--text-leise); font-weight: 600; font-size: .875rem; }
 .a-ka-liste[open] > summary { margin-bottom: 10px; }
