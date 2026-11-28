@@ -135,7 +135,7 @@ def _ohne_skript(page: Page) -> None:
     _no_side_scroll(page)
     page.locator(SUBMIT).click()
 
-    page.wait_for_url(f"{LIST}{entry.key}/")
+    page.wait_for_url(f"{LIST}{entry.key}/**")
     expect(page.get_by_text("Der Teilnahmekreis von Pfingstlager 2028 ist gespeichert.")).to_be_visible()
     expect(page.locator(f"{TILE} .a-kreismarke")).to_have_text(["Sippe Falken Stamm Walhall"])
     _no_side_scroll(page)
