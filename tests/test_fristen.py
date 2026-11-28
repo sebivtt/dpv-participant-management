@@ -215,8 +215,10 @@ def test_f1_in_der_zusammenfassung_steht_anmeldung_neben_grunddaten(org):
     root = _tree(client_for(org.wanda).get(summary_address(entwurf)))
     tiles = _one(_all(root, lambda e: "a-kacheln" in _classes(e)))
 
+    # Seit #387 steht daneben die Kachel „Teilnahmekreis“.
     assert [_attr(section, "aria-labelledby") for section in _by_tag(tiles, "section")] == ["h-grunddaten",
-                                                                                          "h-anmeldung"]
+                                                                                          "h-anmeldung",
+                                                                                          "h-teilnahmekreis"]
     sections = [_attr(section, "aria-labelledby") for section in _by_tag(root, "section")]
     assert sections.index("h-anmeldung") < sections.index("h-einladungstext")
 
@@ -356,7 +358,7 @@ def test_f4_die_zusammenfassung_zeigt_fehlende_fristen_wie_die_kachel(org):
 
 
 def test_f5_nur_anmeldeschluss(org, monkeypatch):
-    thing = event_of(org.wanda, "Stammesthing Walhall", date(2028, 1, 14), date(2028, 1, 16))
+    thing = with_audience(event_of(org.wanda, "Stammesthing Walhall", date(2028, 1, 14), date(2028, 1, 16)), org.walhall)
     thing.registration_closes = date(2028, 1, 9)
     thing.save()
     assert publish_lines(org.wanda, thing)[1:] == ["Die Anmeldung öffnet sofort und läuft bis 09.01.2028."]
@@ -372,7 +374,8 @@ def test_f5_nur_anmeldeschluss(org, monkeypatch):
 
 
 def test_f6_nur_anmeldestart(org, monkeypatch):
-    treffen = event_of(org.wanda, "Vorbereitungstreffen 2028", date(2028, 7, 7), date(2028, 7, 9))
+    treffen = with_audience(event_of(org.wanda, "Vorbereitungstreffen 2028", date(2028, 7, 7), date(2028, 7, 9)),
+                            org.walhall)
     treffen.registration_opens = date(2028, 3, 1)
     treffen.save()
     assert publish_lines(org.wanda, treffen)[1:] == ["Die Anmeldung öffnet am 01.03.2028 und läuft bis zum Beginn."]

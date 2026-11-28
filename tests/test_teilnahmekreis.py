@@ -242,11 +242,10 @@ def test_t2_wanda_waehlt_sippe_falken_und_meute_woelfe(org, pfingstlager):
     assert choose(client, dialog_address(pfingstlager), pfingstlager, token(org.falken), token(org.woelfe)).status_code == 302
 
     assert parts_of(pfingstlager) == {token(org.falken), token(org.woelfe)}
+    page = client.get(event_address(pfingstlager))
+    assert short_notices(page) == ["Der Teilnahmekreis von Pfingstlager 2028 ist gespeichert."]
     # Gruppen nennen die Organisation darüber, weil Gruppen gleich heißen dürfen (Zielbild, Ansicht 3).
-    assert marks(tile(_tree(client.get(event_address(pfingstlager))))) == ["Meute Wölfe Stamm Walhall",
-                                                                          "Sippe Falken Stamm Walhall"]
-    assert "Der Teilnahmekreis von Pfingstlager 2028 ist gespeichert." in short_notices(
-        client.get(event_address(pfingstlager)))
+    assert marks(tile(_tree(page))) == ["Meute Wölfe Stamm Walhall", "Sippe Falken Stamm Walhall"]
 
 
 @pytest.mark.rechtematrix("TK-01")

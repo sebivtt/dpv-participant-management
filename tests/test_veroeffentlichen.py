@@ -315,7 +315,8 @@ def test_z8_ohne_uhrzeit_gilt_der_ganze_tag(org, monkeypatch):
 @pytest.mark.rechtematrix("VA-08")
 def test_z9_beginn_heute_ist_erlaubt_auch_nach_der_uhrzeit(org, monkeypatch):
     at(monkeypatch, 2028, 1, 5, 14, 0)
-    treffen = event_of(org.wanda, "Leitungstreffen Walhall", date(2028, 1, 5), date(2028, 1, 7))
+    treffen = with_audience(event_of(org.wanda, "Leitungstreffen Walhall", date(2028, 1, 5), date(2028, 1, 7)),
+                            org.walhall)
     treffen.start_time = time(10, 0)
     treffen.save()
     assert switch(org.wanda, treffen)["locked"] is False
@@ -447,7 +448,8 @@ def test_zg1_veranstaltungen_aus_p2_werden_beim_umbau_entwuerfe(org):
 
 
 def test_zg2_alter_entwurf_bleibt_entwurf_bis_der_beginn_in_der_zukunft_liegt(org):
-    winterfahrt = event_of(org.wanda, "Winterfahrt 2027", date(2027, 12, 27), date(2027, 12, 30))
+    winterfahrt = with_audience(event_of(org.wanda, "Winterfahrt 2027", date(2027, 12, 27), date(2027, 12, 30)),
+                                org.walhall)
     client = client_for(org.wanda)
     assert page_state(org.wanda, winterfahrt, client=client) == (DRAFT, PAST)
     assert switch(org.wanda, winterfahrt, client=client)["locked"] is True
@@ -610,7 +612,7 @@ def test_veroeffentlichen_waehrend_des_anlegens_beendet_das_anlegen(org):
 
     client = client_for(org.wanda)
     assert weiter(org.wanda, client=client).status_code == 302
-    entry = Event.objects.get(name="Pfingstlager 2028")
+    entry = with_audience(Event.objects.get(name="Pfingstlager 2028"), org.walhall)
     assert entry.creating_by_id == org.wanda.pk
 
     assert confirm_publish(org.wanda, entry, client=client).status_code == 302
