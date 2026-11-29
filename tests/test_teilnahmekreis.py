@@ -373,7 +373,7 @@ def test_fremd_gewaehltes_zaehlt_nicht_mit_und_bleibt_beim_suchen(org):
 
     searched = _tree(choose(client_for(org.fiete), dialog_address(treffen), treffen, ALL, token(org.mosaik),
                             token(org.falken), suchen="1", suche="Fal"))
-    assert chosen(searched) == ["Alle (fremd)", "DPBM Mosaik (fremd)", "Sippe Falken"]
+    assert chosen(searched) == ["Alle (fremd)", "DPBM Mosaik (fremd)", "Sippe Falken Stamm Walhall"]
     hidden = [_attr(e, "value") for e in _all(searched, lambda e: e.name == "input" and _attr(e, "type") == "hidden"
                                                and _attr(e, "name") == "auswahl")]
     assert hidden == [ALL, token(org.mosaik)]
