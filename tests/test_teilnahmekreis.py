@@ -391,6 +391,26 @@ def test_tv1_auch_aus_dem_skript_und_mit_unbekannter_kennung_speichert_nichts(or
     assert choose(client, dialog_address(pfingstlager), pfingstlager, token(org.zugvoegel)).status_code == 302
 
 
+@pytest.mark.rechtematrix("TK-03", "TK-07")
+@pytest.mark.parametrize("button", [{"suchen": "1", "suche": ""}, {"weg": "rolle-member"}])
+def test_tv1_suchen_und_kreuz_zeigen_keine_fremden_organisationen(org, pfingstlager, button):
+    """Befund H1 der unabhängigen Prüfung: „Suchen“ und × speichern nicht, zeigen aber das Gewählte als Marken; ein
+    manipuliertes Formular darf dabei keine Namen aus fremden Bünden zeigen und nicht verraten, ob es eine Kennung gibt."""
+    client = client_for(org.wanda)
+    give_parts(pfingstlager, token(org.zugvoegel))
+
+    foreign = _tree(choose(client, dialog_address(pfingstlager), pfingstlager, token(org.walhall),
+                           token(org.leuchtturm), token(org.mosaik), ALL, **button))
+    unknown = _tree(choose(client, dialog_address(pfingstlager), pfingstlager, token(org.walhall),
+                           "organisation-" + "a" * 24, **button))
+
+    for root in (foreign, unknown):
+        assert chosen(root) == ["Stamm Walhall"]
+        assert not any("andere Leitung" in note for note in notes_in(root))
+        assert "Leuchtturm" not in _visible_text(root) and "Mosaik" not in _visible_text(root)
+    assert parts_of(pfingstlager) == {token(org.zugvoegel)}
+
+
 @pytest.mark.rechtematrix("TK-02", "TK-03", "TK-07")
 @pytest.mark.parametrize("who", ["bruno", "vera"])
 def test_tv2_ueber_die_bundesgrenze_nur_ganze_buende(org, who):

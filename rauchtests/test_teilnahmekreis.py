@@ -17,7 +17,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from playwright.sync_api import Page, expect
 
-from events.models import Event
+from events.models import AudiencePart, Event
 from rauchtests.conftest import BASE, expect_modal, login, run_axe
 from rauchtests.test_organisation import _no_side_scroll
 from rauchtests.test_rauchtest import _all_visible, _stations_to_element
@@ -120,6 +120,39 @@ def test_am_pc_nur_mit_der_tastatur(pc):
 
 def test_am_handy_nur_mit_der_tastatur(handy):
     _mit_der_tastatur(handy, steps=30)
+
+
+def test_einzeln_gewaehlte_gruppe_bleibt_beim_abwaehlen_der_organisation_darueber(pc):
+    """Befund M1 der unabhängigen Prüfung: Gespeichert sind „Stamm Walhall“ und „Sippe Falken“ (TG7). Wer mit Skript den
+    Haken bei Walhall setzt oder wegnimmt, ändert an der einzeln gewählten Sippe nichts, wie der Server sie zeigt;
+    „Übernehmen“ speichert dann nur „Sippe Falken“."""
+    login(pc)
+    falken = _boreas_mit_zugvoegeln()
+    walhall = falken.parent
+    entry = _pfingstlager(creating=False)
+    for unit in (walhall, falken):
+        AudiencePart.objects.create(event=entry, kind=AudiencePart.Kind.UNIT, unit=unit)
+    pc.goto(f"{LIST}{entry.key}/teilnahmekreis/")
+    walhall_box = pc.locator(f'dialog input[value="organisation-{walhall.key}"]')
+    falken_box = pc.locator(f'dialog input[value="organisation-{falken.key}"]')
+    marks = pc.locator("dialog .a-ka-gewaehlt .a-kreismarke-name")
+    expect(falken_box).to_be_checked()
+    expect(falken_box).to_be_enabled()
+
+    walhall_box.uncheck()
+    expect(falken_box).to_be_checked()
+    expect(falken_box).to_be_enabled()
+    expect(marks).to_have_text(["Sippe Falken"])
+    walhall_box.check()
+    expect(falken_box).to_be_checked()
+    expect(falken_box).to_be_enabled()
+    expect(marks).to_have_text(["Sippe Falken", "Stamm Walhall"])
+    walhall_box.uncheck()
+
+    pc.locator(SUBMIT).click()
+    pc.wait_for_url(f"{LIST}{entry.key}/**")
+    _marke(pc.locator(TILE))
+    assert {part.unit_id for part in entry.audience.all()} == {falken.pk}
 
 
 def _ohne_skript(page: Page) -> None:
