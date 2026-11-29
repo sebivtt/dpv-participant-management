@@ -522,6 +522,9 @@ KENNUNGEN = {
     "R38": "Vorübergehenden Vorschau-Test löschen",
     "R39": "Pull Request als Entwurf vor der unabhängigen Prüfung",  # #348, Szenarien S1 und S2
     "R40": "Stand nach jedem eingetragenen Issue neu schreiben",  # #353, Szenarien S1 und S6
+    "R41": "Aufräumen: Sicherungstests im Test-Commit",  # #247
+    "R42": "Aufräumen: bestehende Tests bleiben unverändert",  # #247
+    "R43": "Aufräumen: ein Unter-Issue je Bereich",  # #247
 }
 
 
