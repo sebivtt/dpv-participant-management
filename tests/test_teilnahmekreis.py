@@ -357,18 +357,26 @@ def test_t8_fiete_als_mitleitung_entfernt_alle_und_waehlt_sippe_falken(org):
     assert parts_of(treffen) == {token(org.falken)}
 
 
-def test_fremd_gewaehltes_zaehlt_nicht_mit_und_mehrere_namen_im_plural(org):
-    """Befunde G1 und G2 der unabhängigen Prüfung: „1 gewählt“ zählt nur die eigenen Kästchen, wie das Skript; bei
-    mehreren fremden Bausteinen steht der Satz im Plural."""
+def test_fremd_gewaehltes_zaehlt_nicht_mit_und_bleibt_beim_suchen(org):
+    """Befund G1 der unabhängigen Prüfung: „1 gewählt“ zählt nur die eigenen Kästchen, wie das Skript. Mehrere fremde
+    Bausteine stehen in einem Satz mit „eine andere Leitung“ als Subjekt; wer sie gewählt hat, speichert das Tool nicht.
+    Gegenprobe zu H1 (zweite Prüfung, G-B): Gespeichertes einer anderen Leitung bleibt beim Suchen stehen."""
     treffen = give_parts(event_of(org.tom, "Vorbereitungstreffen", date(2028, 2, 12), date(2028, 2, 12)), ALL,
                          token(org.mosaik))
     treffen.leads.add(org.fiete)
     root = _tree(client_for(org.fiete).get(dialog_address(treffen)))
     assert chosen(root) == ["Alle (fremd)", "DPBM Mosaik (fremd)"]
-    assert "„Alle“ und „DPBM Mosaik“ haben andere Leitungen gewählt. Du kannst sie entfernen, aber nicht wieder " \
+    assert "„Alle“ und „DPBM Mosaik“ hat eine andere Leitung gewählt. Du kannst sie entfernen, aber nicht wieder " \
            "hinzufügen." in notes_in(root)
     counts = [e for e in _all(dialog_of(root), lambda e: "a-ka-zahl" in _classes(e))]
     assert [_attr(e, "hidden") is not None for e in counts] == [True]
+
+    searched = _tree(choose(client_for(org.fiete), dialog_address(treffen), treffen, ALL, token(org.mosaik),
+                            token(org.falken), suchen="1", suche="Fal"))
+    assert chosen(searched) == ["Alle (fremd)", "DPBM Mosaik (fremd)", "Sippe Falken"]
+    hidden = [_attr(e, "value") for e in _all(searched, lambda e: e.name == "input" and _attr(e, "type") == "hidden"
+                                               and _attr(e, "name") == "auswahl")]
+    assert hidden == [ALL, token(org.mosaik)]
 
 
 def test_veroeffentlichte_veranstaltung_aus_p2_ohne_teilnahmekreis_nennt_ihn_nicht_als_noetig(org, pfingstlager):
@@ -430,6 +438,25 @@ def test_tv1_suchen_und_kreuz_zeigen_keine_fremden_organisationen(org, pfingstla
         assert not any("andere Leitung" in note for note in notes_in(root))
         assert "Leuchtturm" not in _visible_text(root) and "Mosaik" not in _visible_text(root)
     assert parts_of(pfingstlager) == {token(org.zugvoegel)}
+
+
+@pytest.mark.rechtematrix("TK-03", "TK-07")
+def test_tv1_speichern_verraet_nicht_ob_es_eine_kennung_gibt(org, pfingstlager):
+    """Befund M-A der zweiten unabhängigen Prüfung: Eine fremde, aber vorhandene Kennung bekommt dieselbe Antwort wie
+    eine, die es nicht gibt, auch mit veraltetem Stand und auch zusammen mit „Alle“."""
+    unknown = "organisation-" + "a" * 24
+    wanda = client_for(org.wanda)
+    for extra in (token(org.leuchtturm), unknown):
+        response = choose(wanda, dialog_address(pfingstlager), pfingstlager, token(org.walhall), extra, version=99)
+        assert response.status_code == 200, extra
+        assert NOT_POSSIBLE in notes_in(_tree(response)), extra
+    treffen = event_of(org.tom, "Vorbereitungstreffen", date(2028, 2, 12), date(2028, 2, 12))
+    tom = client_for(org.tom)
+    for extra in (token(org.leuchtturm), unknown):
+        response = choose(tom, dialog_address(treffen), treffen, ALL, extra)
+        assert response.status_code == 200, extra
+        assert NOT_POSSIBLE in notes_in(_tree(response)), extra
+    assert parts_of(pfingstlager) == set() and parts_of(treffen) == set()
 
 
 @pytest.mark.rechtematrix("TK-02", "TK-03", "TK-07")
