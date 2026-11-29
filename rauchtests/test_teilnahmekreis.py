@@ -139,7 +139,7 @@ def test_einzeln_gewaehlte_gruppe_bleibt_beim_abwaehlen_der_organisation_daruebe
     expect(falken_box).to_be_checked()
     expect(falken_box).to_be_enabled()
     # Zweite Prüfung, G-D: Wer bei gewähltem Walhall den Haken bei Falken wegnimmt, sieht Falken wieder „mit dabei“.
-    falken_box.uncheck()
+    falken_box.click()  # uncheck() bestünde darauf, dass der Haken weg bleibt
     expect(falken_box).to_be_checked()
     expect(falken_box).to_be_disabled()
     expect(marks).to_have_text(["Stamm Walhall"])
