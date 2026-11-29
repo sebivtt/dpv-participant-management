@@ -1228,7 +1228,7 @@ def _event_page(request: HttpRequest, entry, dialog: dict | None = None) -> Http
         "signup_href": reverse("event_edit_deadlines", args=[entry.key]),
         "timeline": deadline_timeline(entry, timezone.localtime(now).date()),
         "audience": audience_tile(request.rights.audience_of(entry), reverse("event_edit_audience", args=[entry.key]),
-                                  event_texts.AUDIENCE_CHANGE),
+                                  event_texts.AUDIENCE_CHANGE, published=entry.published),
         "registrations": registrations,
         "registrations_title": event_texts.REGISTRATIONS,
         "no_registrations": event_texts.NO_REGISTRATIONS,
@@ -1497,12 +1497,14 @@ def audience_marks(parts, options: AudienceOptions | None = None) -> list[dict]:
     return [audience_mark(part, options) for part in sorted(parts, key=key)]
 
 
-def audience_tile(parts, edit_href: str, edit_label) -> dict:
+def audience_tile(parts, edit_href: str, edit_label, published: bool = False) -> dict:
     """Was die Kachel „Teilnahmekreis“ (Leitungsseite, Zusammenfassung) zeigt: Marken ohne × oder „Noch nicht festgelegt“
-    mit „Zum Veröffentlichen nötig.“ (Zielbild, Ansicht 5; TG1, TG2)."""
+    mit „Zum Veröffentlichen nötig.“ (Zielbild, Ansicht 5; TG1, TG2); den Satz nicht bei einer Veranstaltung, die schon
+    vor #387 veröffentlicht war (Befund G3)."""
     return {"title": event_texts.AUDIENCE, "heading_id": "h-teilnahmekreis", "anchor": AUDIENCE_ID,
-            "edit_href": edit_href, "edit_label": edit_label, "field": {"sentence": event_texts.AUDIENCE_TILE_TEXT, "parts": audience_marks(parts),
-                      "empty": event_texts.AUDIENCE_NOT_SET, "needed": event_texts.AUDIENCE_NEEDED}}
+            "edit_href": edit_href, "edit_label": edit_label,
+            "field": {"sentence": event_texts.AUDIENCE_TILE_TEXT, "parts": audience_marks(parts),
+                      "empty": event_texts.AUDIENCE_NOT_SET, "needed": "" if published else event_texts.AUDIENCE_NEEDED}}
 
 
 def audience_step_area(parts, form_id: str = STEP_FORM) -> dict:
@@ -1552,12 +1554,14 @@ def _audience_choice(options: AudienceOptions, selected: dict, search: str, note
         matching = {unit.pk for unit in options.others if needle in alphabetical(unit_label(unit))}
         groups.append({"title": event_texts.AUDIENCE_OTHER_ASSOCIATIONS,
                        "items": [item(unit, 0, (), matching, {}) for unit in options.others]})
-    count = {kind: sum(part.kind == kind for part in selected.values()) for kind in AudiencePart.Kind}
+    # Gezählt wird nur, was ein Kästchen hat, wie im Skript (Befund G1); Fremdes steht nur als verstecktes Feld da.
+    count = {kind: sum(part.kind == kind and token in options.tokens for token, part in selected.items())
+             for kind in AudiencePart.Kind}
     marks = audience_marks(selected.values(), options)
     foreign = [mark for mark in marks if mark["foreign"]]
     if foreign:
         names = listed([f"„{mark['label']}“" for mark in foreign])
-        notes = [*notes, ("info", str(event_texts.AUDIENCE_FOREIGN % {"parts": names}))]
+        notes = [*notes, ("info", str(event_texts.AUDIENCE_FOREIGN % {"parts": names, "count": len(foreign)}))]
     roles = [{"token": f"{AudiencePart.Kind.ROLE}-{kind}", "label": event_texts.AUDIENCE_ROLE_NAMES[kind],
               "checked": f"{AudiencePart.Kind.ROLE}-{kind}" in selected, "symbol": "rolle",
               "remove_label": event_texts.AUDIENCE_REMOVE % {"part": event_texts.AUDIENCE_ROLE_NAMES[kind]}}
@@ -1649,28 +1653,33 @@ def _audience_request(request: HttpRequest, event: str, entry, close_href: str, 
     def stored_parts():
         return {part.token: part for part in rights.audience_of(entry)}
 
-    def dialog(selected, version, search="", notes=()):
-        return show(_audience_dialog(entry, options, selected, bool(stored_parts()), version, close_href, request.path,
-                                     search, notes))
+    def dialog(stored, selected, version, search="", notes=()):
+        return show(_audience_dialog(entry, options, selected, bool(stored), version, close_href, request.path, search,
+                                     notes))
 
     if request.method in READING:
-        return dialog(stored_parts(), entry.audience_version)
+        stored = stored_parts()
+        return dialog(stored, stored, entry.audience_version)
     if request.method != "POST":
         raise Http404
     tokens = request.POST.getlist("auswahl")
     version = request.POST.get("audience_version", "")
     if "suchen" in request.POST or "weg" in request.POST:
+        # Nur, was die Person wählen darf oder was schon gespeichert ist; alles andere fällt still weg, auch eine
+        # Kennung, die es nicht gibt, damit die Antwort keine fremden Namen zeigt und nichts verrät (Befund H1).
+        stored = stored_parts()
         removed = request.POST.get("weg")
-        selected = audience_parts_from([token for token in tokens if token != removed])
-        return dialog(stored_parts() if selected is None else selected, version, request.POST.get("suche", "")[:100])
+        kept = [token for token in tokens if token != removed and (token in options.tokens or token in stored)]
+        return dialog(stored, audience_parts_from(kept) or {}, version, request.POST.get("suche", "")[:100])
     outcome = rights.edit_audience(event, tokens, version, confirmed=request.POST.get("bestaetigt") == "1")
     if outcome.outcome == "saved":
         return redirect(done_href(outcome.text))
     if outcome.outcome == "confirm":
         return show(_audience_confirm(outcome.entry, outcome, tokens, version, close_href, request.path))
+    stored = stored_parts()
     if outcome.outcome == "conflict":
-        return dialog(stored_parts(), outcome.entry.audience_version, notes=[("error", outcome.text)])
-    return dialog(stored_parts(), version, notes=[("error", outcome.text)])
+        return dialog(stored, stored, outcome.entry.audience_version, notes=[("error", outcome.text)])
+    return dialog(stored, stored, version, notes=[("error", outcome.text)])
 
 
 @checks_rights(*EVENT_ROWS, *AUDIENCE_ROWS)
@@ -3055,6 +3064,7 @@ def _audience_examples() -> dict:
                               action="#h-kreisauswahl", form_id="katalog-kreisauswahl", auto_id="katalog_ka_%s")
     confirm = _audience_confirm(camp, AudienceOutcome("confirm", camp, "", added=[unit_part(zugvoegel)]), [], 1,
                                 "#h-kreisauswahl", "#h-kreisauswahl")
+
     def area(parts, heading_id):
         return dict(audience_step_area(parts, form_id="katalog-schritt"), anchor="", heading_id=heading_id)
     field = area([unit_part(falken), unit_part(woelfe)], "h-kreisauswahl-feld")

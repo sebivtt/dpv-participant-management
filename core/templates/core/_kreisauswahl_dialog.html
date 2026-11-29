@@ -24,7 +24,7 @@
       </details>
     {% endif %}
     {% if choice.roles %}
-      <details class="a-ka-liste"{% if choice.roles.open %} open{% endif %}>
+      <details class="a-ka-liste">
         <summary>{% icon "rolle" %}<span class="a-ka-titel">{{ choice.roles.title }}</span><span class="a-ka-zahl"{% if not choice.roles.counted %} hidden{% endif %}>{{ choice.roles.count }}</span></summary>
         <p class="a-ka-unterkopf">{{ choice.roles.subtitle }}</p>
         <ul class="a-ka-baum">{% for item in choice.roles.items %}<li class="a-ka-eintrag ist-ebene-0"><input type="checkbox" class="form-check-input" id="ka-{{ item.token }}" name="auswahl" value="{{ item.token }}" form="{{ choice.form_id }}"{% if item.checked %} checked{% endif %} data-ka-marke="{{ item.label }}" data-ka-symbol="{{ item.symbol }}" data-ka-entfernen="{{ item.remove_label }}"><label for="ka-{{ item.token }}"><span class="a-ka-name">{{ item.label }}</span></label></li>{% endfor %}</ul>

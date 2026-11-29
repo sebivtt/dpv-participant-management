@@ -1440,21 +1440,21 @@
       }
     }
 
-    // Unter einer gewählten Organisation: „mit dabei“, Haken, nicht einzeln abwählbar; das eigene Häkchen fällt weg.
+    // Unter einer gewählten Organisation: „mit dabei“, Haken, nicht einzeln abwählbar. Was einzeln gewählt ist, bleibt
+    // wie es ist, mit Häkchen und Marke, wie der Server es zeigt (TG7; Befund M1 der unabhängigen Prüfung).
     function below(token, included) {
       box.querySelectorAll(".a-ka-eintrag[data-ka-ueber]").forEach(function (entry) {
         if (entry.getAttribute("data-ka-ueber").split(" ").indexOf(token) === -1) {
           return;
         }
         var input = entry.querySelector('input[type="checkbox"]');
+        if (input.checked && !input.disabled) {
+          return;
+        }
         var stillIncluded = included || entry.getAttribute("data-ka-ueber").split(" ").some(function (other) {
           var above = other !== token && boxFor(other);
           return above && above.checked && !above.disabled;
         });
-        var mark = markFor(input.value);
-        if (stillIncluded && mark) {
-          mark.remove();
-        }
         input.checked = stillIncluded;
         input.disabled = stillIncluded;
         entry.classList.toggle("ist-mit-dabei", stillIncluded);

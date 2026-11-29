@@ -225,8 +225,9 @@ AUDIENCE_ROLE_NAMES = {
     "event_team": gettext_lazy("DPV-Veranstaltungsteam"),
 }
 # Mitleitung mit weniger Rechten (Frage 6): Gewähltes, das die Person selbst nicht wählen dürfte.
-AUDIENCE_FOREIGN = gettext_lazy("%(parts)s hat eine andere Leitung gewählt. Du kannst sie entfernen, aber nicht wieder "
-                                "hinzufügen.")
+AUDIENCE_FOREIGN = ngettext_lazy("%(parts)s hat eine andere Leitung gewählt. Du kannst sie entfernen, aber nicht wieder "
+                                 "hinzufügen.", "%(parts)s haben andere Leitungen gewählt. Du kannst sie entfernen, aber "
+                                 "nicht wieder hinzufügen.", "count")
 # Ablehnungen des Servers (TV1 bis TV3, TV5, TV6) und gleichzeitiges Speichern (TG5, wie AG7).
 AUDIENCE_NOT_POSSIBLE = gettext_lazy("Diese Auswahl ist nicht möglich.")
 AUDIENCE_PUBLISHED_EMPTY = gettext_lazy("Die Veranstaltung ist veröffentlicht und braucht einen Teilnahmekreis. Wähle "
