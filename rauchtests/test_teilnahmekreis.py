@@ -130,8 +130,8 @@ def test_einzeln_gewaehlte_gruppe_bleibt_beim_abwaehlen_der_organisation_daruebe
     falken = _boreas_mit_zugvoegeln()
     walhall = falken.parent
     entry = _pfingstlager(creating=False)
-    for unit in (walhall, falken):
-        AudiencePart.objects.create(event=entry, kind=AudiencePart.Kind.UNIT, unit=unit)
+    for chosen in (walhall, falken):
+        AudiencePart.objects.create(event=entry, kind=AudiencePart.Kind.UNIT, unit=chosen)
     pc.goto(f"{LIST}{entry.key}/teilnahmekreis/")
     walhall_box = pc.locator(f'dialog input[value="organisation-{walhall.key}"]')
     falken_box = pc.locator(f'dialog input[value="organisation-{falken.key}"]')
