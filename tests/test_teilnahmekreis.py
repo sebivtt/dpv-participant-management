@@ -357,6 +357,27 @@ def test_t8_fiete_als_mitleitung_entfernt_alle_und_waehlt_sippe_falken(org):
     assert parts_of(treffen) == {token(org.falken)}
 
 
+def test_fremd_gewaehltes_zaehlt_nicht_mit_und_mehrere_namen_im_plural(org):
+    """Befunde G1 und G2 der unabhängigen Prüfung: „1 gewählt“ zählt nur die eigenen Kästchen, wie das Skript; bei
+    mehreren fremden Bausteinen steht der Satz im Plural."""
+    treffen = give_parts(event_of(org.tom, "Vorbereitungstreffen", date(2028, 2, 12), date(2028, 2, 12)), ALL,
+                         token(org.mosaik))
+    treffen.leads.add(org.fiete)
+    root = _tree(client_for(org.fiete).get(dialog_address(treffen)))
+    assert chosen(root) == ["Alle (fremd)", "DPBM Mosaik (fremd)"]
+    assert "„Alle“ und „DPBM Mosaik“ haben andere Leitungen gewählt. Du kannst sie entfernen, aber nicht wieder " \
+           "hinzufügen." in notes_in(root)
+    counts = [e for e in _all(dialog_of(root), lambda e: "a-ka-zahl" in _classes(e))]
+    assert [_attr(e, "hidden") is not None for e in counts] == [True]
+
+
+def test_veroeffentlichte_veranstaltung_aus_p2_ohne_teilnahmekreis_nennt_ihn_nicht_als_noetig(org, pfingstlager):
+    """Befund G3 der unabhängigen Prüfung: Ist sie schon veröffentlicht (vor #387), ist „Zum Veröffentlichen nötig.“
+    irreführend; „Noch nicht festgelegt“ bleibt (TG2)."""
+    found = tile(_tree(client_for(org.wanda).get(event_address(published(pfingstlager)))))
+    assert _visible_text(found).endswith("Noch nicht festgelegt")
+
+
 # ---------- Teil A, verboten ----------
 
 
