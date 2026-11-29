@@ -852,3 +852,73 @@ dialog.a-dialog.ist-breit.ist-vorschau { max-width: 860px; }
 
 /* Mehrzeiliges Textfeld (#381, „Textfeld erweitern“): so hoch wie ein paar Zeilen, nur senkrecht größer zu ziehen. */
 .a-textfeld textarea.form-control { min-height: 6.5rem; resize: vertical; }
+
+/* Baustein „Kreisauswahl“ (#387, Zielbild docs/zielbilder/teilnahmekreis.html; Nachklärung N1: alle Marken zart blau,
+   die Art am Symbol). Feld: Satz, in Schritt 3 mit Knopf daneben, und Marken; immer in einer eigenen Fläche. */
+.a-kreisfeld { display: grid; gap: 8px; }
+/* In Schritt 3 die eigene Fläche unter den Fristen (Vorschau, 28.11.2026), mit demselben Abstand wie der Ort in Schritt 1. */
+form > .a-flaeche + .a-kachel { margin-top: 20px; }
+.a-kreisfeld-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.a-kreisfeld-knopf { display: inline-flex; align-items: center; gap: 6px; }
+.a-kreisfeld-knopf .ic { width: 16px; height: 16px; }
+.a-kreisfeld-satz, .a-kreisfeld-noetig { margin: 0; color: var(--text-leise); }
+.a-kreisfeld-noetig { font-size: .875rem; }
+.a-kreisfeld-leer { margin: 0; color: var(--text-leise); font-style: italic; }
+/* Marken: zart blau mit Symbol; bei Gruppen klein die Organisation darüber; × als eigener Knopf. */
+.a-kreismarken { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.a-kreismarke { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; max-width: 100%; padding: 5px 10px; border-radius: var(--radius-klein); background: var(--dpv-hauch); color: var(--dpv); font-weight: 700; font-size: .92rem; overflow-wrap: anywhere; }
+.a-kreismarke:has(.a-kreismarke-weg) { padding-right: 4px; }
+.a-kreismarke .ic { width: 16px; height: 16px; flex: none; }
+.a-kreismarke small { color: var(--text-leise); font-weight: 600; }
+/* Was eine andere Leitung gewählt hat und die Person selbst nicht wählen dürfte: grau gestrichelt (#361, Frage 6). */
+.a-kreismarke.ist-fremd { border: 1px dashed var(--entwurf-rand); background: var(--flaeche); color: var(--entwurf-text); }
+.a-kreismarke-weg { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; }
+.a-kreismarke-weg:hover { background: var(--flaeche); }
+.a-kreismarke-weg .ic { width: 16px; height: 16px; }
+/* Dialog: Fläche „Alle“, aufklappbare Listen mit Zahl, Baum mit Einrückung je Ebene, „mit dabei“ zart grün mit Wort. */
+.a-kreisauswahl { display: grid; gap: 12px; }
+.a-ka-einleitung { margin: 0; color: var(--text-leise); }
+.a-ka-alle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--linie); border-radius: var(--radius-klein); }
+.a-ka-alle label { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; }
+.a-ka-alle-ic { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: var(--radius-klein); background: var(--dpv-hauch); color: var(--dpv); }
+.a-ka-alle-text { display: block; color: var(--text-leise); font-size: .875rem; }
+.a-ka-liste { padding: 10px 12px; border: 1px solid var(--linie); border-radius: var(--radius-klein); }
+.a-ka-liste > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; }
+.a-ka-liste > summary .ic { width: 18px; height: 18px; flex: none; }
+/* Zeichen zum Auf- und Zuklappen rechts (Zielbild ⌄ und ⌃), statt des Dreiecks des Browsers. */
+.a-ka-liste > summary { list-style: none; }
+.a-ka-liste > summary::-webkit-details-marker { display: none; }
+.a-ka-liste > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 4px 6px; border-right: 2px solid var(--text-leise); border-bottom: 2px solid var(--text-leise); transform: rotate(45deg); }
+.a-ka-liste[open] > summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
+.a-ka-titel { flex: 1; }
+.a-ka-zahl { color: var(--text-leise); font-weight: 600; font-size: .875rem; }
+.a-ka-liste[open] > summary { margin-bottom: 10px; }
+.a-ka-liste .a-textfeld { margin-bottom: 8px; }
+.a-ka-unterkopf { margin: 6px 0 2px; color: var(--text-leise); font-weight: 800; font-size: .9rem; }
+.a-ka-baum { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.a-ka-eintrag { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; }
+.a-ka-eintrag[hidden] { display: none; }
+.a-ka-eintrag:hover { background: var(--grund); }
+.a-ka-eintrag .form-check-input { flex: none; width: 20px; height: 20px; margin: 0; }
+/* Fokusrahmen wie bei der Auswahl im Dialog; Bootstrap nimmt ihn den Kästchen sonst weg. */
+.a-kreisauswahl .form-check-input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; box-shadow: none; }
+.a-ka-liste > summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; border-radius: 4px; }
+.a-ka-eintrag label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; cursor: pointer; overflow-wrap: anywhere; }
+.a-ka-eintrag.ist-ebene-1 { padding-left: 32px; }
+.a-ka-eintrag.ist-ebene-2 { padding-left: 56px; }
+.a-ka-eintrag.ist-ebene-3 { padding-left: 80px; }
+.a-ka-eintrag.ist-ebene-4 { padding-left: 104px; }
+.a-ka-eintrag.ist-mit-dabei { color: var(--text-leise); }
+.a-ka-eintrag.ist-mit-dabei label { cursor: default; }
+.a-ka-eintrag.ist-mit-dabei .form-check-input:disabled { opacity: 1; border-color: var(--ok-text); background-color: var(--ok-grund); }
+.a-ka-eintrag.ist-mit-dabei .form-check-input:disabled:checked { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23245c3d' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e"); }
+.a-ka-mit { padding: 1px 8px; border-radius: 20px; background: var(--ok-grund); color: var(--ok-text); font-style: normal; font-weight: 700; font-size: .8rem; }
+.a-ka-keine { margin: 8px 0 0; color: var(--text-leise); }
+.a-ka-gewaehlt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--linie); }
+.a-ka-gewaehlt-wort, .a-ka-nichts { color: var(--text-leise); }
+/* Rückfrage „Teilnahmekreis jetzt ändern?“: „Neu dabei“ und „Nicht mehr dabei“ nebeneinander, am Handy untereinander. */
+.a-ka-aenderung { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 14px; align-items: center; margin: 0; }
+.a-ka-aenderung dt { color: var(--text-leise); font-weight: 400; }
+.a-ka-aenderung dd { margin: 0; }
+.a-ka-niemand { color: var(--text-leise); }
+@media (max-width: 760px) { .a-ka-aenderung { grid-template-columns: minmax(0, 1fr); } .a-ka-eintrag.ist-ebene-1 { padding-left: 24px; } .a-ka-eintrag.ist-ebene-2 { padding-left: 40px; } .a-ka-eintrag.ist-ebene-3 { padding-left: 56px; } .a-ka-eintrag.ist-ebene-4 { padding-left: 72px; } }

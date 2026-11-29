@@ -17,7 +17,19 @@ from django.views.decorators.cache import cache_control, never_cache
 
 from access.addresses import checks_rights, without_personal_data
 from access.keys import is_key, new_key
-from access.rights import SUGGESTION_MIN, SUPPORT_REASONS, WILDCARDS, Rights, unit_label
+from access.rights import (
+    SUGGESTION_MIN,
+    SUPPORT_REASONS,
+    WILDCARDS,
+    AudienceOptions,
+    AudienceOutcome,
+    Rights,
+    alphabetical,
+    audience_parts_from,
+    audience_token,
+    listed,
+    unit_label,
+)
 from accounts import texts as account_texts
 from accounts.forms import ScoutNameForm
 from accounts.keycloak_abgleich import trimmed
@@ -28,6 +40,7 @@ from core.forms import (
     PLACE_PARTS,
     AccountSearchForm,
     AddressForm,
+    AudienceSearchForm,
     CircleForm,
     DeadlinesForm,
     EventForm,
@@ -46,7 +59,7 @@ from core.sections import to_section
 from events import invitation
 from events import texts as event_texts
 from events.models import EDITABLE_FIELDS as EVENT_FIELDS
-from events.models import Event, day_begins
+from events.models import AUDIENCE_ROLES, AudiencePart, Event, day_begins
 from events.models import name_of
 from persons import texts as person_texts
 from persons.models import EDITABLE_FIELDS
@@ -1214,6 +1227,8 @@ def _event_page(request: HttpRequest, entry, dialog: dict | None = None) -> Http
         "signup_edit": event_texts.SIGNUP_EDIT,
         "signup_href": reverse("event_edit_deadlines", args=[entry.key]),
         "timeline": deadline_timeline(entry, timezone.localtime(now).date()),
+        "audience": audience_tile(request.rights.audience_of(entry), reverse("event_edit_audience", args=[entry.key]),
+                                  event_texts.AUDIENCE_CHANGE, published=entry.published),
         "registrations": registrations,
         "registrations_title": event_texts.REGISTRATIONS,
         "no_registrations": event_texts.NO_REGISTRATIONS,
@@ -1440,13 +1455,270 @@ def event_edit_deadlines(request: HttpRequest, event: str) -> HttpResponse:
     return _event_page(request, entry, _deadlines_dialog(entry, form, version, conflict))
 
 
-def _publish_dialog(entry, publish: bool, error: str = "") -> dict:
+# Teilnahmekreis (#387, Teil A von #361): wer die Kachel, Schritt 3 und den Dialog „Teilnahmekreis festlegen“ sieht und
+# was darin wählbar ist (TK-01 bis TK-05, TK-07). Alles kommt über `Rights.audience_options()` und
+# `Rights.edit_audience()`; Seiten lesen keine Organisationen selbst aus der Datenbank.
+AUDIENCE_ROWS = ("TK-01", "TK-02", "TK-03", "TK-04", "TK-05", "TK-07")
+
+
+AUDIENCE_SYMBOLS = {AudiencePart.Kind.ALL: "welt", AudiencePart.Kind.UNIT: "organisation", AudiencePart.Kind.ROLE: "rolle"}
+# Die Stelle von Schritt 3 und der Kachel, wohin „Übernehmen“ und × zurückführen (Muster „Zurück aus einem Dialog“).
+AUDIENCE_ID = "teilnahmekreis"
+
+
+def audience_mark(part: AudiencePart, options: AudienceOptions | None = None) -> dict:
+    """Eine Marke des Bausteins „Kreisauswahl“: Symbol, Name, bei Gruppen die Organisation darüber (Zielbild, Ansicht 3).
+
+    Mit `options` ist sie grau gestrichelt, wenn die Person sie selbst nicht hinzufügen dürfte (#361, Frage 6).
+    """
+    if part.kind == AudiencePart.Kind.UNIT:
+        label = unit_label(part.unit)
+        parent = part.unit.parent if part.unit.kind == Unit.Kind.GROUP else None
+        note = unit_label(parent) if parent is not None else ""
+    elif part.kind == AudiencePart.Kind.ROLE:
+        label, note = str(event_texts.AUDIENCE_ROLE_NAMES[part.role]), ""
+    else:
+        label, note = str(event_texts.AUDIENCE_ALL), ""
+    token = part.token
+    return {"token": token, "label": label, "note": note, "symbol": AUDIENCE_SYMBOLS[part.kind],
+            "foreign": options is not None and token not in options.tokens,
+            "remove_label": event_texts.AUDIENCE_REMOVE % {"part": label}}
+
+
+def audience_marks(parts, options: AudienceOptions | None = None) -> list[dict]:
+    """Die Marken in fester Reihenfolge: „Alle“, dann Organisationen nach dem Alphabet, dann Rollen wie im Dialog."""
+    order = {AudiencePart.Kind.ALL: 0, AudiencePart.Kind.UNIT: 1, AudiencePart.Kind.ROLE: 2}
+    roles = list(AUDIENCE_ROLES)
+
+    def key(part):
+        return (order[part.kind], roles.index(part.role) if part.role in roles else 0,
+                alphabetical(unit_label(part.unit)) if part.unit_id else "")
+
+    return [audience_mark(part, options) for part in sorted(parts, key=key)]
+
+
+def audience_tile(parts, edit_href: str, edit_label, published: bool = False) -> dict:
+    """Was die Kachel „Teilnahmekreis“ (Leitungsseite, Zusammenfassung) zeigt: Marken ohne × oder „Noch nicht festgelegt“
+    mit „Zum Veröffentlichen nötig.“ (Zielbild, Ansicht 5; TG1, TG2); den Satz nicht bei einer Veranstaltung, die schon
+    vor #387 veröffentlicht war (Befund G3)."""
+    return {"title": event_texts.AUDIENCE, "heading_id": "h-teilnahmekreis", "anchor": AUDIENCE_ID,
+            "edit_href": edit_href, "edit_label": edit_label,
+            "field": {"sentence": event_texts.AUDIENCE_TILE_TEXT, "parts": audience_marks(parts),
+                      "empty": event_texts.AUDIENCE_NOT_SET, "needed": "" if published else event_texts.AUDIENCE_NEEDED}}
+
+
+def audience_step_area(parts, form_id: str = STEP_FORM) -> dict:
+    """Die Fläche „Teilnahmekreis“ in Schritt 3 unter den Fristen (Zielbild, Ansichten 1 und 3; eigene Fläche seit der
+    Vorschau, Sebastian, 28.11.2026): „Festlegen“ oder „Ändern“ und die Marken mit ×; beide Knöpfe speichern zuerst die
+    Fristen wie „Weiter“."""
+    return {"title": event_texts.AUDIENCE, "heading_id": "h-teilnahmekreis", "anchor": AUDIENCE_ID,
+            "field": {"sentence": event_texts.AUDIENCE_STEP_TEXT, "parts": audience_marks(parts), "removable": True,
+                      "form_id": form_id, "empty": event_texts.AUDIENCE_NOT_SET,
+                      "action_label": event_texts.AUDIENCE_CHANGE_SHORT if parts else event_texts.AUDIENCE_SET,
+                      "action_symbol": "stift" if parts else "plus"}}
+
+
+def _audience_choice(options: AudienceOptions, selected: dict, search: str, notes: list[tuple[str, str]],
+                     form_id: str = "f-dialog", auto_id: str = "id_%s") -> dict:
+    """Was der Dialog „Teilnahmekreis festlegen“ zeigt (Baustein „Kreisauswahl“, Zielbild Ansichten 2, 4, 4b und 6).
+
+    `selected` sind die gewählten Bausteine je Kennung, `search` der Text aus „Organisation suchen“: Ohne Skript blendet
+    er aus, was nicht passt, außer den Organisationen darüber zur Orientierung; ausgeblendete Häkchen bleiben (TG9).
+    Unter einer gewählten Organisation steht alles als „mit dabei“. Listen und die Fläche „Alle“ gibt es nur, wenn die
+    Person dort etwas wählen darf; Gewähltes, das sie nicht wählen dürfte, steht als verstecktes Feld und als graue Marke.
+    """
+    chosen_units = {part.unit_id for part in selected.values() if part.kind == AudiencePart.Kind.UNIT}
+    needle = alphabetical(search.strip())
+
+    def item(unit, depth, above, matching, tokens) -> dict:
+        token = audience_token(unit)
+        included = token not in selected and any(pk in chosen_units for pk in above)
+        label = unit_label(unit)
+        parent = tokens.get(unit.parent_id) if unit.kind == Unit.Kind.GROUP else None
+        return {"token": token, "label": label, "level": min(depth, 4), "checked": token in selected,
+                "included": included, "hidden": bool(needle) and unit.pk not in matching,
+                "above": " ".join(tokens[pk][0] for pk in above if pk in tokens),
+                "note": parent[1] if parent else "", "symbol": "organisation",
+                "remove_label": event_texts.AUDIENCE_REMOVE % {"part": label}}
+
+    groups = []
+    for association, entries in options.trees:
+        matching = set()
+        tokens = {unit.pk: (audience_token(unit), unit_label(unit)) for unit, _depth, _above in entries}
+        for unit, _depth, above in entries:
+            if needle in alphabetical(unit_label(unit)):
+                matching |= {unit.pk, *above}
+        groups.append({"title": event_texts.AUDIENCE_OWN_ASSOCIATION % {"association": association.name},
+                       "items": [item(unit, depth, above, matching, tokens) for unit, depth, above in entries]})
+    if options.others:
+        matching = {unit.pk for unit in options.others if needle in alphabetical(unit_label(unit))}
+        groups.append({"title": event_texts.AUDIENCE_OTHER_ASSOCIATIONS,
+                       "items": [item(unit, 0, (), matching, {}) for unit in options.others]})
+    # Gezählt wird nur, was ein Kästchen hat, wie im Skript (Befund G1); Fremdes steht nur als verstecktes Feld da.
+    count = {kind: sum(part.kind == kind and token in options.tokens for token, part in selected.items())
+             for kind in AudiencePart.Kind}
+    marks = audience_marks(selected.values(), options)
+    foreign = [mark for mark in marks if mark["foreign"]]
+    if foreign:
+        names = listed([f"„{mark['label']}“" for mark in foreign])
+        notes = [*notes, ("info", str(event_texts.AUDIENCE_FOREIGN % {"parts": names}))]
+    roles = [{"token": f"{AudiencePart.Kind.ROLE}-{kind}", "label": event_texts.AUDIENCE_ROLE_NAMES[kind],
+              "checked": f"{AudiencePart.Kind.ROLE}-{kind}" in selected, "symbol": "rolle",
+              "remove_label": event_texts.AUDIENCE_REMOVE % {"part": event_texts.AUDIENCE_ROLE_NAMES[kind]}}
+             for kind in options.role_kinds]
+    return {
+        "intro": event_texts.AUDIENCE_INTRO,
+        "notes": notes,
+        "form_id": form_id,
+        "all": {"token": str(AudiencePart.Kind.ALL), "label": event_texts.AUDIENCE_ALL,
+                "text": event_texts.AUDIENCE_ALL_TEXT,
+                "remove_label": event_texts.AUDIENCE_REMOVE % {"part": event_texts.AUDIENCE_ALL},
+                "checked": str(AudiencePart.Kind.ALL) in selected} if options.everyone else None,
+        "units": {"title": event_texts.AUDIENCE_UNITS, "groups": groups,
+                  "count": event_texts.AUDIENCE_COUNT % {"count": count[AudiencePart.Kind.UNIT]},
+                  "counted": count[AudiencePart.Kind.UNIT],
+                  "search": AudienceSearchForm(initial={"suche": search}, form_id=form_id, auto_id=auto_id),
+                  "search_button": event_texts.AUDIENCE_SEARCH_BUTTON,
+                  "no_hits": event_texts.AUDIENCE_NO_HITS,
+                  "nothing_found": bool(needle) and all(entry["hidden"] for group in groups for entry in group["items"]),
+                  } if groups else None,
+        "roles": {"title": event_texts.AUDIENCE_ROLES, "subtitle": event_texts.AUDIENCE_ROLES_EVERYWHERE,
+                  "items": roles, "count": event_texts.AUDIENCE_COUNT % {"count": count[AudiencePart.Kind.ROLE]},
+                  "counted": count[AudiencePart.Kind.ROLE]} if roles else None,
+        "included_label": event_texts.AUDIENCE_INCLUDED,
+        "chosen_label": event_texts.AUDIENCE_CHOSEN,
+        "nothing_chosen": event_texts.AUDIENCE_NOTHING_CHOSEN,
+        "chosen": marks,
+        "hidden_tokens": [mark["token"] for mark in marks if mark["foreign"]],
+    }
+
+
+def _audience_dialog(entry, options, selected: dict, stored: bool, version, close_href: str, action: str,
+                     search: str = "", notes: tuple = (), form_id: str = "f-dialog", auto_id: str = "id_%s") -> dict:
+    """Der Dialog „Teilnahmekreis festlegen“ in der breiten Form des Bausteins „Dialog“ (N2), unten „Übernehmen“.
+
+    Mit gespeichertem Teilnahmekreis heißt er „Teilnahmekreis ändern“ (Zielbild, Ansicht 6). `notes` sind Meldungen
+    oben im Dialog als Paare aus Art und Satz, etwa eine Ablehnung des Servers.
+    """
+    return {
+        "title": event_texts.AUDIENCE_CHANGE if stored else event_texts.AUDIENCE_DIALOG,
+        "subtitle": entry.name,
+        "close_href": close_href,
+        "confirm_action": action,
+        "confirm_label": event_texts.AUDIENCE_APPLY,
+        "confirm_primary": True,
+        "form_id": form_id,
+        "novalidate": True,
+        "wide": True,
+        "hidden": [("audience_version", version)],
+        "choice": _audience_choice(options, selected, search, list(notes), form_id, auto_id),
+    }
+
+
+def _audience_confirm(entry, outcome, tokens: list[str], version, close_href: str, action: str) -> dict:
+    """Die Rückfrage „Teilnahmekreis jetzt ändern?“ bei einer veröffentlichten Veranstaltung (Frage 5, T7, Ansicht 7).
+
+    Sie nennt, was neu dazukommt und was wegfällt, als Bausteine, nie als Personen; „Ändern“ schickt dieselbe Auswahl
+    mit dem Stand beim Öffnen und „bestaetigt“ ab.
+    """
+    return {
+        "title": event_texts.AUDIENCE_CONFIRM_QUESTION,
+        "text": event_texts.AUDIENCE_CONFIRM_TEXT % {"event": entry.name},
+        "close_href": close_href,
+        "confirm_action": action,
+        "confirm_label": event_texts.AUDIENCE_CONFIRM_BUTTON,
+        "confirm_primary": True,
+        "hidden": [*[("auswahl", token) for token in tokens], ("audience_version", version), ("bestaetigt", "1")],
+        "audience_confirm": {
+            "added_label": event_texts.AUDIENCE_ADDED, "added": audience_marks(outcome.added),
+            "removed_label": event_texts.AUDIENCE_REMOVED, "removed": audience_marks(outcome.removed),
+            "nobody": event_texts.AUDIENCE_NOBODY,
+        },
+    }
+
+
+def _audience_request(request: HttpRequest, event: str, entry, close_href: str, done_href: str, show):
+    """Dialog „Teilnahmekreis festlegen“ zeigen, suchen, Marken entfernen und speichern, für Kachel und Schritt 3 (#387).
+
+    Lesend der gespeicherte Stand. Abgeschickt mit „Suchen“ oder einem × unter „Gewählt:“ kommt derselbe Dialog mit den
+    Häkchen aus dem Formular, ohne zu speichern (TG9, ohne Skript). „Übernehmen“ speichert über
+    `Rights.edit_audience()`: danach zu `done_href`; ist die Veranstaltung veröffentlicht und ändert sich etwas, kommt
+    zuerst die Rückfrage (T7); lehnt der Server ab, kommt der Dialog mit dem gespeicherten Stand und dem Satz dazu
+    (TV1 bis TV3, TV6), hat inzwischen jemand gespeichert, mit dem neuen Stand (TG5). `show` zeigt die Seite mit dem
+    Dialog.
+    """
+    rights = request.rights
+    options = rights.audience_options()
+
+    def stored_parts():
+        return {part.token: part for part in rights.audience_of(entry)}
+
+    def dialog(stored, selected, version, search="", notes=()):
+        return show(_audience_dialog(entry, options, selected, bool(stored), version, close_href, request.path, search,
+                                     notes))
+
+    if request.method in READING:
+        stored = stored_parts()
+        return dialog(stored, stored, entry.audience_version)
+    if request.method != "POST":
+        raise Http404
+    tokens = request.POST.getlist("auswahl")
+    version = request.POST.get("audience_version", "")
+    if "suchen" in request.POST or "weg" in request.POST:
+        # Nur, was die Person wählen darf oder was schon gespeichert ist; alles andere fällt still weg, auch eine
+        # Kennung, die es nicht gibt, damit die Antwort keine fremden Namen zeigt und nichts verrät (Befund H1).
+        stored = stored_parts()
+        removed = request.POST.get("weg")
+        kept = [token for token in tokens if token != removed and (token in options.tokens or token in stored)]
+        return dialog(stored, audience_parts_from(kept) or {}, version, request.POST.get("suche", "")[:100])
+    outcome = rights.edit_audience(event, tokens, version, confirmed=request.POST.get("bestaetigt") == "1")
+    if outcome.outcome == "saved":
+        return redirect(done_href(outcome.text))
+    if outcome.outcome == "confirm":
+        return show(_audience_confirm(outcome.entry, outcome, tokens, version, close_href, request.path))
+    stored = stored_parts()
+    if outcome.outcome == "conflict":
+        return dialog(stored, stored, outcome.entry.audience_version, notes=[("error", outcome.text)])
+    return dialog(stored, stored, version, notes=[("error", outcome.text)])
+
+
+@checks_rights(*EVENT_ROWS, *AUDIENCE_ROWS)
+def event_edit_audience(request: HttpRequest, event: str) -> HttpResponse:
+    """Dialog des Stifts der Kachel „Teilnahmekreis“ (#387, TK-04): festlegen und ändern, auch nach dem Veröffentlichen.
+
+    Jede Veranstaltungsleitung, auch ohne Zuordnung (dann nur entfernen, TG4); alle anderen bekommen „nicht gefunden“
+    (TK-05, TV4). Danach geht es zur Kachel mit „Der Teilnahmekreis von … ist gespeichert.“
+    """
+    entry = request.rights.event(event)
+    page = reverse("event_page", args=[entry.key])
+
+    def done(text):
+        _saved_once(request, text)
+        return f"{page}#{AUDIENCE_ID}"
+
+    return _audience_request(request, event, entry, f"{page}#{AUDIENCE_ID}", done,
+                             lambda dialog: _event_page(request, entry, dialog))
+
+
+def _publish_dialog(entry, publish: bool, error: str = "", without_audience: bool = False) -> dict:
     """Die Rückfrage des Schalters „Veröffentlicht“ (#359, Ansichten 6b und 6d; Baustein „Dialog“).
 
     Veröffentlichen mit dunkelblauem Knopf, Zurücknehmen mit rotem, weil es etwas wegnimmt. × und „Abbrechen“
     führen zum Schalter zurück. `error` ist die Ablehnung des Servers; sie steht oben im Dialog (ZV1, ZV2, ZG4).
     """
     names = {"event": entry.name}
+    if publish and without_audience:
+        # Ohne Teilnahmekreis statt „Veröffentlichen“ der Knopf „Teilnahmekreis festlegen“ (#387, TV5, Ansicht 8).
+        return {
+            "title": event_texts.PUBLISH_QUESTION % names,
+            "error": error or str(event_texts.NO_AUDIENCE % names),
+            "close_href": f"{reverse('event_page', args=[entry.key])}#{SWITCH_ID}",
+            "confirm_action": reverse("event_publish", args=[entry.key]),
+            "confirm_label": event_texts.AUDIENCE_DIALOG,
+            "confirm_primary": True,
+            "hidden": [("teilnahmekreis", "festlegen")],
+            "publish_question": True,
+        }
     question, text, label, target = (
         (event_texts.PUBLISH_QUESTION, event_texts.PUBLISH_TEXT, event_texts.PUBLISH_BUTTON, "event_publish")
         if publish else
@@ -1476,6 +1748,8 @@ def _set_published(request: HttpRequest, event: str, publish: bool) -> HttpRespo
     rights = request.rights
     entry = rights.event(event)
     error = ""
+    if request.method == "POST" and publish and "teilnahmekreis" in request.POST:
+        return redirect("event_edit_audience", event=entry.key)
     if request.method == "POST":
         outcome, entry, text = rights.set_published(event, publish)
         if outcome != "refused":
@@ -1484,7 +1758,8 @@ def _set_published(request: HttpRequest, event: str, publish: bool) -> HttpRespo
         error = text
     elif request.method not in READING:
         raise Http404
-    return _event_page(request, entry, _publish_dialog(entry, publish, error))
+    without_audience = publish and not rights.audience_of(entry)
+    return _event_page(request, entry, _publish_dialog(entry, publish, error, without_audience))
 
 
 @checks_rights(*EVENT_ROWS, "VA-08")
@@ -1560,6 +1835,7 @@ def _create_page(request: HttpRequest, step: int, entry=None, form=None, hidden:
     elif step == SIGNUP_STEP:
         context.update({
             "action": reverse("event_create_registration", args=[entry.key]), "deadlines_form": form,
+            "audience_area": audience_step_area(request.rights.audience_of(entry)),
             "deadlines_title": event_texts.DEADLINES, "hidden": list(hidden), "conflict": conflict,
             "cancel_href": reverse("event_create_cancel", args=[entry.key]),
             "back_href": reverse("event_create_invitation", args=[entry.key]), "submit_label": event_texts.NEXT,
@@ -1581,6 +1857,8 @@ def _create_page(request: HttpRequest, step: int, entry=None, form=None, hidden:
             "invitation": invitation_tile(entry, step_two, event_texts.INVITATION_CHANGE),
             "signup_title": event_texts.SIGNUP, "signup_change": event_texts.SIGNUP_CHANGE, "signup_href": step_three,
             "timeline": deadline_timeline(entry, timezone.localdate()),
+            "audience": audience_tile(request.rights.audience_of(entry), step_three,
+                                      event_texts.AUDIENCE_CHANGE),
             "cancel_href": reverse("event_create_cancel", args=[entry.key]), "back_href": step_three,
             "submit_label": event_texts.SAVE_EVENT,
         })
@@ -1691,26 +1969,76 @@ def event_create_registration(request: HttpRequest, event: str) -> HttpResponse:
     Die Fristen sind freiwillig; gespeichert wird wie im Dialog des Stifts (`Rights.edit_deadlines()`), mit denselben
     Prüfungen und ohne ein zweites Fenster zu überschreiben (FG7). Nur für die Person, die anlegt (`_draft()`), sonst
     „nicht gefunden“ (VA-06, #380 BV1); ist das Anlegen beendet, zur Leitungsseite (BV2). Bei einem Fehler bleibt der
-    Schritt mit den Eingaben und dem Fehler am Feld stehen. Teilnahme- und Benachrichtigungskreis bringen #361 und #151.
+    Schritt mit den Eingaben und dem Fehler am Feld stehen. Seit #387 steht darunter der Teilnahmekreis; „Festlegen“, „Ändern“
+    und × speichern zuerst die Fristen wie „Weiter“ (`_after_step_three()`). Den Benachrichtigungskreis bringt #151.
     """
     entry, finished = _draft(request, event)
     if finished:
         return finished
     conflict = ""
+    rights = request.rights
+    audience_version = entry.audience_version
     if request.method == "POST":
         version = request.POST.get("deadlines_version", "")
+        audience_version = request.POST.get("audience_version", "")
         form = DeadlinesForm(request.POST, start=entry.start, form_id=STEP_FORM)
         if form.is_valid():
-            done, entry, text = request.rights.edit_deadlines(event, form.cleaned_data, version)
+            done, entry, text = rights.edit_deadlines(event, form.cleaned_data, version)
             if done:
-                return redirect("event_create_summary", event=entry.key)
+                return _after_step_three(request, event, entry, audience_version)
             form, version, conflict = DeadlinesForm.of(entry, STEP_FORM), entry.deadlines_version, text
     elif request.method in READING:
         form, version = DeadlinesForm.of(entry, STEP_FORM), entry.deadlines_version
     else:
         raise Http404
-    return _create_page(request, SIGNUP_STEP, entry=entry, form=form, hidden=[("deadlines_version", version)],
-                        conflict=conflict)
+    return _create_page(request, SIGNUP_STEP, entry=entry, form=form, conflict=conflict,
+                        hidden=[("deadlines_version", version), ("audience_version", audience_version)])
+
+
+def _after_step_three(request: HttpRequest, event: str, entry, audience_version) -> HttpResponse:
+    """Wohin Schritt 3 nach dem Speichern der Fristen führt (#360, #387).
+
+    „Festlegen“ oder „Ändern“ am Teilnahmekreis öffnet den Dialog, ein × an einer Marke entfernt sie gleich und zeigt
+    Schritt 3 wieder (Zielbild, Ansicht 3); sonst, mit „Weiter“, zur Zusammenfassung. Lehnt der Server das Entfernen
+    ab, etwa weil ein zweites Fenster inzwischen gespeichert hat, steht der Satz dazu über dem Schritt.
+    """
+    if "teilnahmekreis" in request.POST:
+        return redirect("event_create_audience", event=entry.key)
+    removal = request.POST.get("teilnahmekreis_weg")
+    if removal is None:
+        return redirect("event_create_summary", event=entry.key)
+    rights = request.rights
+    tokens = [part.token for part in rights.audience_of(entry) if part.token != removal]
+    outcome = rights.edit_audience(event, tokens, audience_version)
+    if outcome.outcome == "saved":
+        return redirect(f"{reverse('event_create_registration', args=[entry.key])}#{AUDIENCE_ID}")
+    entry = outcome.entry
+    return _create_page(request, SIGNUP_STEP, entry=entry, form=DeadlinesForm.of(entry, STEP_FORM),
+                        hidden=[("deadlines_version", entry.deadlines_version),
+                                ("audience_version", entry.audience_version)],
+                        conflict=outcome.text or str(event_texts.AUDIENCE_NOT_POSSIBLE))
+
+
+@checks_rights(*EVENT_CREATE_ROWS, *AUDIENCE_ROWS)
+@cache_control(max_age=0, no_cache=True, no_store=True, must_revalidate=True, private=True)
+def event_create_audience(request: HttpRequest, event: str) -> HttpResponse:
+    """Dialog „Teilnahmekreis festlegen“ über Schritt 3 beim Anlegen (#387, Zielbild Ansichten 2 und 4).
+
+    Nur für die Person, die anlegt (`_draft()`), sonst „nicht gefunden“ (VA-06, TV4); ist das Anlegen beendet, zur
+    Leitungsseite. „Übernehmen“ speichert wie der Stift der Kachel und führt zurück zu Schritt 3, ohne Meldung wie die
+    übrigen Schritte. Der Browser speichert die Seite nicht.
+    """
+    entry, finished = _draft(request, event)
+    if finished:
+        return finished
+    step = f"{reverse('event_create_registration', args=[entry.key])}#{AUDIENCE_ID}"
+
+    def show(dialog):
+        return _create_page(request, SIGNUP_STEP, entry=entry, form=DeadlinesForm.of(entry, STEP_FORM),
+                            hidden=[("deadlines_version", entry.deadlines_version),
+                                    ("audience_version", entry.audience_version)], dialog=dialog)
+
+    return _audience_request(request, event, entry, step, lambda _text: step, show)
 
 
 @checks_rights(*EVENT_CREATE_ROWS)
@@ -2228,11 +2556,13 @@ BUILDING_BLOCKS = {
         "pages": [_("Login-Seite"), _("Startseite"), _("Mein Profil"), _("Organisation"), _("Veranstaltungen")],
     },
     "textfeld": {
-        "name": _("Textfeld"), "template": "core/_textfeld.html", "issues": [111, 190, 215, 381],
+        "name": _("Textfeld"), "template": "core/_textfeld.html", "issues": [111, 190, 215, 381, 387],
         "purpose": _("Eine Eingabe mit Beschriftung, bei Pflichtfeldern „(Pflicht)“, und dem Fehler rot direkt "
                      "darunter; jedes Formular bindet es ein, statt sein Feld selbst zu schreiben. Das Feld zum "
                      "Antippen nutzt dieselbe Eingabe und denselben Fehler. Als Suchfeld steht der Knopf zum "
-                     "Abschicken rechts daneben und ein Satz darunter. Hat das Feld eine fachliche Grenze, "
+                     "Abschicken rechts daneben und ein Satz darunter; in der Spielart „Filter“ für eine Liste, die "
+                     "schon ganz auf der Seite steht, filtert sie beim Tippen, und der Knopf „Suchen“ bleibt nur ohne "
+                     "JavaScript (im Dialog der Kreisauswahl). Hat das Feld eine fachliche Grenze, "
                      "steht beim Tippen rechts darunter die Zahl der Zeichen, etwa „12/30“, rot mit Meldung, "
                      "sobald der Text zu lang ist. Für längeren Text gibt es eine mehrzeilige Form mit derselben "
                      "Zahl der Zeichen, etwa die Beschreibung eines Kreises (letztes Beispiel)."),
@@ -2388,6 +2718,18 @@ BUILDING_BLOCKS = {
                      "vor der nächsten Frist; ein vergangener Tag hat einen zart grünen Punkt mit "
                      "dunkelgrünem Haken. Ohne Tag steht grau, "
                      "was dann gilt (zweites Beispiel)."),
+        "pages": [_("Veranstaltungen")],
+    },
+    "kreisauswahl": {
+        "name": _("Kreisauswahl"), "template": "core/_kreisauswahl_feld.html", "issues": [387],
+        "purpose": _("Wählt, wer zu einem Kreis von Personen gehört, etwa zum Teilnahmekreis einer Veranstaltung. Das "
+                     "Feld zeigt die gewählten Bausteine als zart blaue Marken, die Art am Symbol (Organisation, Rolle, "
+                     "„Alle“), bei Gruppen klein die Organisation darüber, mit × zum Entfernen; in einer Kachel ruhig "
+                     "ohne ×, sonst „Noch nicht festgelegt“. Was eine andere Leitung gewählt hat und man selbst nicht "
+                     "wählen dürfte, ist grau gestrichelt. Der Dialog im breiten Baustein „Dialog“ hat die Fläche "
+                     "„Alle“ und aufklappbare Listen mit Kästchen, zugeklappt mit der Zahl des Gewählten; unter einer "
+                     "gewählten Organisation steht alles „mit dabei“ in zartem Grün. „Gewählt:“ zeigt immer alles. "
+                     "Dazu die Rückfrage, was neu dazukommt und was wegfällt (letztes Beispiel)."),
         "pages": [_("Veranstaltungen")],
     },
     "fortschritt": {
@@ -2691,6 +3033,53 @@ KATALOG_INVITATION = (
     "ihr hier.</div>")
 
 
+def _audience_examples() -> dict:
+    """Erfundene Bausteine des Teilnahmekreises für den Bausteinkatalog (#387), wie im Zielbild, Ansichten 3 bis 7."""
+    kind = Unit.Kind
+
+    def org(pk, unit_kind, name, parent=None):
+        return Unit(pk=pk, key=f"katalog{pk}", kind=unit_kind, name=name, parent=parent)
+
+    boreas = org(9001, kind.ASSOCIATION, "Pfadfinderbund Boreas")
+    walhall = org(9002, kind.TROOP, "Walhall", boreas)
+    woelfe, falken = org(9003, kind.GROUP, "Meute Wölfe", walhall), org(9004, kind.GROUP, "Sippe Falken", walhall)
+    zugvoegel = org(9005, kind.TROOP, "Zugvögel", boreas)
+    adler = org(9006, kind.GROUP, "Sippe Adler", zugvoegel)
+    mosaik = org(9007, kind.ASSOCIATION, "DPBM Mosaik")
+    entries = ((boreas, 0, ()), (walhall, 1, (9001,)), (woelfe, 2, (9001, 9002)), (falken, 2, (9001, 9002)),
+               (zugvoegel, 1, (9001,)), (adler, 2, (9001, 9005)))
+    tokens = {audience_token(unit) for unit, _depth, _above in entries} | {audience_token(mosaik)}
+    tokens |= {f"{AudiencePart.Kind.ROLE}-{role}" for role in AUDIENCE_ROLES} | {str(AudiencePart.Kind.ALL)}
+    options = AudienceOptions(everyone=True, role_kinds=AUDIENCE_ROLES, trees=((boreas, entries),), others=(mosaik,),
+                              tokens=frozenset(tokens))
+
+    def unit_part(unit):
+        return AudiencePart(kind=AudiencePart.Kind.UNIT, unit=unit)
+
+    camp = Event(name="Pfingstlager 2028")
+    selected = {audience_token(walhall): unit_part(walhall),
+                f"{AudiencePart.Kind.ROLE}-{Role.Kind.ASSOCIATION_LEAD}": AudiencePart(
+                    kind=AudiencePart.Kind.ROLE, role=Role.Kind.ASSOCIATION_LEAD)}
+    dialog = _audience_dialog(camp, options, selected, stored=False, version=1, close_href="#h-kreisauswahl",
+                              action="#h-kreisauswahl", form_id="katalog-kreisauswahl", auto_id="katalog_ka_%s")
+    confirm = _audience_confirm(camp, AudienceOutcome("confirm", camp, "", added=[unit_part(zugvoegel)]), [], 1,
+                                "#h-kreisauswahl", "#h-kreisauswahl")
+
+    def area(parts, heading_id):
+        return dict(audience_step_area(parts, form_id="katalog-schritt"), anchor="", heading_id=heading_id)
+    field = area([unit_part(falken), unit_part(woelfe)], "h-kreisauswahl-feld")
+    foreign = area([AudiencePart(kind=AudiencePart.Kind.ALL)], "h-kreisauswahl-fremd")
+    foreign["field"]["parts"] = [dict(part, foreign=True) for part in foreign["field"]["parts"]]
+    empty = area([], "h-kreisauswahl-leer")
+    return {
+        "audience_areas": [field, foreign, empty],
+        "audience_tile": dict(audience_tile([unit_part(walhall)], "#h-kreisauswahl", event_texts.AUDIENCE_CHANGE),
+                              anchor="", heading_id="h-kreisauswahl-kachel"),
+        "audience_dialog": dict(dialog, preview_id="h-kreisauswahl-dialog"),
+        "audience_confirm": dict(confirm, preview_id="h-kreisauswahl-rueckfrage"),
+    }
+
+
 def _event_examples() -> dict:
     """Erfundene Veranstaltungen für den Bausteinkatalog (#379): Zeilen der Liste und Kalenderblätter."""
     camp = Event(name="Pfingstlager 2028", start=date(2028, 6, 2), start_time=time(18, 0), end=date(2028, 6, 5),
@@ -2823,6 +3212,8 @@ def building_blocks(request: HttpRequest) -> HttpResponse:
         **_organisation_examples(),
         # Kreise (#381), erfunden wie im Zielbild; nichts aus der Datenbank.
         **_circle_examples(),
+        # Kreisauswahl (#387), erfunden wie im Zielbild des Teilnahmekreises; nichts aus der Datenbank.
+        **_audience_examples(),
         # Der Profilkreis liest nur den kurzen Namen; hier erfunden, nicht der der angemeldeten Person.
         "named": {"short_name": "Kim"},
         "unnamed": {"short_name": ""},

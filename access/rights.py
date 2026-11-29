@@ -25,7 +25,7 @@ Zugriff“ (403). Meldet eine Seite an einer Adresse mit Kennung trotzdem „kei
 import math
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from functools import cached_property
 
@@ -62,7 +62,7 @@ from events import invitation
 from events import texts as event_texts
 from events.models import DEADLINE_FIELDS, deadline_problems
 from events.models import EDITABLE_FIELDS as EVENT_FIELDS
-from events.models import Event, RegisteredPerson, Registration
+from events.models import AUDIENCE_ROLES, AudiencePart, Event, RegisteredPerson, Registration
 from persons import texts as person_texts
 from persons.models import EDITABLE_FIELDS, DisplayedLead, ManagedPerson, displayed_off_path, roles_blocking
 from roles import texts as role_texts
@@ -127,6 +127,8 @@ MANAGED_EXPEL_CHOICE = "hoch"
 # Was als Zuordnung zählt (BER-03): Mitgliedschaft in Gruppe, Stamm, Ring oder Bund, auch mit Leitungsrolle, dazu
 # Verbandsleitung und DPV-Veranstaltungsteam. Admin zählt nicht (VA-05).
 ASSIGNMENT = (R.MEMBER, *LEADS_IN_UNITS, R.FEDERATION_LEAD, R.EVENT_TEAM)
+# Wer im Teilnahmekreis über den eigenen Bund hinaus wählt: andere Bünde als Ganzes, Rollen und „Alle“ (TK-02, ROL-05).
+WIDE_AUDIENCE = (R.ASSOCIATION_LEAD, R.FEDERATION_LEAD, R.EVENT_TEAM)
 # Wo die Meldung nach Ablauf eines Support-Zugangs bis zur nächsten Seite wartet (#92, SA1, SA2).
 SUPPORT_EXPIRED_SESSION_KEY = "support_abgelaufen"
 
@@ -1279,6 +1281,109 @@ class Rights:
             entry.save(update_fields=[*DEADLINE_FIELDS, "deadlines_version"])
         return True, entry, str(event_texts.DEADLINES_SAVED % names)
 
+    # Teilnahmekreis (#387, Teil A von #361; TK-01 bis TK-05, TK-07)
+    #
+    # Sehen und ändern darf ihn nur die Veranstaltungsleitung, jede, auch ohne Zuordnung (TK-04); alle anderen bekommen
+    # „nicht gefunden“, auch Admins im Support-Zugang (TK-05). Was jemand hinzufügen darf, kommt allein aus den eigenen
+    # Rollen, nie aus einem Support-Zugang: Organisationen im eigenen Bund mit Zuordnung (TK-01), dazu für Bundesleitung,
+    # Verbandsleitung und DPV-Veranstaltungsteam andere Bünde als Ganzes, die Rollen im ganzen Verband und „Alle“ (TK-02,
+    # TK-07). Entfernen darf jede Leitung alles; geprüft wird nur, was neu dazukommt (#361, Frage 6).
+
+    def audience_options(self) -> "AudienceOptions":
+        """Was die Person im Teilnahmekreis hinzufügen darf und was die Auswahl dafür zeigt (TK-01 bis TK-03, TK-07).
+
+        Je eigener Bund (auf der Kette nach oben ab Mitgliedschaft und geleiteten Organisationen) der Bund und alles
+        darunter in der Reihenfolge der Gliederung, darunter jeweils nach dem Alphabet; für Bundesleitung,
+        Verbandsleitung und DPV-Veranstaltungsteam dazu die übrigen Bünde nur mit Namen, die Rollen und „Alle“. Ohne
+        Zuordnung nichts (TG4). Die Organisationen kommen mit einer einzigen Abfrage, egal wie viele es sind.
+        """
+        own = self._without_support
+        if not own.has_assignment():
+            return AudienceOptions()
+        tree = own._tree
+        own_associations = sorted((unit for unit in own.chain if tree[unit][1] == UnitKind.ASSOCIATION))
+        wide = any(kind in WIDE_AUDIENCE for kind, _unit in own._own_roles)
+        others = [unit for unit, (_parent, kind) in tree.items()
+                  if kind == UnitKind.ASSOCIATION and unit not in own_associations] if wide else []
+        shown = {unit for association in own_associations for unit in own._below(association)} | set(others)
+        units = {unit.pk: unit for unit in Unit.objects.filter(pk__in=shown).only("pk", "key", "name", "kind", "parent_id")}
+
+        def ordered(association: int) -> list[tuple[Unit, int, tuple[int, ...]]]:
+            found, pending = [], [(association, 0, ())]
+            while pending:
+                pk, depth, above = pending.pop()
+                found.append((units[pk], depth, above))
+                children = sorted(own._children.get(pk, []), key=lambda child: alphabetical(units[child].name))
+                pending.extend((child, depth + 1, (*above, pk)) for child in reversed(children))
+            return found
+
+        trees = tuple((units[association], tuple(ordered(association)))
+                      for association in sorted(own_associations, key=lambda pk: alphabetical(units[pk].name)))
+        other_units = tuple(sorted((units[pk] for pk in others), key=lambda found: alphabetical(found.name)))
+        roles = AUDIENCE_ROLES if wide else ()
+        tokens = {audience_token(entry) for _association, entries in trees for entry, _depth, _above in entries}
+        tokens |= {audience_token(found) for found in other_units}
+        tokens |= {f"{AudiencePart.Kind.ROLE}-{kind}" for kind in roles}
+        if wide:
+            tokens.add(str(AudiencePart.Kind.ALL))
+        return AudienceOptions(everyone=wide, role_kinds=roles, trees=trees, others=other_units, tokens=frozenset(tokens))
+
+    def audience_of(self, entry: Event) -> list[AudiencePart]:
+        """Die Bausteine des Teilnahmekreises einer eigenen Veranstaltung, mit Organisation und der darüber (TK-04)."""
+        if not self.events().filter(pk=entry.pk).exists():
+            return []
+        return list(AudiencePart.objects.filter(event=entry).select_related("unit__parent"))
+
+    def edit_audience(self, key, tokens: list[str], version, confirmed: bool = False) -> "AudienceOutcome":
+        """Speichert den Teilnahmekreis einer eigenen Veranstaltung (TK-04); gibt zurück, wie es ausging.
+
+        `tokens` sind die Bausteine aus dem Dialog in der Form von `AudiencePart.token`; was es so nicht gibt oder die
+        Person nicht hinzufügen darf, wird abgelehnt, und nichts wird gespeichert („Diese Auswahl ist nicht möglich.“,
+        TV1 bis TV3, TG3, TG4). Steht „Alle“ darin, entfallen die übrigen (TG6). Gesperrt sind das eigene Konto und die
+        Veranstaltung, wie bei `edit_event()`; `version` ist der Stand beim Öffnen. Hat inzwischen jemand gespeichert,
+        wird nichts überschrieben (TG5, wie AG7), außer der Dialog bringt genau das Gespeicherte (#391). Ist die
+        Veranstaltung veröffentlicht, bleibt er nie leer (TV6), und ohne `confirmed` kommt zuerst die Rückfrage mit dem,
+        was neu dazukommt und wegfällt (T7). Ohne Leitung „nicht gefunden“ (TK-05).
+        """
+        if self.user is None or not is_key(key):
+            raise Http404
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            fresh = Rights(me)
+            entry = fresh.entry(fresh.events().select_for_update(), key)
+            names = {"event": entry.name}
+            stored = {part.token: part for part in AudiencePart.objects.filter(event=entry).select_related("unit")}
+            # Zuerst, ob die Person das hinzufügen darf, noch vor dem Stand: So bekommt eine fremde, aber vorhandene
+            # Kennung dieselbe Antwort wie eine, die es nicht gibt, auch zusammen mit „Alle“ (Befund M-A).
+            if set(tokens) - fresh.audience_options().tokens - set(stored):
+                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_NOT_POSSIBLE))
+            wanted = audience_parts_from(tokens)
+            if wanted is None:
+                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_NOT_POSSIBLE))
+            if str(AudiencePart.Kind.ALL) in wanted:
+                wanted = {str(AudiencePart.Kind.ALL): wanted[str(AudiencePart.Kind.ALL)]}
+            if str(entry.audience_version) != str(version):
+                if set(wanted) == set(stored):
+                    return AudienceOutcome("saved", entry, str(event_texts.AUDIENCE_SAVED % names))
+                return AudienceOutcome("conflict", entry, str(event_texts.CHANGED_MEANWHILE % names))
+            added = [token for token in wanted if token not in stored]
+            removed = [token for token in stored if token not in wanted]
+            if entry.published and not wanted:
+                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_PUBLISHED_EMPTY))
+            if not added and not removed:
+                return AudienceOutcome("saved", entry, str(event_texts.AUDIENCE_SAVED % names))
+            if entry.published and not confirmed:
+                return AudienceOutcome("confirm", entry, "", added=[wanted[token] for token in added],
+                                       removed=[stored[token] for token in removed])
+            AudiencePart.objects.filter(pk__in=[stored[token].pk for token in removed]).delete()
+            for token in added:
+                part = wanted[token]
+                part.event = entry
+                part.save()
+            entry.audience_version += 1
+            entry.save(update_fields=["audience_version"])
+        return AudienceOutcome("saved", entry, str(event_texts.AUDIENCE_SAVED % names))
+
     # Veröffentlichen (#359, VA-08, VER-07, VER-08)
     #
     # Jede Veranstaltungsleitung darf die eigene Veranstaltung veröffentlichen und die Veröffentlichung zurücknehmen
@@ -1291,7 +1396,7 @@ class Rights:
         Gibt zurück, wie es ausging („done“, „already“ oder „refused“), die Veranstaltung und den Satz dazu. Veröffentlicht
         wird nur mit Beginn ab heute (VER-03, Frage 2), zurückgenommen nur vor dem Beginn (Frage 3); beides prüft es zur
         Zeit des Abschickens unter Sperre der Veranstaltung, damit eine über Mitternacht offene Rückfrage oder ein
-        verändertes Formular nichts ändert (ZV1, ZV2, ZG4). Ist sie schon so, etwa weil eine zweite Leitung schneller
+        verändertes Formular nichts ändert (ZV1, ZV2, ZG4); seit #387 nur mit Teilnahmekreis (TV5). Ist sie schon so, etwa weil eine zweite Leitung schneller
         war, ändert sich nichts, und der Satz sagt „schon …“ (ZG3). Veröffentlichen beendet ein laufendes Anlegen in
         Schritten (`finish_creating()`). Ohne Leitung „nicht gefunden“.
         """
@@ -1306,6 +1411,9 @@ class Rights:
                 return "already", entry, str(text % names)
             if publish and entry.starts_before(now):
                 return "refused", entry, str(event_texts.START_PASSED)
+            # Seit #387 nur mit Teilnahmekreis (TV5); geprüft unter derselben Sperre wie das Leeren (TV6).
+            if publish and not AudiencePart.objects.filter(event=entry).exists():
+                return "refused", entry, str(event_texts.NO_AUDIENCE % names)
             if not publish and entry.has_begun(now):
                 return "refused", entry, str(event_texts.ALREADY_BEGUN)
             entry.published = publish
@@ -2551,6 +2659,67 @@ def on_lead_path(person, unit: Unit | None) -> bool:
         return False
     membership = Role.objects.filter(user_id=person.pk, kind=R.MEMBER).select_related("unit__parent").first()
     return membership is not None and on_path(membership.unit, unit)
+
+
+@dataclass(frozen=True)
+class AudienceOptions:
+    """Was eine Person im Teilnahmekreis hinzufügen darf (`Rights.audience_options()`, #387).
+
+    `trees` je eigener Bund der Bund und seine Einträge als (Organisation, Tiefe unter dem Bund, Nummern der
+    Organisationen darüber); `others` die übrigen Bünde nur als Ganzes; `tokens` alle Bausteine in der Form des Formulars.
+    """
+
+    everyone: bool = False
+    role_kinds: tuple = ()
+    trees: tuple = ()
+    others: tuple = ()
+    tokens: frozenset = frozenset()
+
+
+@dataclass
+class AudienceOutcome:
+    """Wie das Speichern des Teilnahmekreises ausging (`Rights.edit_audience()`, #387).
+
+    `outcome` ist „saved“, „confirm“ (Rückfrage nötig, mit `added` und `removed`), „refused“ oder „conflict“.
+    """
+
+    outcome: str
+    entry: Event
+    text: str
+    added: list = field(default_factory=list)
+    removed: list = field(default_factory=list)
+
+
+def audience_token(unit: Unit) -> str:
+    """Eine Organisation als Baustein des Formulars, wie `AudiencePart.token` (#387)."""
+    return f"{AudiencePart.Kind.UNIT}-{unit.key}"
+
+
+def audience_parts_from(tokens: list[str]) -> dict[str, AudiencePart] | None:
+    """Die Bausteine aus dem Formular, noch ohne Veranstaltung, je in der Form des Formulars; None, wenn einer nicht passt.
+
+    Nicht passt, was keine der drei Formen hat, eine Rolle außerhalb von `AUDIENCE_ROLES` oder eine Organisation, die
+    es nicht gibt oder die der Verband ist. Ob die Person ihn hinzufügen darf, prüft erst `Rights.edit_audience()`;
+    eine fremde Kennung ist so dasselbe wie eine, die es nicht gibt.
+    """
+    found: dict[str, AudiencePart] = {}
+    unit_keys = {}
+    for token in dict.fromkeys(tokens):
+        kind, _dash, rest = str(token).partition("-")
+        if token == AudiencePart.Kind.ALL:
+            found[token] = AudiencePart(kind=AudiencePart.Kind.ALL)
+        elif kind == AudiencePart.Kind.ROLE and rest in AUDIENCE_ROLES:
+            found[token] = AudiencePart(kind=AudiencePart.Kind.ROLE, role=rest)
+        elif kind == AudiencePart.Kind.UNIT and is_key(rest):
+            unit_keys[rest] = token
+        else:
+            return None
+    units = Unit.objects.filter(key__in=unit_keys).exclude(kind=UnitKind.FEDERATION).select_related("parent")
+    for unit in units:
+        found[unit_keys[unit.key]] = AudiencePart(kind=AudiencePart.Kind.UNIT, unit=unit)
+    if len(found) != len(dict.fromkeys(tokens)):
+        return None
+    return found
 
 
 @dataclass(frozen=True)

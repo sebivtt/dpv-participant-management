@@ -218,8 +218,9 @@ def test_die_alte_adresse_der_musterseite_gibt_es_nicht(settings, visible):
 # Bausteine, aus denen ein Eingabefeld kommen darf: Textfeld (#111), Feld zum Antippen (#180),
 # Auswahl im Dialog (#286, Antwort von Sebastian bei der Umsetzung am 10.11.2026), Schalter (#95;
 # als Regler der Einwilligung erweitert mit #98, Sebastian am 12.11.2026: „Schalter erweitern“) und
-# seit #358 der Editor des Einladungstexts (ohne Skript ein Textfeld mit der Formatierung als Zeichen).
-FIELD_BLOCKS = ("a-textfeld", "a-antippfeld", "a-auswahl", "a-schalter", "a-editor")
+# seit #358 der Editor des Einladungstexts (ohne Skript ein Textfeld mit der Formatierung als Zeichen) und seit #387
+# die Kästchen der Kreisauswahl.
+FIELD_BLOCKS = ("a-textfeld", "a-antippfeld", "a-auswahl", "a-schalter", "a-editor", "a-kreisauswahl")
 
 
 def self_built_fields(html: str) -> list[str]:

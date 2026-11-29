@@ -1315,6 +1315,223 @@
                  check, toggleSwitch);
   });
 
+  // Suchfeld, Spielart „Filter“ (#387, N3, TG9): Für eine Liste, die schon ganz auf der Seite steht (Kennung in
+  // data-filtert), filtert das Skript beim Tippen und blendet den Knopf „Suchen“ aus; Enter schickt nichts ab. Zu sehen
+  // bleibt jeder Eintrag, dessen Name den Text enthält, mit den Einträgen darüber zur Orientierung (data-ka-ueber);
+  // Groß- und Kleinschreibung und Akzente zählen nicht, wie auf dem Server. Ausgeblendete Häkchen bleiben gesetzt.
+  function plain(text) {
+    return text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("de");
+  }
+
+  document.querySelectorAll(".a-textfeld.ist-filter[data-filtert]").forEach(function (box) {
+    var field = box.querySelector("input");
+    var list = document.getElementById(box.getAttribute("data-filtert"));
+    var button = box.querySelector("button");
+    if (!field || !list) {
+      return;
+    }
+    if (button) {
+      button.hidden = true;
+    }
+    var none = list.querySelector(".a-ka-keine");
+    var entries = Array.prototype.slice.call(list.querySelectorAll(".a-ka-eintrag"));
+
+    function filter() {
+      var needle = plain(field.value.trim());
+      var shown = new Set();
+      entries.forEach(function (entry) {
+        var name = entry.querySelector(".a-ka-name");
+        if (!needle || (name && plain(name.textContent).indexOf(needle) !== -1)) {
+          shown.add(entry);
+          (entry.getAttribute("data-ka-ueber") || "").split(" ").forEach(function (token) {
+            var above = token && list.querySelector('input[value="' + token + '"]');
+            if (above) {
+              shown.add(above.closest(".a-ka-eintrag"));
+            }
+          });
+        }
+      });
+      entries.forEach(function (entry) {
+        entry.hidden = !shown.has(entry);
+      });
+      if (none) {
+        none.hidden = shown.size > 0;
+      }
+    }
+
+    field.addEventListener("input", filter);
+    field.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.isComposing) {
+        event.preventDefault();
+      }
+    });
+  });
+
+  // Kreisauswahl (#387, Baustein „Kreisauswahl“, core/_kreisauswahl_dialog.html): Ohne Skript schicken × und „Suchen“
+  // das Formular des Dialogs ab, und die Seite kommt mit den Häkchen wieder. Mit Skript ändert ein Häkchen gleich die
+  // Marken unter „Gewählt:“ und die Zahl an der zugeklappten Liste; unter einer gewählten Organisation steht alles als
+  // „mit dabei“ mit Haken und lässt sich nicht einzeln abwählen (Frage 1). Ein × nimmt das Häkchen oder, bei
+  // Gewähltem ohne Kästchen, das versteckte Feld weg; der Fokus geht zur nächsten Marke. Gespeichert wird erst mit
+  // „Übernehmen“.
+  document.querySelectorAll("[data-kreisauswahl]").forEach(function (box) {
+    var marks = box.querySelector(".a-ka-gewaehlt .a-kreismarken");
+    var nothing = box.querySelector(".a-ka-nichts");
+    if (!marks) {
+      return;
+    }
+
+    function boxFor(token) {
+      return box.querySelector('input[type="checkbox"][value="' + token + '"]');
+    }
+
+    function newMark(input) {
+      var mark = document.createElement("li");
+      mark.className = "a-kreismarke";
+      mark.setAttribute("data-ka-token", input.value);
+      var symbol = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      symbol.setAttribute("class", "ic");
+      symbol.setAttribute("aria-hidden", "true");
+      symbol.setAttribute("focusable", "false");
+      var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", "#i-" + input.getAttribute("data-ka-symbol"));
+      symbol.appendChild(use);
+      mark.appendChild(symbol);
+      var name = document.createElement("span");
+      name.className = "a-kreismarke-name";
+      name.textContent = input.getAttribute("data-ka-marke");
+      mark.appendChild(name);
+      if (input.getAttribute("data-ka-zusatz")) {
+        var note = document.createElement("small");
+        note.textContent = input.getAttribute("data-ka-zusatz");
+        mark.appendChild(note);
+      }
+      var remove = document.createElement("button");
+      remove.type = "submit";
+      remove.className = "a-kreismarke-weg";
+      remove.name = "weg";
+      remove.value = input.value;
+      remove.setAttribute("form", input.getAttribute("form"));
+      remove.innerHTML = '<svg class="ic" aria-hidden="true" focusable="false"><use href="#i-schliessen"></use></svg>';
+      var label = document.createElement("span");
+      label.className = "sr-nur";
+      label.textContent = input.getAttribute("data-ka-entfernen");
+      remove.appendChild(label);
+      mark.appendChild(remove);
+      return mark;
+    }
+
+    function markFor(token) {
+      return Array.prototype.find.call(marks.querySelectorAll(".a-kreismarke"), function (mark) {
+        return mark.getAttribute("data-ka-token") === token;
+      });
+    }
+
+    function refresh() {
+      box.querySelectorAll("details.a-ka-liste").forEach(function (list) {
+        var count = list.querySelectorAll('input[type="checkbox"]:checked:not(:disabled)').length;
+        var shown = list.querySelector(".a-ka-zahl");
+        if (shown) {
+          shown.textContent = shown.textContent.replace(/^\d+/, String(count));
+          shown.hidden = count === 0;
+        }
+      });
+      if (nothing) {
+        nothing.hidden = marks.querySelector(".a-kreismarke") !== null;
+      }
+    }
+
+    // Unter einer gewählten Organisation: „mit dabei“, Haken, nicht einzeln abwählbar. Was einzeln gewählt ist, bleibt
+    // wie es ist, mit Häkchen und Marke, wie der Server es zeigt (TG7; Befund M1 der unabhängigen Prüfung).
+    function below(token, included) {
+      box.querySelectorAll(".a-ka-eintrag[data-ka-ueber]").forEach(function (entry) {
+        if (entry.getAttribute("data-ka-ueber").split(" ").indexOf(token) === -1) {
+          return;
+        }
+        var input = entry.querySelector('input[type="checkbox"]');
+        if (input.checked && !input.disabled) {
+          return;
+        }
+        var stillIncluded = included || entry.getAttribute("data-ka-ueber").split(" ").some(function (other) {
+          var above = other !== token && boxFor(other);
+          return above && above.checked && !above.disabled;
+        });
+        input.checked = stillIncluded;
+        input.disabled = stillIncluded;
+        entry.classList.toggle("ist-mit-dabei", stillIncluded);
+        var hint = entry.querySelector(".a-ka-mit");
+        if (hint) {
+          hint.hidden = !stillIncluded;
+        }
+      });
+    }
+
+    // Ein abgewählter Eintrag unter einer gewählten Organisation ist wieder „mit dabei“, wie der Server ihn zeigt
+    // (Befund G-D der zweiten Prüfung).
+    function rejoin(input) {
+      var entry = input.closest(".a-ka-eintrag[data-ka-ueber]");
+      var included = entry && entry.getAttribute("data-ka-ueber").split(" ").some(function (other) {
+        var above = boxFor(other);
+        return above && above.checked && !above.disabled;
+      });
+      if (included) {
+        input.checked = true;
+        input.disabled = true;
+        entry.classList.add("ist-mit-dabei");
+        var hint = entry.querySelector(".a-ka-mit");
+        if (hint) {
+          hint.hidden = false;
+        }
+      }
+    }
+
+    box.addEventListener("change", function (event) {
+      var input = event.target;
+      if (!(input instanceof HTMLInputElement) || input.type !== "checkbox" || input.name !== "auswahl") {
+        return;
+      }
+      if (!input.checked) {
+        rejoin(input);
+      }
+      var mark = markFor(input.value);
+      var own = input.checked && !input.disabled;
+      if (own && !mark) {
+        marks.appendChild(newMark(input));
+      } else if (!own && mark) {
+        mark.remove();
+      }
+      below(input.value, input.checked);
+      refresh();
+    });
+
+    marks.addEventListener("click", function (event) {
+      var remove = event.target.closest(".a-kreismarke-weg");
+      if (!remove) {
+        return;
+      }
+      event.preventDefault();
+      var mark = remove.closest(".a-kreismarke");
+      var next = mark.nextElementSibling || mark.previousElementSibling;
+      var input = boxFor(remove.value);
+      if (input) {
+        input.checked = false;
+        rejoin(input);
+        below(input.value, input.checked);
+      } else {
+        box.querySelectorAll('input[type="hidden"][name="auswahl"]').forEach(function (hidden) {
+          if (hidden.value === remove.value) {
+            hidden.remove();
+          }
+        });
+      }
+      mark.remove();
+      refresh();
+      var focus = next ? next.querySelector(".a-kreismarke-weg") : input;
+      if (focus) {
+        focus.focus();
+      }
+    });
+  });
+
   // Formulare im Bausteinkatalog (#176) zeigen nur das Aussehen und schicken nichts ab.
   document.querySelectorAll("form[data-nur-ansicht]").forEach(function (form) {
     form.addEventListener("submit", function (event) {

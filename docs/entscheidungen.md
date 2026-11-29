@@ -67,6 +67,29 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-11-28 · Teilnahmekreis: Organisationen, Rollen und „Alle“ (#387, Teil A von #361)
+
+**Entscheidung** (Sebastian; Klärung von #361 am 17.11.2026, [Stand der Klärung](https://github.com/sebivtt/dpv-participant-management/issues/361#issuecomment-6945715455), Fragen 1 bis 9, Zusammenfassung bestätigt: „Ja, stimmt“; [Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951242134), N1 bis N4; maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951240676) von #387):
+
+1. **Wen eine Organisation umfasst** (Frage 1): alle Mitglieder und Leitungen dieser Organisation und aller darunter, Leitungen darüber nicht. Was unter einer gewählten Organisation liegt, steht als „mit dabei“ und lässt sich nicht einzeln abwählen.
+2. **Wer was wählt** (Fragen 2 und 3): Jede Person mit Zuordnung wählt jede Organisation im eigenen Bund. Bundesleitung, Verbandsleitung und DPV-Veranstaltungsteam wählen außerdem andere Bünde nur als Ganzes, „Alle“ (alle mit Zuordnung, BER-03) und die Rollen Gruppenleitungen, Stammesleitungen, Ringleitungen, Bundesleitungen, Verbandsleitung und DPV-Veranstaltungsteam, je im ganzen Verband; „Mitglied“ und „Admin“ nicht. Mehrere Bausteine zählen zusammen; neben „Alle“ entfallen die übrigen (TG6). Eine Rolle in einer Organisation ist vorgemerkt in #389.
+3. **Namen aller Bünde für die Bundesleitung** (TK-07, Korrektur der KI zu Frage 2): In der Auswahl sieht die Bundesleitung die Namen aller Bünde, ohne die Organisationen darunter; das ändert EH-03 nur für diesen Fall.
+4. **Pflicht erst beim Veröffentlichen** (Frage 4): Ein Entwurf darf ohne Teilnahmekreis sein, auch nach Schritt 3; nichts ist vorausgewählt. Veröffentlichen geht erst mit Teilnahmekreis.
+5. **Ändern jederzeit** (Frage 5) über den Stift; bei einer veröffentlichten Veranstaltung erst nach der Rückfrage „Teilnahmekreis jetzt ändern?“ mit „Neu dabei“ und „Nicht mehr dabei“, und nie leer. Was mit Angemeldeten geschieht, regelt P4 (#366).
+6. **Mitleitung mit weniger Rechten** (Frage 6): Gewähltes bleibt stehen; jede Leitung entfernt alles, fügt aber nur hinzu, was sie selbst wählen darf. Der Server prüft nur, was neu dazukommt.
+7. **Spätere Änderungen** (Frage 7): Gespeichert werden Bausteine, keine Personenliste; wer dazugehört, bestimmt das Tool bei jedem Aufruf neu (#362). Verliert die wählende Leitung später ein Recht oder ihre Zuordnung, bleibt ihre Wahl stehen.
+8. **Neuer Baustein „Kreisauswahl“** für Teilnahme- und Benachrichtigungskreis (#151 mit eigenen Regeln), alle Marken zart blau mit Symbol (N1); der Dialog bindet den Baustein „Dialog“ unverändert ein (N2, feste Knopfzeile am Handy vorgemerkt in #386); der Baustein „Suchfeld“ bekommt die Spielart „Filter“ (N3).
+
+**Technische Wahl** (KI):
+
+1. **Eine Tabelle für die Bausteine,** `events.AudiencePart`, je Baustein eine Zeile mit Art („alle“, „organisation“, „rolle“), Organisation oder Rolle. Die Datenbank hält fest, dass jede Zeile zu ihrer Art passt und je Veranstaltung jeder Baustein höchstens einmal vorkommt; ein eigener Stand `audience_version` an der Veranstaltung verhindert, dass ein älteres Fenster überschreibt (TG5, wie AG7). Eine gelöschte Organisation fällt mit ihrem Baustein weg; was dann gilt, klärt #108.
+2. **Prüfung nur in der Rechteprüfung:** `Rights.audience_options()` sagt aus den eigenen Rollen, nie aus einem Support-Zugang, was jemand hinzufügen darf; `Rights.edit_audience()` sperrt das eigene Konto und die Veranstaltung, prüft darunter frisch nur, was neu dazukommt, und lehnt alles ab, was es so nicht gibt oder nicht wählbar ist, auch eine fremde Kennung, mit demselben Satz. Veröffentlichen prüft den Teilnahmekreis unter derselben Sperre (TV5, TV6).
+3. **Ohne Skript bedienbar:** Dialog mit eigener Adresse, „Suchen“ und × schicken das Formular ab und zeigen dieselbe Seite mit den Häkchen; mit Skript filtert die Liste beim Tippen, und die Marken ändern sich sofort. In Schritt 3 speichern „Festlegen“, „Ändern“ und × die Fristen mit, damit nichts Eingetragenes verloren geht.
+
+**Umsetzung:** `events/models.py` (`AudiencePart`, `AUDIENCE_ROLES`, `Event.audience_version`), Migration `0009_teilnahmekreis`, `events/texts.py`, `access/rights.py` (Abschnitt „Teilnahmekreis“, Prüfung in `set_published()`), `core/forms.py` (`AudienceSearchForm`), `core/views.py` (Dialog, Schritt 3, Kachel, Zusammenfassung, Rückfrage beim Veröffentlichen, Bausteinkatalog), `config/urls.py`, Vorlagen neu `core/_kreisauswahl_feld.html`, `core/_kreisauswahl_dialog.html`, `core/_teilnahmekreis.html`, erweitert `core/_textfeld.html`, `core/_symbole.svg`, `core/veranstaltung.html`, `core/veranstaltung_anlegen.html`, `core/bausteine.html`, dazu `core/static/core/app.js` und `app.css`; Rechtematrix TK-01 bis TK-05 und TK-07, VA-03 und VA-08 ergänzt; Zielbild `docs/zielbilder/teilnahmekreis.html`.
+
+---
+
 ## 2026-11-27 · Kreise: anlegen, einladen und beitreten (#381, Teil A von #141)
 
 **Entscheidung** (Sebastian; Klärung von #141 am 17.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/141#issuecomment-6945384116), Fragen 1 bis 14, Zusammenfassung bestätigt: „Stimmt so“; [Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6951072934), N1 und N2; [Bausteine bei der Umsetzung](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-7215338086), U1 bis U4; maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6945396247) von #381):

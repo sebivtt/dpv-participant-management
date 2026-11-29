@@ -22,6 +22,7 @@ from core.views import (
     building_blocks,
     event_create,
     event_create_address,
+    event_create_audience,
     event_create_basics,
     event_create_basics_address,
     event_create_cancel,
@@ -31,6 +32,7 @@ from core.views import (
     event_create_summary,
     event_edit,
     event_edit_address,
+    event_edit_audience,
     event_edit_deadlines,
     event_edit_invitation,
     event_page,
@@ -138,6 +140,9 @@ urlpatterns = [
     path("veranstaltungen/<key:event>/einladungstext/", event_edit_invitation, name="event_edit_invitation"),
     # Fristen (#360): der Dialog des Stifts der Kachel „Anmeldung“.
     path("veranstaltungen/<key:event>/anmeldung/", event_edit_deadlines, name="event_edit_deadlines"),
+    # Teilnahmekreis (#387): der Dialog „Teilnahmekreis festlegen“ des Stifts der Kachel „Teilnahmekreis“, mit Suchen,
+    # Entfernen und der Rückfrage „Teilnahmekreis jetzt ändern?“ über dieselbe Adresse, damit es ohne Skript geht.
+    path("veranstaltungen/<key:event>/teilnahmekreis/", event_edit_audience, name="event_edit_audience"),
     # Adresse suchen (#163, VA-07): je Formular mit Adressfeld eine eigene Adresse; sie nimmt das ganze Formular an und
     # zeigt dieselbe Seite mit den Treffern, damit es auch ohne Skript geht. Der Suchtext steht nie in der Adresse.
     path("veranstaltungen/erstellen/adresse-suchen/", event_create_address, name="event_create_address"),
@@ -149,6 +154,8 @@ urlpatterns = [
          name="event_create_basics_address"),
     path("veranstaltungen/<key:event>/anlegen/einladungstext/", event_create_invitation, name="event_create_invitation"),
     path("veranstaltungen/<key:event>/anlegen/anmeldung/", event_create_registration, name="event_create_registration"),
+    path("veranstaltungen/<key:event>/anlegen/anmeldung/teilnahmekreis/", event_create_audience,
+         name="event_create_audience"),
     path("veranstaltungen/<key:event>/anlegen/zusammenfassung/", event_create_summary, name="event_create_summary"),
     path("veranstaltungen/<key:event>/anlegen/abbrechen/", event_create_cancel, name="event_create_cancel"),
     path("veranstaltungen/<key:event>/anlegen/loeschen/", event_create_delete, name="event_create_delete"),

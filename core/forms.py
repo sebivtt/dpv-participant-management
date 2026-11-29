@@ -712,3 +712,21 @@ class DeadlinesForm(forms.Form):
         for name, text in deadline_problems(self.start, cleaned).items():
             self.add_error(name, forms.ValidationError(text, code="deadline"))
         return cleaned
+
+
+class AudienceSearchForm(forms.Form):
+    """Das Feld „Organisation suchen“ im Dialog „Teilnahmekreis festlegen“ (#387, Spielart „Filter“ des Suchfelds).
+
+    Mit Skript filtert es die Liste beim Tippen im Browser; ohne Skript schickt „Suchen“ das Formular des Dialogs
+    `form_id` mit allen Häkchen ab, und die Seite zeigt dieselbe Liste gefiltert (TG9). Gespeichert wird nichts. Am Handy
+    ohne Großschreibung und Autokorrektur, weil Namen von Organisationen gesucht werden.
+    """
+
+    suche = forms.CharField(label=event_texts.AUDIENCE_SEARCH, required=False, max_length=100, strip=True)
+
+    def __init__(self, *args, form_id: str = "f-dialog", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["suche"].widget.attrs.update({
+            "form": form_id, "autocomplete": "off", "autocapitalize": "none", "autocorrect": "off",
+            "spellcheck": "false", "enterkeyhint": "search"})
+        self.fields["suche"].widget.input_type = "search"

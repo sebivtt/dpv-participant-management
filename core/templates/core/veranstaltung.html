@@ -2,7 +2,7 @@
 {% load i18n layout %}
 {% block title %}{{ event.name }} · {% translate "DPV Anmeldetool" %}{% endblock %}
 {% block content %}
-  {# Leitungsseite einer Veranstaltung (#379, Zielbild docs/zielbilder/veranstaltung.html, Ansicht 6; Grundgerüst aus #356, Nr. 4): Nur die Veranstaltungsleitung kommt hierher (VA-02); einen Knopf zum Löschen gibt es nicht (VA-04). Oben der Kopf mit Name und Zeitraum ohne Uhrzeit, mit Ort und seit #163 seiner Adresse in einer Zeile. Darunter die Kacheln, bisher nur „Grunddaten“ mit dem Stift (Baustein „Bearbeiten-Symbol“) und den Kalenderblättern. Seit #359 unter dem Kopf die Zeile „Zustand“ (Ansicht 6): links die Zustandsmarke mit ihrem Satz, rechts der Schalter „Veröffentlicht“ (Baustein „Schalter mit Rückfrage“). „Einladung ansehen“ (#362) und die übrigen Kacheln bringen ihre Issues (#356, Tabelle). Seit #360 neben „Grunddaten“ die Kachel „Anmeldung“ mit dem Baustein „Zeitleiste“ und unter der Zustandsmarke der Satz zur Anmeldung. Seit #358 unter den Kacheln die Kachel „Einladungstext“ über die ganze Breite (Zielbild von #356, Ansicht 6; docs/zielbilder/einladungstext.html, Ansicht 5). Darunter der Abschnitt „Anmeldungen“. #}
+  {# Leitungsseite einer Veranstaltung (#379, Zielbild docs/zielbilder/veranstaltung.html, Ansicht 6; Grundgerüst aus #356, Nr. 4): Nur die Veranstaltungsleitung kommt hierher (VA-02); einen Knopf zum Löschen gibt es nicht (VA-04). Oben der Kopf mit Name und Zeitraum ohne Uhrzeit, mit Ort und seit #163 seiner Adresse in einer Zeile. Darunter die Kacheln, bisher nur „Grunddaten“ mit dem Stift (Baustein „Bearbeiten-Symbol“) und den Kalenderblättern. Seit #359 unter dem Kopf die Zeile „Zustand“ (Ansicht 6): links die Zustandsmarke mit ihrem Satz, rechts der Schalter „Veröffentlicht“ (Baustein „Schalter mit Rückfrage“). „Einladung ansehen“ (#362) und die übrigen Kacheln bringen ihre Issues (#356, Tabelle). Seit #360 neben „Grunddaten“ die Kachel „Anmeldung“ mit dem Baustein „Zeitleiste“ und unter der Zustandsmarke der Satz zur Anmeldung. Seit #387 daneben die Kachel „Teilnahmekreis“ mit den gewählten Bausteinen (Baustein „Kreisauswahl“). Seit #358 unter den Kacheln die Kachel „Einladungstext“ über die ganze Breite (Zielbild von #356, Ansicht 6; docs/zielbilder/einladungstext.html, Ansicht 5). Darunter der Abschnitt „Anmeldungen“. #}
   {% for message in messages %}{% kurzmeldung message.level_tag text=message.message %}{% endfor %}
   <div class="a-kopf"><h1>{{ event.name }}</h1><p>{{ head_line }}</p></div>
   <section class="a-flaeche a-zustand" aria-label="{{ state_label }}">
@@ -21,6 +21,7 @@
       {% include "core/_flaechenkopf.html" with symbol="kalender" title=signup_title heading_id="h-anmeldung" %}
       {% include "core/_zeitleiste.html" %}
     </section>
+    {% include "core/_teilnahmekreis.html" %}
   </div>
   {% include "core/_einladungstext.html" %}
   {# Abschnitt „Anmeldungen“ (#101, Probe in P2, kein Zielbild): je Anmeldung die Ansprechperson als Link zur Anmeldung und dahinter die Namen der angemeldeten Personen, die älteste zuerst; unverändert seit #101, auf der Leitungsseite unter den Kacheln (#356, Vorausblick auf P4). Anmelden geht hier nicht (AN-06). #}
@@ -38,9 +39,12 @@
     {# Rückfrage des Schalters „Veröffentlicht“ (#359, Ansichten 6b und 6d): eigene Adresse je Richtung, kommt offen vom Server; ohne Skript liegt sie ebenso über der Seite. Lehnt der Server ab, steht der Satz als Fehler oben (ZV1, ZV2, ZG4). #}
     {% include "core/_dialog_auf.html" %}
     {% if dialog.error %}{% meldung "error" text=dialog.error live=True %}{% endif %}
-    <p>{{ dialog.text }}</p>
+    {% if dialog.text %}<p>{{ dialog.text }}</p>{% endif %}
     {% if dialog.signup_text %}<p>{{ dialog.signup_text }}</p>{% endif %}
     {% include "core/_dialog_zu.html" %}
+  {% elif dialog.choice or dialog.audience_confirm %}
+    {# Dialog „Teilnahmekreis festlegen“ und Rückfrage „Teilnahmekreis jetzt ändern?“ (#387, Baustein „Kreisauswahl“). #}
+    {% include "core/_kreisauswahl_dialog.html" %}
   {% elif dialog.deadlines_form %}
     {# Dialog „Anmeldung bearbeiten“ (#360): die drei Fristen wie in Schritt 3 beim Anlegen; hat inzwischen jemand gespeichert, steht der Satz dazu oben (FG7, wie AG7). #}
     {% include "core/_dialog_auf.html" %}

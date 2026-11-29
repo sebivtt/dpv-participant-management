@@ -19,7 +19,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from playwright.sync_api import Page, expect
 
-from events.models import Event
+from events.models import AudiencePart, Event
 from rauchtests.conftest import BASE, expect_modal, login, run_axe
 from rauchtests.test_organisation import _no_side_scroll
 from rauchtests.test_rauchtest import _all_visible, _stations_to_element
@@ -37,6 +37,8 @@ def _pfingstlager() -> Event:
     found = Event.objects.create(name="Pfingstlager 2028", start=start, start_time=time(18, 0),
                                  end=start + timedelta(days=3), end_time=time(12, 0), location="Burg Ludwigstein")
     found.leads.add(erika)
+    # Seit #387 lässt sich nur mit Teilnahmekreis veröffentlichen (TV5).
+    AudiencePart.objects.create(event=found, kind=AudiencePart.Kind.ALL)
     return found
 
 
