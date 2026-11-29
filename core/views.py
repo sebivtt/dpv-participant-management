@@ -1561,7 +1561,7 @@ def _audience_choice(options: AudienceOptions, selected: dict, search: str, note
     foreign = [mark for mark in marks if mark["foreign"]]
     if foreign:
         names = listed([f"„{mark['label']}“" for mark in foreign])
-        notes = [*notes, ("info", str(event_texts.AUDIENCE_FOREIGN % {"parts": names, "count": len(foreign)}))]
+        notes = [*notes, ("info", str(event_texts.AUDIENCE_FOREIGN % {"parts": names}))]
     roles = [{"token": f"{AudiencePart.Kind.ROLE}-{kind}", "label": event_texts.AUDIENCE_ROLE_NAMES[kind],
               "checked": f"{AudiencePart.Kind.ROLE}-{kind}" in selected, "symbol": "rolle",
               "remove_label": event_texts.AUDIENCE_REMOVE % {"part": event_texts.AUDIENCE_ROLE_NAMES[kind]}}

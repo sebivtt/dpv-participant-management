@@ -1465,15 +1465,38 @@
       });
     }
 
+    // Ein abgewählter Eintrag unter einer gewählten Organisation ist wieder „mit dabei“, wie der Server ihn zeigt
+    // (Befund G-D der zweiten Prüfung).
+    function rejoin(input) {
+      var entry = input.closest(".a-ka-eintrag[data-ka-ueber]");
+      var included = entry && entry.getAttribute("data-ka-ueber").split(" ").some(function (other) {
+        var above = boxFor(other);
+        return above && above.checked && !above.disabled;
+      });
+      if (included) {
+        input.checked = true;
+        input.disabled = true;
+        entry.classList.add("ist-mit-dabei");
+        var hint = entry.querySelector(".a-ka-mit");
+        if (hint) {
+          hint.hidden = false;
+        }
+      }
+    }
+
     box.addEventListener("change", function (event) {
       var input = event.target;
       if (!(input instanceof HTMLInputElement) || input.type !== "checkbox" || input.name !== "auswahl") {
         return;
       }
+      if (!input.checked) {
+        rejoin(input);
+      }
       var mark = markFor(input.value);
-      if (input.checked && !mark) {
+      var own = input.checked && !input.disabled;
+      if (own && !mark) {
         marks.appendChild(newMark(input));
-      } else if (!input.checked && mark) {
+      } else if (!own && mark) {
         mark.remove();
       }
       below(input.value, input.checked);
@@ -1491,7 +1514,8 @@
       var input = boxFor(remove.value);
       if (input) {
         input.checked = false;
-        below(input.value, false);
+        rejoin(input);
+        below(input.value, input.checked);
       } else {
         box.querySelectorAll('input[type="hidden"][name="auswahl"]').forEach(function (hidden) {
           if (hidden.value === remove.value) {

@@ -1353,6 +1353,10 @@ class Rights:
             entry = fresh.entry(fresh.events().select_for_update(), key)
             names = {"event": entry.name}
             stored = {part.token: part for part in AudiencePart.objects.filter(event=entry).select_related("unit")}
+            # Zuerst, ob die Person das hinzufügen darf, noch vor dem Stand: So bekommt eine fremde, aber vorhandene
+            # Kennung dieselbe Antwort wie eine, die es nicht gibt, auch zusammen mit „Alle“ (Befund M-A).
+            if set(tokens) - fresh.audience_options().tokens - set(stored):
+                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_NOT_POSSIBLE))
             wanted = audience_parts_from(tokens)
             if wanted is None:
                 return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_NOT_POSSIBLE))
@@ -1364,8 +1368,6 @@ class Rights:
                 return AudienceOutcome("conflict", entry, str(event_texts.CHANGED_MEANWHILE % names))
             added = [token for token in wanted if token not in stored]
             removed = [token for token in stored if token not in wanted]
-            if set(added) - fresh.audience_options().tokens:
-                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_NOT_POSSIBLE))
             if entry.published and not wanted:
                 return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_PUBLISHED_EMPTY))
             if not added and not removed:
