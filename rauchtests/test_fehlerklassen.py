@@ -241,15 +241,17 @@ def test_s7_seite_einer_organisation_ohne_aenderung_bleibt_gruen(request, browse
 def test_s8_gliederung_rollt_absichtlich_innen_und_bleibt_gruen(pc):
     login(pc)
     units = _walhall_for_erika()
-    for number in range(1, 31):
-        unit(U.TROOP, f"Stamm Probe {number:02d}", units["walhall"].parent)
+    # Die Gliederung zeigt aufgeklappt, was unter der geöffneten Organisation liegt; dort stehen die vielen Einheiten.
+    for number in range(1, 41):
+        unit(U.GROUP, f"Sippe Probe {number:02d}", units["walhall"])
     _add_css(pc.context, ".a-knoten-name { display: inline-block; min-width: 900px; }")
 
     pc.goto(f"{BASE}/organisation/{units['walhall'].key}/")
 
     outline = pc.locator(".a-gliederung-rolle")
     expect(outline).to_have_attribute("data-rollt-innen", "")
-    assert outline.evaluate("e => e.scrollHeight > e.clientHeight && e.scrollWidth > e.clientWidth")
+    sizes = outline.evaluate("e => [e.scrollHeight, e.clientHeight, e.scrollWidth, e.clientWidth]")
+    assert sizes[0] > sizes[1] and sizes[2] > sizes[3], f"Gliederung rollt nicht innen: {sizes}"
     assert _report(pc) == ""
 
 
@@ -309,8 +311,7 @@ def test_s11_langer_name_einer_organisation_wird_getrennt_und_ragt_nicht_hinaus(
     login(page)
     units = _walhall_for_erika()
     stamm = units["walhall"]
-    stamm.name = WANDERFALKEN
-    stamm.save()
+    Unit.objects.filter(pk=stamm.pk).update(name=WANDERFALKEN)
     address = f"{BASE}/organisation/{stamm.key}/"
 
     page.goto(address)
@@ -343,7 +344,7 @@ def test_s13_neuer_teil_ohne_eigene_regel_bricht_wie_alle_anderen(browser, brows
     page = _page(browser, browser_name, 340)
     login(page)
     daten = _daten()
-    new_part = """(where, text) => {
+    new_part = """([where, text]) => {
         const box = document.createElement('div');
         box.className = 'probe-neu';
         box.append(Object.assign(document.createElement('p'), {textContent: text}));
