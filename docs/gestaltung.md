@@ -32,6 +32,7 @@ Protokolle in #7. Entscheidungen mit Begründung in `docs/entscheidungen.md`, Ei
 - **Zustände** (#356 N2): „Entwurf“, „Angekündigt“, „Anmeldung offen“, „Geschlossen“, „Läuft“, „Beendet“, je als Marke mit Wort und Symbol, die nächste Frist klein darunter. Gebaut sind alle sechs, „Anmeldung offen“, „Geschlossen“ und die Frist seit #360 (Abschnitte „Zustand und Veröffentlichen“ und „Fristen der Anmeldung“ unten).
 - **Menüs:** öffnen am PC beim Darüberfahren und zusätzlich per Klick, Antippen und Tastatur; sie schließen mit kurzer Verzögerung.
 - **Sprache:** neutrale Wörter („Teilnehmende“, „Leitung“, „Person“), sonst beide Formen oder umformulieren; kein Sternchen, kein Doppelpunkt. Die Texte duzen.
+- **Umbruch langer Wörter** (#327, 30.11.2026): eine Regel für das ganze Tool, auf Seiten und in Dialogen, für Texte, Überschriften und Namen. Am Zeilenende trennt der Browser mit Trennstrich, wo er das Wort trennen kann, auch normale Wörter und Namen. Kennt er ein Wort nicht, bricht es notfalls mitten im Wort ohne Strich um; nichts ragt über den Rand. Felder zum Schreiben, auch der Editor, trennen nicht und brechen nur um. Die Regel steht an einer Stelle (`core/static/core/app.css`, ganz oben); eine neue Seite oder ein neuer Baustein braucht nichts Eigenes. Ein Bereich, der absichtlich innen rollt (etwa die Gliederung), trägt `data-rollt-innen`; nur er ist von der Prüfung auf überstehenden Text in den Rauchtests ausgenommen.
 - **Browser:** die gängigen der letzten rund zwei Jahre: Safari auf iPhone und Mac, Chrome und Samsung Internet auf Android, Chrome, Firefox und Edge am PC.
 
 ### Meldungen (Klärung von #165, 26.10.2026)
@@ -214,7 +215,7 @@ Kein Zielbild (Nachbesserung eines bestehenden Bausteins, Sebastian bei der Klä
 
 Kein Zielbild (Nachbesserung eines bestehenden Bausteins, Sebastian bei der Klärung am 14.11.2026). Ein Baustein erweitert:
 
-- **Dialog:** Jeder Text im Dialog bricht um, im Kopf und im Inhalt, ein Wort länger als eine Zeile notfalls mitten im Wort, wie beim Fahrtennamen (#214). Der Dialog bleibt so breit wie sonst und rollt nie seitlich; der Titel steht links, das × oben rechts bleibt sichtbar. Normale Namen brechen wie bisher nur an Leerzeichen um. Das gilt für jeden Dialog, ohne dass er etwas eigenes braucht. Der Umbruch auf den Seiten selbst gehört nicht dazu (#327).
+- **Dialog:** Jeder Text im Dialog bricht um, im Kopf und im Inhalt, nach der Regel für das ganze Tool (Abschnitt 1, „Umbruch langer Wörter“, seit #327). Der Dialog bleibt so breit wie sonst und rollt nie seitlich; der Titel steht links, das × oben rechts bleibt sichtbar. Das gilt für jeden Dialog, ohne dass er etwas eigenes braucht.
 
 ### Person aufnehmen (#298, 15.11.2026)
 
