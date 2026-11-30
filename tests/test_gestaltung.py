@@ -328,8 +328,11 @@ def test_umbruch_langer_woerter_steht_an_einer_stelle_fuer_das_ganze_tool():
 
     wrapping = [(selector.strip(), body) for selector, body in rules if re.search(r"overflow-wrap|hyphens|word-break", body)]
 
-    # Bearbeitbare Felder (der Editor Trix) bekommen vom Browser einen eigenen Wert und erben ihn deshalb nicht.
-    assert [selector for selector, _ in wrapping] == ["html, [contenteditable]"], wrapping
-    body = wrapping[0][1]
-    assert re.search(r"(?<![-\w])overflow-wrap:\s*anywhere", body), body
-    assert re.search(r"(?<![-\w])hyphens:\s*auto", body), body
+    # Felder zum Schreiben (der Editor Trix) stehen eigens da: Ihnen gibt der Browser einen eigenen Wert, und sie
+    # trennen nicht, wie jedes Textfeld; sie brechen nur um.
+    assert [selector for selector, _ in wrapping] == ["html", "[contenteditable]"], wrapping
+    page, field = (body for _, body in wrapping)
+    for body in (page, field):
+        assert re.search(r"(?<![-\w])overflow-wrap:\s*anywhere", body), body
+    assert re.search(r"(?<![-\w])hyphens:\s*auto", page), page
+    assert re.search(r"(?<![-\w])hyphens:\s*manual", field), field
