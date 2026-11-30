@@ -3,7 +3,7 @@
 Die Regeln dürfen umformuliert und verschoben werden, ohne dass ein Test angepasst werden muss.
 Deshalb vergleichen diese Tests keine einzelnen Sätze (bis #262 taten sie es, siehe
 `docs/entscheidungen.md`, 05.11.2026). Sie prüfen stattdessen, dass Verweise auf Dateien, Abschnitte
-und Entscheidungen ins Ziel treffen und dass keine der 40 Kernregeln samt Kennung `<!-- Rnn -->`
+und Entscheidungen ins Ziel treffen und dass keine der 43 Kernregeln samt Kennung `<!-- Rnn -->`
 still verschwindet (die fünf Tests am Ende). Dazu kommen wenige Prüfungen von Form und Aufbau: dass
 jeder Skill auf CLAUDE.md verweist, statt Regeln zu wiederholen (ein Ort je Angabe, #169), die
 Überschriften der Skills und die Felder der Vorlagen, und dass es jede Musterdatei für neue Seiten
@@ -522,6 +522,9 @@ KENNUNGEN = {
     "R38": "Vorübergehenden Vorschau-Test löschen",
     "R39": "Pull Request als Entwurf vor der unabhängigen Prüfung",  # #348, Szenarien S1 und S2
     "R40": "Stand nach jedem eingetragenen Issue neu schreiben",  # #353, Szenarien S1 und S6
+    "R41": "Aufräumen: Sicherungstests im Test-Commit",  # #247
+    "R42": "Aufräumen: bestehende Tests bleiben unverändert",  # #247
+    "R43": "Aufräumen: ein Unter-Issue je Bereich",  # #247
 }
 
 

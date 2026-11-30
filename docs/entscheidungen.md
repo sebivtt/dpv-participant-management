@@ -67,6 +67,29 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-11-29 · Issue „Aufräumen“: Sicherungstests, alte Tests unverändert, ein Unter-Issue je Bereich (#247)
+
+**Entscheidung** (Sebastian; Klärung von #247 am 17.11.2026, Protokoll als Kommentar im Issue, Fragen 4 bis 6, Zusammenfassung bestätigt: „Ja, so“). Ergänzt den Eintrag vom 04.11.2026 (#245), Nr. 1, der das Issue „Aufräumen“ einführt, aber nicht sagt, wie es geprüft wird:
+
+1. **Test-Commit mit Sicherungstests** (Frage 4): Der Test-Commit eines Issues „Aufräumen“ enthält einen Sicherungstest für jeden Ablauf, den der Umbau berührt und den noch kein Test prüft, und mindestens einen. Sicherungstests sind vor und nach dem Umbau grün; das ist nur beim Aufräumen eine Ausnahme von „Ein neuer Test muss vor der Änderung fehlschlagen“. Der Pull Request zeigt je Sicherungstest, dass er rot wird, wenn der geprüfte Ablauf absichtlich kaputt gemacht wird (welche Stelle, wie). Ein Strukturtest, also ein Test auf die Form des Codes, ist nicht verlangt (`CONTRIBUTING.md`, Abschnitt 3).
+2. **Beleg für gleiches Verhalten** (Frage 5): Alle bestehenden Tests bleiben inhaltlich unverändert und grün, auch Rundumtests und Prüfung der Rechtematrix. Erlaubt ist nur, was der Umbau technisch erzwingt (etwa ein anderer Ort, aus dem ein Test eine Funktion einbindet); der Pull Request nennt jede solche Stelle mit Grund, und die unabhängige Prüfung kontrolliert das ausdrücklich (`CONTRIBUTING.md`, Abschnitt 3).
+3. **Zuschnitt** (Frage 6): Das Issue „Aufräumen“ einer Phase ist ein Sammel-Issue mit einem Unter-Issue je Bereich (etwa Rechteprüfung, Tests, Regeln). Ein Bereich wird nur weiter geteilt, wenn die Beschreibung seines Pull Requests sonst nicht auf eine Bildschirmseite passt (Skill `grill-me`, Abschnitt 8). Welche Bereiche es werden, legt die Klärung des Issues „Aufräumen“ fest (Skill `phase-steuern`, Abschnitt 1).
+
+**Begründung:** Ein Umbau ohne neues Verhalten kann keinen Verhaltenstest haben, der vorher rot ist; ohne Regel hätte jedes Issue „Aufräumen“ gegen `CONTRIBUTING.md`, Abschnitt 3, verstoßen (unabhängige Prüfung zu #245, B6, V1, V3). Die Probe mit absichtlich kaputtem Ablauf ersetzt das „vorher rot“: Sie zeigt, dass ein Sicherungstest den Ablauf wirklich prüft. Abgelehnt: ein Strukturtest, weil er nichts über das Verhalten sagt und spätere Änderungen erschwert; eine automatische Sperre gegen geänderte alte Tests in „PR-Angaben“, weil alte Namen sonst künstlich bestehen bleiben müssten; ein Pull Request je Zusammenführung, weil das in #328 etwa sieben bis neun Pull Requests ergäbe statt etwa drei bis vier.
+
+**Technische Wahl** (KI): Mindestens ein Sicherungstest ist Pflicht, damit der Test-Commit nie leer ist; deshalb bleibt die Prüfung „PR-Angaben“ unverändert. Die drei Regeln bekommen die Kennungen R41 bis R43 (`tests/test_arbeitsregeln.py`, #262).
+
+**Grenzen:**
+
+- Ob ein Sicherungstest den richtigen Ablauf prüft, ob die Probe im Pull Request stimmt und ob ein alter Test wirklich nur technisch erzwungen geändert wurde, prüft keine Maschine; das sehen die unabhängige Prüfung und Sebastian.
+- Eigene Stunden für das Issue „Aufräumen“ gibt es nicht, weil seit dem Eintrag vom 06.11.2026 (#271) keine Stunden mehr erfasst werden.
+- Das Aufräumen in P3 selbst ist #328.
+- Dieser Eintrag ersetzt keinen älteren Eintrag und schreibt die Übersicht „Geltende Grundsätze“ nicht fort. Der Eintrag vom 03.11.2026 (#237), Nr. 3, gilt auch beim Aufräumen unverändert: Sicherungstests stehen als eigener Commit vor dem Code und ändern nur Testdateien; ein „vorher rot“ verlangt er nicht. Die Ausnahme betrifft nur den Satz in `CONTRIBUTING.md`, Abschnitt 3, der keinen eigenen Eintrag hat. Auch der Eintrag vom 04.11.2026 (#245), Nr. 4, bleibt unberührt: Das Lockern einer Prüfbedingung bleibt die einzige Ausnahme von der Regel zu bestehenden Tests, denn was der Umbau technisch erzwingt (etwa ein anderer Ort beim Einbinden), ändert nicht, was ein Test prüft, und gilt deshalb nicht als Änderung; so wurden alte Tests auch bisher schon technisch angepasst, wenn ihre Regeln gleich blieben.
+
+**Umsetzung:** `CONTRIBUTING.md` (Abschnitt 3), `.claude/skills/phase-steuern/SKILL.md` (Abschnitt 1), `docs/entscheidungen.md`, `tests/test_arbeitsregeln.py`.
+
+---
+
 ## 2026-11-28 · Teilnahmekreis: Organisationen, Rollen und „Alle“ (#387, Teil A von #361)
 
 **Entscheidung** (Sebastian; Klärung von #361 am 17.11.2026, [Stand der Klärung](https://github.com/sebivtt/dpv-participant-management/issues/361#issuecomment-6945715455), Fragen 1 bis 9, Zusammenfassung bestätigt: „Ja, stimmt“; [Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951242134), N1 bis N4; maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951240676) von #387):
