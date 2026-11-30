@@ -424,6 +424,13 @@ def check_overflow(page: Page) -> None:
     # Wechselt die Seite gerade, ist nichts mehr zu prüfen; die nächste prüft ihr eigenes Laden.
     with contextlib.suppress(Error):
         result = page.evaluate(_OVERFLOW)
+        if result["found"]:
+            # Manches steht gleich nach dem Laden kurz noch nicht an seinem Platz, etwa ein langer Text, den der
+            # Editor Trix erst einsetzt (WebKit). Gezählt wird nur, was nach einer kurzen Weile noch übersteht; die
+            # Weile kostet nur Zeit, wenn etwas gefunden wurde.
+            page.wait_for_timeout(300)
+            again = page.evaluate(_OVERFLOW)
+            result = {"width": again["width"], "found": [item for item in again["found"] if item in result["found"]]}
         for item in result["found"]:
             text = f"{page.url} bei {result['width']} Pixel Breite: {item}"
             if text not in seen:
