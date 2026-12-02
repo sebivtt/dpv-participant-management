@@ -6,8 +6,9 @@ Stammesleitung und Ansprechperson einer Anmeldung zu einer Veranstaltung, die Be
 Adresse dorthin (AN-02). Anmeldungen entstehen in P2 nur im Datenmodell (AN-06), deshalb legt der Test sie über
 die zentrale Rechteprüfung an. Geprüft werden die Teile, die nur ein Browser zeigt: der Weg mit der Tastatur
 von der Liste „Veranstaltungen“ über den Abschnitt „Anmeldungen“ zur Seite der Anmeldung, nichts steht seitlich
-über, der Fokus ist zu sehen, und die Seiten bestehen die Prüfung auf Barrierefreiheit. Die Regeln selbst
-prüft tests/test_anmeldungen.py. Alle Namen sind erfunden.
+über, der Fokus ist zu sehen, und die Seiten bestehen die Prüfung auf Barrierefreiheit. Seit #434 stehen
+zwischen den beiden Flächen der Anmeldung 20 Pixel (Baustein „Flächen untereinander“; Kürzel A1, A2 und G1 aus den
+„Szenarien (30.11.2026)“ in #434). Die Regeln selbst prüft tests/test_anmeldungen.py. Alle Namen sind erfunden.
 """
 
 from datetime import date
@@ -19,6 +20,7 @@ from access.rights import Rights
 from events.models import Event
 from persons.models import ManagedPerson
 from rauchtests.conftest import BASE, login, run_axe
+from rauchtests.test_kreise import _abstaende
 from rauchtests.test_organisation import _no_side_scroll
 from rauchtests.test_rauchtest import _all_visible, _stations_to_element
 from roles.models import Role
@@ -65,8 +67,11 @@ def _erika_leitet_das_probelager() -> None:
     Rights(wanda).register(_event(erika), [wanda, paul, lena])
 
 
-def _erika_meldet_an() -> str:
-    """Erika ist Stammesleitung von Walhall und hat sich und Lena zu Beas Probelager angemeldet (AN-02)."""
+def _erika_meldet_an(nur_sich: bool = False) -> str:
+    """Erika ist Stammesleitung von Walhall und hat sich und Lena zu Beas Probelager angemeldet (AN-02).
+
+    Mit ``nur_sich`` hat sie nur sich selbst angemeldet (#434, G1).
+    """
     erika = get_user_model().objects.get(username="erika.testfrau")
     boreas, walhall, falken = _walhall()
     give(erika, R.MEMBER, walhall)
@@ -75,7 +80,7 @@ def _erika_meldet_an() -> str:
     give(bea, R.MEMBER, boreas)
     give(bea, R.ASSOCIATION_LEAD, boreas)
     lena = _managed(falken, "Lena", "2015-05-14", "Kiwi")
-    return Rights(erika).register(_event(bea), [erika, lena]).key
+    return Rights(erika).register(_event(bea), [erika] if nur_sich else [erika, lena]).key
 
 
 def _open_registration_with_the_keyboard(page: Page, steps: int) -> None:
@@ -104,6 +109,7 @@ def _shows_the_registration(page: Page) -> None:
     expect(main).to_contain_text("Ansprechperson: Wanda Walhall")
     expect(page.locator('[aria-labelledby="h-anmeldung-personen"] li')).to_have_count(3)
     expect(main).to_contain_text("14.05.2015")
+    assert _abstaende(page) == [20]  # #434, A1
     _no_side_scroll(page)
     assert run_axe(page) == []
 
@@ -148,5 +154,18 @@ def test_am_handy_die_ansprechperson_kommt_ueber_die_adresse(handy):
     # Die Veranstaltung selbst sieht Erika nicht (VA-03), ihr Name ist kein Link.
     expect(handy.locator('main a[href^="/veranstaltungen/"]')).to_have_count(0)
     expect(handy.locator('[aria-labelledby="h-anmeldung-personen"] li')).to_have_count(2)
+    assert _abstaende(handy) == [20]  # #434, A2
     _no_side_scroll(handy)
     assert run_axe(handy) == []
+
+
+def test_am_pc_eine_anmeldung_nur_mit_sich_selbst_hat_denselben_abstand(pc):
+    """#434, G1: Erika hat nur sich selbst angemeldet; zwischen den Flächen stehen trotzdem 20 Pixel."""
+    login(pc)
+    key = _erika_meldet_an(nur_sich=True)
+
+    pc.goto(f"{BASE}/anmeldungen/{key}/")
+
+    expect(pc.locator('[aria-labelledby="h-anmeldung-personen"] li')).to_have_count(1)
+    assert _abstaende(pc) == [20]
+    _no_side_scroll(pc)
