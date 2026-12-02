@@ -278,6 +278,10 @@ Zielbild als `docs/zielbilder/veranstaltung.html` (aus #356; gebaut Ansicht 4 mi
 - **Schritt 3 „Anmeldung“** beim Anlegen: eine Fläche „Fristen“ mit drei Datumsfeldern nebeneinander, am Handy untereinander, alle ohne Zusatz, weil freiwillig. Die Zusammenfassung zeigt die Fläche „Anmeldung“ mit Stift zu Schritt 3 genau wie die Kachel der Leitungsseite, mit der Zeitleiste, neben „Grunddaten“; darunter den Einladungstext (Vorschau, Sebastian, 27.11.2026: Leitungsseite und Zusammenfassung sehen gleich aus, wie bei den Kalenderblättern).
 - **Leitungsseite:** die Kachel „Anmeldung“ neben „Grunddaten“ mit der Zeitleiste und dem Stift zum Dialog „Anmeldung bearbeiten“ (dieselben Felder wie Schritt 3). Unter der Zustandsmarke folgt auf „Die Veranstaltung ist veröffentlicht.“ der Satz zur Anmeldung, etwa „Die Anmeldung läuft bis 30.04.2028.“; die Rückfrage „… veröffentlichen?“ nennt darunter, wann sie öffnet und bis wann sie läuft.
 
+### Flächen untereinander (#434, 02.12.2026)
+
+Klärung und Szenarien in #434, Entscheidung in `docs/entscheidungen.md`, Eintrag vom 02.12.2026 zu #434. Zwischen Flächen, die auf einer Seite untereinander stehen, sind 20 Pixel Abstand, am PC und am Handy, so viel wie zwischen den Kacheln einer Veranstaltung. Jede Seite mit mehreren Flächen untereinander bindet dafür den Baustein „Flächen untereinander“ ein (`core/templates/core/_flaechen_auf.html` und `core/templates/core/_flaechen_zu.html`), statt einen eigenen Abstand zu setzen. Ihn nutzen die Seite einer Anmeldung, „Kreise“ und die Seite eines Kreises; „Mein Profil“, „Organisation“ und „Verband“ haben noch eigene Abstände, bis #438 sie angleicht.
+
 ### Kreise (#381, 27.11.2026)
 
 Zielbild als `docs/zielbilder/kreise.html`, Abweichungen in `docs/zielbilder/README.md`. Entscheidungen in `docs/entscheidungen.md`, Eintrag vom 27.11.2026 zu #381. Drei Bausteine neu, zwei erweitert ([Nachklärung](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6951072934), N1 und N2; [Bausteine bei der Umsetzung](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-7215338086), U1 bis U4):

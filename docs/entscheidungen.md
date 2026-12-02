@@ -67,6 +67,22 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-12-02 · 20 Pixel zwischen Flächen untereinander, als Baustein (#434)
+
+**Entscheidung** (Sebastian; Klärung von #434 am 30.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/434#issuecomment-7270636272), Fragen 2, 3 und 6, Zusammenfassung bestätigt: „Stimmt so“). Ergänzt den Eintrag vom 27.11.2026 (#381), Nr. 4, der die 20 Pixel nur für „Kreise“ und die Seite eines Kreises festhielt; er ersetzt ihn nicht:
+
+1. **Allgemeine Regel** (Frage 2): Zwischen Flächen, die auf einer Seite untereinander stehen, sind 20 Pixel Abstand, am PC und am Handy. Sie steht in `docs/gestaltung.md` und als Baustein „Flächen untereinander“ im Bausteinkatalog; jede Seite mit mehreren Flächen untereinander bindet ihn ein. Abgelehnt: nur die Seite einer Anmeldung angleichen.
+2. **20, nicht 18 Pixel** (Frage 6): Die 20 stammen aus der Vorschau zu #381, Veranstaltung, „Kreise“ und Seite eines Kreises haben sie schon, und sie entsprechen dem Innenrand der Flächen. Abgelehnt: 18 Pixel wie „Mein Profil“.
+3. **Übrige Seiten** (Frage 3): „Mein Profil“ (18 Pixel), „Organisation“ und „Verband“ (16 Pixel) gleicht ein eigenes Issue an (#438).
+
+**Begründung:** Ohne Regel setzt jede neue Seite ihren eigenen Abstand; so geschah es bei der Seite einer Anmeldung, die gar keinen hatte.
+
+**Technische Wahl** (KI): Der Baustein besteht wie der Dialog aus zwei Vorlagenstücken, `core/_flaechen_auf.html` und `core/_flaechen_zu.html`, zwischen denen die Flächen stehen; das Aussehen bleibt die Klasse `.a-flaechen` in `core/static/core/app.css`, die es seit #381 gibt. So prüfen die bestehenden Tests des Katalogs auch diesen Baustein, und eine Seite kann den Abstand nicht still nachbauen (`tests/test_flaechen_untereinander.py`).
+
+**Umsetzung:** `core/templates/core/_flaechen_auf.html`, `core/templates/core/_flaechen_zu.html`, `core/templates/core/anmeldung.html`, `kreise.html`, `kreis.html`, `bausteine.html`, `core/views.py` (`BUILDING_BLOCKS`), `core/static/core/app.css`, `docs/gestaltung.md`.
+
+---
+
 ## 2026-11-29 · Issue „Aufräumen“: Sicherungstests, alte Tests unverändert, ein Unter-Issue je Bereich (#247)
 
 **Entscheidung** (Sebastian; Klärung von #247 am 17.11.2026, Protokoll als Kommentar im Issue, Fragen 4 bis 6, Zusammenfassung bestätigt: „Ja, so“). Ergänzt den Eintrag vom 04.11.2026 (#245), Nr. 1, der das Issue „Aufräumen“ einführt, aber nicht sagt, wie es geprüft wird:

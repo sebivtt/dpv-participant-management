@@ -104,6 +104,21 @@
     </div>
   </section>
 
+  <section class="a-abschnitt a-baustein" aria-labelledby="h-flaechenuntereinander">
+    {% include "core/_katalogeintrag.html" with block=blocks.flaechenuntereinander %}
+    {# Zwei Flächen wie auf der Seite einer Anmeldung (#434), mit erfundenen Angaben. #}
+    {% include "core/_flaechen_auf.html" %}
+    <div class="a-flaeche">
+      {% include "core/_flaechenkopf.html" with symbol="kalender" title="Probelager 2027" level=3 %}
+      <p>15.05.2027 bis 17.05.2027</p>
+    </div>
+    <div class="a-flaeche">
+      {% include "core/_flaechenkopf.html" with symbol="personen" title=_("Angemeldete Personen") level=3 %}
+      <ul><li>Wanda Walhall</li><li>Paul Probe</li></ul>
+    </div>
+    {% include "core/_flaechen_zu.html" %}
+  </section>
+
   <section class="a-abschnitt a-baustein" aria-labelledby="h-rollenkachel">
     {% include "core/_katalogeintrag.html" with block=blocks.rollenkachel %}
     <div class="a-flaeche a-profilflaeche">
