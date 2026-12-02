@@ -149,14 +149,15 @@ def test_s3_vera_oeffnet_die_dialoge_des_verbands_und_organisation_ist_hervorgeh
         assert get(org.verbandsleitung, address) == {ORGANISATION}, address
 
 
-# ---------- S4: „Austreten“ und „Rolle abgeben“ auf „Mein Profil“ ----------
+# ---------- S4: „Austreten“ auf „Mein Profil“, „Rolle abgeben“ des Teams seit #134 auf „Verband“ ----------
 
 
 @pytest.mark.django_db
 @pytest.mark.rechtematrix("EP-06", "RO-20")
 def test_s4_austreten_und_rolle_abgeben_heben_den_profilkreis_hervor(org):
     assert get(org.falke, "/profil/austreten/") == {PROFILE}
-    assert get(org.team, "/profil/team-abgeben/") == {PROFILE}
+    team_role = Role.objects.get(user=org.team, kind=Role.Kind.EVENT_TEAM)
+    assert get(org.team, f"/organisation/verband/entfernen/{team_role.key}/") == {ORGANISATION}
 
 
 # ---------- S5: „bearbeiten“ einer Veranstaltung, wie heute ----------

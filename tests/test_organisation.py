@@ -102,15 +102,17 @@ def outline_of(root):
 
 
 def nodes(root) -> dict[str, dict]:
-    """Jede Organisation der Gliederung: Adresse (oder None), Marke, Zeile der Leitungen, ob zugeklappt."""
+    """Jede Organisation der Gliederung: Adresse (oder None), Marke, Marke „ohne Leitung“ (#134), Zeile der Leitungen, ob zugeklappt."""
     found = {}
     for node in _all(outline_of(root), lambda e: "a-knoten" in _classes(e)):
         name = _text(_one(_all(node, lambda e: "a-knoten-name" in _classes(e))))
-        marks = _all(node, lambda e: "a-kennmarke" in _classes(e))
+        marks = _all(node, lambda e: "a-kennmarke" in _classes(e) and "ist-ohne-leitung" not in _classes(e))
+        status = _all(node, lambda e: "a-kennmarke" in _classes(e) and "ist-ohne-leitung" in _classes(e))
         leads = _all(node, lambda e: "a-knoten-leitung" in _classes(e))
         found[name] = {
             "href": _attr(node, "href") if node.name == "a" else None,
             "mark": _visible_text(marks[0]) if marks else "",
+            "status": _visible_text(status[0]) if status else "",
             "leads": _text(leads[0]) if leads else "",
         }
     for details in _all(outline_of(root), lambda e: e.name == "details"):

@@ -110,7 +110,8 @@ def _cases(o) -> list[tuple]:
         (o.wanda, walhall, f"{managed}austragen/", "personen", None),
         (o.wanda, f"{managed}bearbeiten/", f"{managed}loeschen/", "personen", f"{walhall}#bearbeiten-{o.paul.key}"),
         (o.wanda, walhall, f"{walhall}bearbeiten/", None, None),
-        (o.wanda, "/profil/", "/profil/team-abgeben/", "rollen", None),
+        # Seit #134 gibt das Team seine Rolle auf „Verband“ ab, nicht mehr auf „Mein Profil“.
+        (o.tom_role.user, federation, f"/organisation/verband/entfernen/{o.tom_role.key}/", "team", None),
         (o.wanda, "/profil/", "/profil/austreten/", "rollen", None),
         (o.vera, federation, f"/organisation/verband/{o.dpv.key}/verbandsleitung/benennen/", "verbandsleitung", None),
         (o.vera, federation, f"/organisation/verband/entfernen/{o.viktor_role.key}/", "verbandsleitung", None),

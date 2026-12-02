@@ -308,19 +308,8 @@ def test_v9_beim_eigenen_eintrag_steht_rolle_abgeben_sonst_entfernen(org):
                        "Entfernen": to_section(remove_address(role_of(org.viktor, R.FEDERATION_LEAD)), "verbandsleitung")}
 
 
-@pytest.mark.rechtematrix("RO-20")
-def test_v10_tom_gibt_seine_rolle_auf_mein_profil_ab(org):
-    profile = page_tree(org.team, "/profil/")
-    link = _one([e for e in _by_tag(profile, "a") if _visible_text(e).startswith("Rolle abgeben")])
-    assert _attr(link, "href") == to_section("/profil/team-abgeben/", "rollen")
-
-    dialog = dialog_of(page_tree(org.team, "/profil/team-abgeben/"))
-    assert _visible_text(_one(_by_tag(dialog, "h2"))) == "Deine Rolle im DPV-Veranstaltungsteam abgeben?"
-    response = client_for(org.team).post("/profil/team-abgeben/", follow=True)
-
-    assert short_notices(response) == ["Du bist nicht mehr im DPV-Veranstaltungsteam."]
-    assert roles_of(org.team) == set()
-    assert RoleChange.objects.filter(person_id=org.team.pk, action="removed", actor_id=org.team.pk).exists()
+# „Tom gibt seine Rolle auf Mein Profil ab“ (V10) ist seit #134 entfallen: Das Team gibt seine Rolle auf „Verband“
+# ab (tests/test_organisation_mitglieder.py, M7 und MV7).
 
 
 @pytest.mark.rechtematrix("RO-20")

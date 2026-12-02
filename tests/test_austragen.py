@@ -641,12 +641,12 @@ def test_u1_leitung_entfernen_laesst_die_mitgliedschaft_stehen(org):
     assert roles_of(org.falken_leitung) == {(R.MEMBER, "Sippe Falken")}
 
 
-def test_u2_mein_profil_behaelt_fahrtenname_und_rolle_abgeben(org):
+def test_u2_mein_profil_behaelt_den_fahrtennamen(org):
+    """Seit #134 steht „Rolle abgeben“ des Teams auf „Verband“; ohne Mitgliedschaft hat Tom keinen Knopf auf „Mein Profil“."""
     root = page_tree(org.team, PROFILE)
 
     assert _by_tag(root, "form", action="/profil/fahrtenname/")
-    assert [_attr(link, "href") for link in _all(root, lambda e: "a-kachel-knopf" in _classes(e))] == [
-        to_section("/profil/team-abgeben/", "rollen")]
+    assert _all(root, lambda e: "a-kachel-knopf" in _classes(e)) == []
 
 
 def test_u3_der_wechsel_der_mitgliedschaft_lehnt_mit_leitungsrolle_weiter_ab(org):
