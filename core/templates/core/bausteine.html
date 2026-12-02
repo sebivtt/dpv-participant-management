@@ -104,6 +104,21 @@
     </div>
   </section>
 
+  <section class="a-abschnitt a-baustein" aria-labelledby="h-flaechenuntereinander">
+    {% include "core/_katalogeintrag.html" with block=blocks.flaechenuntereinander %}
+    {# Zwei Flächen wie auf der Seite einer Anmeldung (#434), mit erfundenen Angaben. #}
+    {% include "core/_flaechen_auf.html" %}
+    <div class="a-flaeche">
+      {% include "core/_flaechenkopf.html" with symbol="kalender" title=examples.stacked.event level=3 %}
+      <p>{{ examples.stacked.period }}</p>
+    </div>
+    <div class="a-flaeche">
+      {% include "core/_flaechenkopf.html" with symbol="personen" title=examples.stacked.persons_title level=3 %}
+      <ul>{% for name in examples.stacked.persons %}<li>{{ name }}</li>{% endfor %}</ul>
+    </div>
+    {% include "core/_flaechen_zu.html" %}
+  </section>
+
   <section class="a-abschnitt a-baustein" aria-labelledby="h-rollenkachel">
     {% include "core/_katalogeintrag.html" with block=blocks.rollenkachel %}
     <div class="a-flaeche a-profilflaeche">

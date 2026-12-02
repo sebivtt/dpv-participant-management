@@ -2612,6 +2612,13 @@ BUILDING_BLOCKS = {
                      "„4 Personen“."),
         "pages": [_("Mein Profil"), _("Organisation"), _("Veranstaltungen"), _("Kreise")],
     },
+    "flaechenuntereinander": {
+        "name": _("Flächen untereinander"), "template": "core/_flaechen_auf.html", "issues": [381, 434],
+        "purpose": _("Stehen auf einer Seite mehrere Flächen untereinander, sind zwischen ihnen 20 Pixel Abstand, am "
+                     "PC und am Handy, so viel wie zwischen den Kacheln einer Veranstaltung. Jede Seite mit mehreren "
+                     "Flächen untereinander bindet diesen Baustein ein, statt einen eigenen Abstand zu setzen."),
+        "pages": [_("Veranstaltungen"), _("Kreise")],
+    },
     "rollenkachel": {
         "name": _("Rollenkachel"), "template": "core/_rollenkachel.html", "issues": [161, 189, 94, 219],
         "purpose": _("Zeigt eine Rolle mit ihrer Organisation; die Mitgliedschaft als eigene Fläche mit dem Weg "
@@ -3147,6 +3154,13 @@ def _event_examples() -> dict:
     }
 
 
+def _stacked_examples() -> dict:
+    """Erfundene Beispiele für den Baustein „Flächen untereinander“ (#434): zwei Flächen wie auf der Seite einer
+    Anmeldung."""
+    return {"stacked": {"event": "Probelager 2027", "period": "15.05.2027 bis 17.05.2027",
+                        "persons_title": event_texts.REGISTERED_PERSONS, "persons": ["Wanda Walhall", "Paul Probe"]}}
+
+
 def _circle_examples() -> dict:
     """Erfundene Beispiele für die Bausteine der Kreise (#381): Meldung mit Link, mehrzeiliges Textfeld, Eintrag zum
     Öffnen, Einladung und Zurück-Zeile, wie im Zielbild docs/zielbilder/kreise.html."""
@@ -3213,6 +3227,7 @@ def building_blocks(request: HttpRequest) -> HttpResponse:
         **_organisation_examples(),
         # Kreise (#381), erfunden wie im Zielbild; nichts aus der Datenbank.
         **_circle_examples(),
+        **_stacked_examples(),
         # Kreisauswahl (#387), erfunden wie im Zielbild des Teilnahmekreises; nichts aus der Datenbank.
         **_audience_examples(),
         # Der Profilkreis liest nur den kurzen Namen; hier erfunden, nicht der der angemeldeten Person.
