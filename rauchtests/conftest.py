@@ -74,6 +74,11 @@ def _selected_browser() -> str | None:
 
 def pytest_configure(config):
     _selected_browser()
+    config.addinivalue_line(
+        "markers",
+        "fehler_erwartet(*muster): Rauchtest, der absichtlich eine Panne nachstellt (#327); Fehler, die zu einem der "
+        "Muster passen, macht der Wächter nicht rot, jeden anderen schon",
+    )
 
 
 def pytest_collection_finish(session):
@@ -303,6 +308,242 @@ def check_after_test(fixturenames: list[str]) -> None:
         assert not report, "\n".join(report)
 
 
+# Fehler im Skript (#327, A): Jeder Rauchtest wird rot, wenn auf einer Seite des Tools ein Skriptfehler auftritt,
+# der Browser eine Fehlermeldung schreibt oder eine Datei des Tools nicht lädt. Warnungen zählen nicht, Seiten von
+# Keycloak oder fremde Seiten auch nicht. Verstöße gegen die Sicherheitsrichtlinie prüft der Wächter oben (#278);
+# ihre Zeilen in der Konsole zählen hier nicht noch einmal. „Failed to load resource“ schreiben Chromium und WebKit
+# auch für eine Seite, die das Tool absichtlich als Fehlerseite ausliefert (404, 403); ob eine Datei des Tools
+# nicht lädt, liest der Wächter deshalb an der Antwort selbst ab, in jedem Browser gleich.
+_script_errors: dict[BrowserContext, list[str]] = {}
+_FAILED_LOAD = re.compile(r"^Failed to load resource\b")
+
+
+def _page_address(page) -> str:
+    with contextlib.suppress(Error):
+        return page.url if page is not None else ""
+    return ""
+
+
+def _watch_errors(context: BrowserContext) -> None:
+    """Sammelt Skriptfehler, Fehlermeldungen des Browsers und Dateien, die nicht laden, auf Seiten des Tools."""
+    seen = _script_errors.setdefault(context, [])
+
+    def add(text: str) -> None:
+        if text not in seen:
+            seen.append(text)
+
+    def on_web_error(web_error) -> None:
+        address = _page_address(web_error.page)
+        if address.startswith(BASE):
+            error = web_error.error
+            add(f"Skriptfehler auf {address}: {error.name}: {error.message}")
+
+    def on_console(message) -> None:
+        text = message.text
+        if message.type != "error" or _CSP_CONSOLE.search(text) or _FAILED_LOAD.match(text):
+            return
+        # Firefox nennt als Ort einer Meldung aus eingeschobenem Code keine Adresse; dann zählt die Seite.
+        where = (message.location or {}).get("url") or ""
+        if not where.startswith("http"):
+            where = _page_address(message.page)
+        if where.startswith(BASE):
+            add(f"Fehlermeldung des Browsers auf {_page_address(message.page) or where}: {text}")
+
+    def on_response(response) -> None:
+        request = response.request
+        if response.status < 400 or request.resource_type == "document" or not response.url.startswith(BASE):
+            return
+        where = ""
+        with contextlib.suppress(Error):
+            where = request.frame.url
+        add(f"Datei des Tools lädt nicht ({response.status}): {response.url} auf {where or '?'}")
+
+    context.on("weberror", on_web_error)
+    context.on("console", on_console)
+    context.on("response", on_response)
+
+
+def script_errors(context: BrowserContext) -> list[str]:
+    """Die Skriptfehler, Fehlermeldungen und nicht geladenen Dateien, die der Browser in diesem Kontext gemeldet hat."""
+    return _script_errors.setdefault(context, [])
+
+
+def unexpected_errors(found: list[str], expected: tuple[str, ...]) -> list[str]:
+    """Was von `found` übrig bleibt, wenn alles wegfällt, was zu einem der erwarteten Muster passt (#327, S4)."""
+    return [text for text in found if not any(re.search(pattern, text) for pattern in expected)]
+
+
+# Überstehender Text (#327, B): Auf jeder Seite des Tools prüft der Wächter nach jedem Laden und am Ende jedes Tests,
+# ob die Seite breiter ist als der Bildschirm oder ein sichtbares Element über den linken oder rechten Rand ragt.
+# Bereiche, die absichtlich innen rollen, tragen `data-rollt-innen`; was darin steht, zählt nicht. Was ein Kasten
+# abschneidet (overflow hidden, clip), ragt nicht sichtbar hinaus; rollt ein Kasten ohne Kennzeichnung seitlich,
+# zählt das dagegen. Ein Element, das sich gerade bewegt (Animation), zählt in diesem Augenblick nicht. Geprüft wird
+# mit und ohne Skript: `evaluate` läuft auch ohne Skript der Seite.
+_overflows: dict[BrowserContext, list[str]] = {}
+_OVERFLOW = """() => {
+  const doc = document.documentElement;
+  const width = doc.clientWidth;
+  const found = [];
+  const name = (el) => {
+    let text = '<' + el.localName;
+    if (el.id) text += ` id="${el.id}"`;
+    if (el.classList && el.classList.length) text += ` class="${[...el.classList].join(' ')}"`;
+    const words = (el.textContent || '').trim().split(/\\s+/).join(' ').slice(0, 50);
+    return words ? `${text}> „${words}“` : `${text}>`;
+  };
+  if (doc.scrollWidth > width + 1) found.push(`Seite ist ${doc.scrollWidth} Pixel breit, der Bildschirm ${width}`);
+  const controls = new Set(['input', 'textarea', 'select']);
+  const walk = (el, clipped) => {
+    for (const child of el.children) {
+      if (child.hasAttribute('data-rollt-innen')) continue;
+      const style = getComputedStyle(child);
+      if (style.display === 'none') continue;
+      const cut = (style.clip && style.clip !== 'auto') || (style.clipPath && style.clipPath !== 'none');
+      if (cut) continue;
+      // Was gerade hinein- oder hinausgleitet (etwa das Menü am Handy), steht erst danach an seinem Platz.
+      if (child.getAnimations().some((a) => a.playState === 'running')) continue;
+      const box = child.getBoundingClientRect();
+      const left = box.left + window.scrollX;
+      const right = box.right + window.scrollX;
+      if (!clipped && style.visibility === 'visible' && box.width > 0 && box.height > 0) {
+        if (right > width + 1) found.push(`${name(child)} ragt ${Math.round(right - width)} Pixel über den rechten Rand`);
+        else if (left < -1) found.push(`${name(child)} ragt ${Math.round(-left)} Pixel über den linken Rand`);
+      }
+      const rolls = style.overflowX === 'auto' || style.overflowX === 'scroll';
+      if (rolls && !controls.has(child.localName) && child.scrollWidth > child.clientWidth + 1) {
+        found.push(`${name(child)} rollt seitlich (${child.scrollWidth} statt ${child.clientWidth} Pixel)`);
+      }
+      walk(child, clipped || style.overflowX !== 'visible');
+    }
+  };
+  walk(document.body, false);
+  return {width: width, found: found};
+}"""
+
+
+def check_overflow(page: Page, first: dict | None = None, address: str | None = None) -> None:
+    """Prüft eine Seite des Tools auf überstehenden Text und hält jeden Fund mit Seite und Element fest (#327).
+
+    `first` ist eine Messung, die die Seite unter `address` selbst beim Laden gemacht hat (`_OVERFLOW_ON_LOAD`); ohne
+    sie misst der Test.
+    """
+    address = address or _page_address(page)
+    if not address.startswith(BASE):
+        return
+    seen = _overflows.setdefault(page.context, [])
+    if first is None:
+        try:
+            first = page.evaluate(_OVERFLOW)
+        except Error:
+            return  # Die Seite wechselt gerade; die nächste prüft ihr eigenes Laden.
+    found = first["found"]
+    if found:
+        # Manches steht gleich nach dem Laden kurz noch nicht an seinem Platz, etwa ein langer Text, den der Editor
+        # Trix erst einsetzt (WebKit). Gezählt wird, was nach einer kurzen Weile noch übersteht, verglichen ohne die
+        # Zahl der Pixel. Ist die Seite inzwischen weg (der Test ging weiter, Befund M1 der unabhängigen Prüfung),
+        # bleibt der erste Fund: eher rot als zu Unrecht grün. Die Weile kostet nur Zeit, wenn etwas gefunden wurde.
+        try:
+            page.wait_for_timeout(300)
+            again = page.evaluate(_OVERFLOW) if not page.is_closed() and page.url == address else None
+        except Error:
+            again = None
+        if again is not None:
+            still = {_without_pixels(item) for item in again["found"]}
+            found = [item for item in found if _without_pixels(item) in still]
+    for item in found:
+        text = f"{address} bei {first['width']} Pixel Breite: {item}"
+        if text not in seen:
+            seen.append(text)
+
+
+def _without_pixels(item: str) -> str:
+    return re.sub(r"\d+", "#", item)
+
+
+# Mit Skript misst die Seite selbst im Ereignis „load“ und meldet das Ergebnis, bevor der Test weitergehen kann.
+# Misst nur der Test nach dem Laden, kann er die Seite schon verlassen haben (Befund M1 der unabhängigen Prüfung).
+# Ohne Skript gibt es diesen Weg nicht; dort misst nur der Test, nach dem Laden und vor dem Schließen.
+_OVERFLOW_ON_LOAD = f"""window.addEventListener('load', () => {{
+  if (window.top !== window) return;
+  const result = ({_OVERFLOW})();
+  if (result.found.length) window.__ueberstand(result);
+}});"""
+
+
+def _watch_overflow(context: BrowserContext) -> None:
+    """Prüft jede Seite dieses Kontexts nach jedem Laden und, bevor der Kontext schließt, ein letztes Mal."""
+    _overflows.setdefault(context, [])
+    # Was die Seite meldet, wird erst später nachgeprüft (_settle_reported): Wartet der Test hier selbst, hängt er.
+    context.expose_binding(
+        "__ueberstand", lambda source, result: _reported.append((source["page"], source["page"].url, result))
+    )
+    context.add_init_script(_OVERFLOW_ON_LOAD)
+    context.on("page", lambda page: page.on("load", check_overflow))
+    close = context.close
+
+    def close_after_check(**options) -> None:
+        _settle_reported(context)
+        for page in context.pages:
+            check_overflow(page)
+        close(**options)
+
+    context.close = close_after_check
+
+
+_reported: list[tuple[Page, str, dict]] = []
+
+
+def _settle_reported(context: BrowserContext | None = None) -> None:
+    """Hält fest, was Seiten beim Laden selbst gemeldet haben (in `context` oder allen), nachgeprüft wie nach dem Laden."""
+    for entry in [entry for entry in _reported if context is None or entry[0].context is context]:
+        _reported.remove(entry)
+        page, address, first = entry
+        check_overflow(page, first, address)
+
+
+def overflows(context: BrowserContext) -> list[str]:
+    """Was der Wächter in diesem Kontext bisher als überstehend gefunden hat (#327)."""
+    return _overflows.setdefault(context, [])
+
+
+@pytest.fixture(autouse=True)
+def _keine_fehler_und_nichts_ragt_hinaus(request):
+    """Jeder Rauchtest wird rot bei einem Fehler im Skript oder überstehendem Text auf einer Seite des Tools (#327).
+
+    Ein Test, der absichtlich eine Panne nachstellt, nennt sie mit `@pytest.mark.fehler_erwartet(<Muster>)`; jeder
+    andere Fehler im selben Test bleibt rot. Der Bericht nennt jede Meldung mit Seite und jedes Element.
+    """
+    _script_errors.clear()
+    _overflows.clear()
+    _reported.clear()
+    yield
+    marker = request.node.get_closest_marker("fehler_erwartet")
+    check_errors_after_test(marker.args if marker else ())
+
+
+def check_errors_after_test(expected: tuple[str, ...] = ()) -> None:
+    """Prüfung nach einem Test: rot bei jedem Fehler, der zu keinem erwarteten Muster passt, und bei jedem Überstand.
+
+    Auch Seiten, deren Kontext der Test nicht geschlossen hat, werden am Ende noch einmal geprüft.
+    """
+    _settle_reported()
+    for context in list(_overflows):
+        with contextlib.suppress(Error):
+            for page in context.pages:
+                check_overflow(page)
+    errors = [text for found in _script_errors.values() for text in found]
+    wide = [text for found in _overflows.values() for text in found]
+    _script_errors.clear()
+    _overflows.clear()
+    report = []
+    remaining = unexpected_errors(errors, expected)
+    if remaining:
+        report.append(_listed("Fehler im Skript oder Dateien, die nicht laden, auf Seiten des Tools (#327):", remaining))
+    if wide:
+        report.append(_listed("Überstehender Text auf Seiten des Tools (#327):", wide))
+    assert not report, "\n".join(report)
+
+
 # Belege bei Rot (#349): Mit RAUCHTEST_SPUREN (auf GitHub gesetzt, .github/workflows/ci.yml) zeichnet jeder
 # Kontext auf, was im Browser geschah (Playwright-Trace: Schritte, Seiten, Anfragen). Die Aufzeichnung liegt
 # erst in einer Zwischendatei; nach dem Test bleibt sie im Ordner aus RAUCHTEST_SPUREN nur, wenn er rot war.
@@ -398,13 +639,16 @@ def browser(_playwright, browser_name) -> Browser:
         if known_mac_problem:
             pytest.skip("Firefox startet unter macOS 27 nicht (bekanntes Problem); läuft auf GitHub mit.")
         raise
-    # Jeder Kontext beobachtet die Sicherheitsrichtlinie (#278) und zeichnet auf GitHub auf (#349), auch
-    # einer, den ein Test selbst mit browser.new_context oder browser.new_page anlegt.
+    # Jeder Kontext beobachtet die Sicherheitsrichtlinie (#278), Fehler im Skript und überstehenden Text (#327)
+    # und zeichnet auf GitHub auf (#349), auch einer, den ein Test selbst mit browser.new_context oder
+    # browser.new_page anlegt.
     new_context = browser.new_context
 
     def watched_context(**options) -> BrowserContext:
         context = new_context(**options)
         _watch_csp(context)
+        _watch_errors(context)
+        _watch_overflow(context)
         _record(context)
         return context
 
