@@ -11,11 +11,15 @@ tests/test_benennen.py. Alle Namen sind erfunden.
 
 from contextlib import suppress
 
+import pytest
 from playwright.sync_api import Error, Page, Route, expect
 
 from rauchtests.conftest import BASE, EXPECT_TIMEOUT_MS, login, run_axe
 from rauchtests.test_benennen import _dialog, _walhall_for_erika
 from rauchtests.test_organisation import _no_side_scroll
+
+# Die nachgestellte Fehlerantwort (S2, S6) gibt der Test an; jeder andere Fehler bleibt rot (#327, S4).
+SERVER_ERROR = r"^Datei des Tools lädt nicht \(500\): .*/benennen/vorschlaege/ auf "
 
 FIELD = "Name, Fahrtenname, Mail oder Benutzername"
 SUGGESTIONS = "**/benennen/vorschlaege/"
@@ -73,6 +77,7 @@ def test_s1_ohne_verbindung_am_handy(handy):
     _no_side_scroll(handy)
 
 
+@pytest.mark.fehler_erwartet(SERVER_ERROR)
 def test_s2_fehler_im_tool(pc):
     dialog, field = _open(pc)
     pc.route(SUGGESTIONS, lambda route: route.fulfill(status=500, body="Serverfehler"))
@@ -144,6 +149,7 @@ def test_s5_verbindung_wieder_da(pc):
     _flink_suggested(dialog)
 
 
+@pytest.mark.fehler_erwartet(SERVER_ERROR)
 def test_s6_unter_drei_zeichen(pc):
     dialog, field = _open(pc)
     pc.route(SUGGESTIONS, lambda route: route.fulfill(status=500, body="Serverfehler"))
