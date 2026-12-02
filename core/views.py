@@ -3153,6 +3153,13 @@ def _event_examples() -> dict:
     }
 
 
+def _stacked_examples() -> dict:
+    """Erfundene Beispiele für den Baustein „Flächen untereinander“ (#434): zwei Flächen wie auf der Seite einer
+    Anmeldung."""
+    return {"stacked": {"event": "Probelager 2027", "period": "15.05.2027 bis 17.05.2027",
+                        "persons_title": event_texts.REGISTERED_PERSONS, "persons": ["Wanda Walhall", "Paul Probe"]}}
+
+
 def _circle_examples() -> dict:
     """Erfundene Beispiele für die Bausteine der Kreise (#381): Meldung mit Link, mehrzeiliges Textfeld, Eintrag zum
     Öffnen, Einladung und Zurück-Zeile, wie im Zielbild docs/zielbilder/kreise.html."""
@@ -3219,6 +3226,7 @@ def building_blocks(request: HttpRequest) -> HttpResponse:
         **_organisation_examples(),
         # Kreise (#381), erfunden wie im Zielbild; nichts aus der Datenbank.
         **_circle_examples(),
+        **_stacked_examples(),
         # Kreisauswahl (#387), erfunden wie im Zielbild des Teilnahmekreises; nichts aus der Datenbank.
         **_audience_examples(),
         # Der Profilkreis liest nur den kurzen Namen; hier erfunden, nicht der der angemeldeten Person.
