@@ -157,8 +157,8 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
 /* Bausteinkatalog (#176): je Baustein ein Satz zum Zweck, darunter Herkunft und Seiten */
 .a-baustein-zweck { margin: 0 0 4px; max-width: 70ch; }
 
-/* Mein Profil (#96), gestaltet nach Sebastians Zielbild (#161, docs/zielbilder/mein-profil.html) */
-.a-profilflaeche { margin: 0 0 18px; }
+/* Mein Profil (#96), gestaltet nach Sebastians Zielbild (#161, docs/zielbilder/mein-profil.html). Den Abstand
+   zwischen den Flächen gibt seit #438 der Baustein „Flächen untereinander“ (.a-flaechen), 20 statt 18 Pixel. */
 .a-flaeche-kopf { display: flex; align-items: center; gap: 12px; margin: 0 0 17px; }
 .a-flaeche-kopf h2, .a-flaeche-kopf h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
 .a-flaeche-zahl { color: var(--text-leise); font-size: .8rem; font-weight: 600; }
@@ -208,7 +208,9 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
    einer Organisation nur sich selbst mit „‹ Gliederung“ zurück. */
 .a-orga { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
 .a-orga-seite { min-width: 0; }
-.a-orga-flaeche, .a-orga-kopf { margin: 0 0 16px; }
+/* Den Abstand zwischen Kopf und Flächen gibt seit #438 der Baustein „Flächen untereinander“ (.a-flaechen), 20 statt
+   16 Pixel. Nur im Bausteinkatalog stehen die drei Beispiele des Kopfs weiter mit 16 Pixeln untereinander (#438, U3). */
+.a-baustein > .a-orga-kopf { margin: 0 0 16px; }
 .a-orga-zurueck { display: none; }
 /* Gliederung: Baum mit zarten Linien; Organisationen im eigenen Bereich weiß mit feinem Rand, auf der Kette nach
    oben grau, ohne Zugriff nur der Name. Einspringen zusätzlich mit gelbem Streifen links, nie nur Farbe: die
@@ -759,7 +761,6 @@ a.a-schalter:focus-visible { outline: 3px solid var(--dpv); outline-offset: 3px;
 .a-treffer-ganz { position: relative; cursor: pointer; }
 .a-treffer-ganz .a-treffer-knopf .btn { position: static; }
 .a-treffer-ganz .a-treffer-knopf .btn::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
-.a-ort-flaeche { margin-top: 20px; }
 .a-dialog-ort { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--linie); }
 .a-treffer-ic { width: 32px; height: 32px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--dpv-hauch); color: var(--dpv); }
 .a-quelle { margin: 0; color: var(--text-leise); font-size: .82rem; }

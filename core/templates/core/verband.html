@@ -2,11 +2,12 @@
 {% load i18n layout %}
 {% block title %}{% translate "Verband" %} · {% translate "DPV Anmeldetool" %}{% endblock %}
 {% block content %}
-  {# Seite „Verband“ der Verbandsleitung (#94, Fragen 1 und 3 vom 28.10.2026): „DPV-Verbandsleitung“ (nur die Überschrift; die Rolle heißt weiter Verbandsleitung), DPV-Veranstaltungsteam und Bünde mit ihren Bundesleitungen, ohne den Namen des Verbands im Kopf (Sebastian, 30.10.2026), je Person Name, Fahrtenname und Rolle, nie eine Mail (BER-01, Grund 3). Ringe, Stämme und Gruppen stehen hier nicht (EH-05). Kein Zielbild (Frage 2); gebaut aus den Bausteinen der Seite einer Organisation (#189). Daten aus units/organisation.py, Federation. #}
+  {# Seite „Verband“ der Verbandsleitung (#94, Fragen 1 und 3 vom 28.10.2026): „DPV-Verbandsleitung“ (nur die Überschrift; die Rolle heißt weiter Verbandsleitung), DPV-Veranstaltungsteam und Bünde mit ihren Bundesleitungen, ohne den Namen des Verbands im Kopf (Sebastian, 30.10.2026), je Person Name, Fahrtenname und Rolle, nie eine Mail (BER-01, Grund 3). Ringe, Stämme und Gruppen stehen hier nicht (EH-05). Kein Zielbild (Frage 2); gebaut aus den Bausteinen der Seite einer Organisation (#189). Seit #438 stehen die beiden Flächen oben und die Flächen der Bünde je im Baustein „Flächen untereinander“; die Überschrift „Bünde“ dazwischen behält ihre Abstände (#438, Frage 3). Daten aus units/organisation.py, Federation. #}
   <div class="a-kopf">
     <h1>{% translate "Verband" %}</h1>
   </div>
   {% for message in messages %}{% kurzmeldung message.level_tag text=message.message %}{% endfor %}
+  {% include "core/_flaechen_auf.html" %}
   <section class="a-flaeche a-orga-flaeche" id="abschnitt-verbandsleitung" aria-labelledby="h-verbandsleitung">
     {% include "core/_flaechenkopf.html" with symbol="person" title=_("DPV-Verbandsleitung") heading_id="h-verbandsleitung" action_href=appoint_federation_lead action_label=labels.federation_lead %}
     {% if federation_leads %}<ul class="a-leitungen">{% for lead in federation_leads %}{% include "core/_leitung.html" %}{% endfor %}</ul>{% endif %}
@@ -15,9 +16,11 @@
     {% include "core/_flaechenkopf.html" with symbol="person" title=_("DPV-Veranstaltungsteam") heading_id="h-team" action_href=appoint_team action_label=labels.team %}
     {% if team %}<ul class="a-leitungen">{% for lead in team %}{% include "core/_leitung.html" %}{% endfor %}</ul>{% else %}<p class="a-leer-satz">{% translate "Im DPV-Veranstaltungsteam ist niemand." %}</p>{% endif %}
   </section>
+  {% include "core/_flaechen_zu.html" %}
   {# Je Bund eine eigene Fläche mit der erweiterten „Überschrift einer Fläche“ (Antwort „A: erweitern“ vom 30.10.2026). #}
   <section class="a-buende" aria-labelledby="h-buende">
     <h2 id="h-buende" class="a-buende-titel">{% translate "Bünde" %}</h2>
+    {% if associations %}{% include "core/_flaechen_auf.html" %}{% endif %}
     {% for bund in associations %}
       {% with heading_id="h-bund-"|add:bund.unit.key %}<section class="a-flaeche a-orga-flaeche a-bund" id="abschnitt-bund-{{ bund.unit.key }}" aria-labelledby="{{ heading_id }}">
         {% include "core/_flaechenkopf.html" with symbol="organisation" title=bund.unit.name title_href=bund.href heading_id=heading_id level=3 action_href=bund.appoint_href action_label=labels.association_lead %}
@@ -27,6 +30,7 @@
     {% empty %}
       <p class="a-leer-satz">{% translate "Es gibt noch keinen Bund." %}</p>
     {% endfor %}
+    {% if associations %}{% include "core/_flaechen_zu.html" %}{% endif %}
   </section>
   {% if dialog %}
     {# Dialog „… benennen“ der Verbandsleitung (#94, Frage 4): nur „Suchen“ über die genaue Mail oder den Benutzernamen, ohne Vorschläge beim Tippen (PK-12). #}
