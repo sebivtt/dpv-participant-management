@@ -9,6 +9,8 @@
   <form method="post" action="{{ action }}" id="{{ form_id }}" novalidate>
     {% csrf_token %}{% for name, value in hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     {% if step == 1 %}
+      {# Grunddaten und Ort im Baustein „Flächen untereinander“ (#438, Frage 5); vorher setzte .a-ort-flaeche die 20 Pixel selbst. #}
+      {% include "core/_flaechen_auf.html" %}
       <section class="a-flaeche" aria-labelledby="h-schritt">
         <h2 class="sr-nur" id="h-schritt">{{ steps.0.name }}</h2>
         {% if conflict %}{% meldung "error" text=conflict live=True %}{% endif %}
@@ -22,6 +24,7 @@
         {% textfeld event_form.location %}
         {% adressfeld event_form address %}
       </section>
+      {% include "core/_flaechen_zu.html" %}
     {% elif step == 2 %}
       <section class="a-flaeche" aria-labelledby="h-schritt">
         <h2 class="sr-nur" id="h-schritt">{{ steps.1.name }}</h2>

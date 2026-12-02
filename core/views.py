@@ -2617,7 +2617,7 @@ BUILDING_BLOCKS = {
         "purpose": _("Stehen auf einer Seite mehrere Flächen untereinander, sind zwischen ihnen 20 Pixel Abstand, am "
                      "PC und am Handy, so viel wie zwischen den Kacheln einer Veranstaltung. Jede Seite mit mehreren "
                      "Flächen untereinander bindet diesen Baustein ein, statt einen eigenen Abstand zu setzen."),
-        "pages": [_("Veranstaltungen"), _("Kreise")],
+        "pages": [_("Mein Profil"), _("Organisation"), _("Veranstaltungen"), _("Kreise")],
     },
     "rollenkachel": {
         "name": _("Rollenkachel"), "template": "core/_rollenkachel.html", "issues": [161, 189, 94, 219],
