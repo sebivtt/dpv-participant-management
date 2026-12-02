@@ -328,9 +328,9 @@ def test_umbruch_langer_woerter_steht_an_einer_stelle_fuer_das_ganze_tool():
 
     wrapping = [(selector.strip(), body) for selector, body in rules if re.search(r"overflow-wrap|hyphens|word-break", body)]
 
-    # Felder zum Schreiben (der Editor Trix) stehen eigens da: Ihnen gibt der Browser einen eigenen Wert, und sie
-    # trennen nicht, wie jedes Textfeld; sie brechen nur um.
-    assert [selector for selector, _ in wrapping] == ["html", "[contenteditable]"], wrapping
+    # Felder zum Schreiben (der Editor Trix und mehrzeilige Textfelder) stehen eigens da: Sie trennen nicht, sie brechen
+    # nur um; dem Editor gibt der Browser außerdem einen eigenen Wert (Befund M2 der unabhängigen Prüfung: textarea).
+    assert [selector for selector, _ in wrapping] == ["html", "[contenteditable], textarea"], wrapping
     page, field = (body for _, body in wrapping)
     for body in (page, field):
         assert re.search(r"(?<![-\w])overflow-wrap:\s*anywhere", body), body

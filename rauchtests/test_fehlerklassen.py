@@ -224,6 +224,21 @@ def test_s7_zu_breite_kachel_macht_den_rauchtest_rot_und_nennt_seite_und_element
     assert "Seite ist " in report, report
 
 
+# S7 auf einer Zwischenseite (Befund M1 der unabhängigen Prüfung): Verlässt der Test die Seite gleich nach dem Laden
+# wieder, meldet der Wächter den Überstand trotzdem, auch wenn er die Seite kein zweites Mal messen kann.
+def test_s7_ueberstand_auf_einer_seite_die_der_test_gleich_verlaesst_wird_gemeldet(pc):
+    login(pc)
+    units = _walhall_for_erika()
+    address = f"{BASE}/organisation/{units['walhall'].key}/"
+    _add_css(pc.context, "#abschnitt-leitungen { min-width: 1500px; }")
+
+    pc.goto(address)
+    pc.goto(PROFILE)
+
+    report = _report(pc)
+    assert f"{address} bei " in report, report
+
+
 # S7, Gegenprobe: Ohne die Änderung bleibt dieselbe Seite grün, am PC und am Handy, mit und ohne Skript.
 @pytest.mark.parametrize("device", ["pc", "handy", "pc_ohne_skript", "handy_ohne_skript"])
 def test_s7_seite_einer_organisation_ohne_aenderung_bleibt_gruen(request, browser_name, device):
