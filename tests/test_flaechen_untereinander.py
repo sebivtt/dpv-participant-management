@@ -181,7 +181,8 @@ def test_438_a3_auf_verband_zwei_bausteine_und_die_ueberschrift_buende_dazwische
     stacks = _stacks(root)
     assert [_labels(stack) for stack in stacks] == [
         ["h-verbandsleitung", "h-team"],
-        [f"h-bund-{org.boreas.key}", f"h-bund-{org.mosaik.key}"],
+        # Die Bünde nach Namen: „DPBM Mosaik“ vor „Pfadfinderbund Boreas“.
+        [f"h-bund-{org.mosaik.key}", f"h-bund-{org.boreas.key}"],
     ]
     # „Bünde“ steht außerhalb der Bausteine und behält ihre Abstände (#438, Frage 3).
     buende = _section(root, "h-buende")
