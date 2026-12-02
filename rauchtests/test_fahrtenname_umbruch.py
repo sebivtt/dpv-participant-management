@@ -17,8 +17,11 @@ STURMVOGEL = "Sturmvogelwanderfalkenflugkind"
 WANDERFALKE = "Wanderfalke vom Hohen Meißner"
 
 # Wo jede Zeile des Namens endet, und ob der Name oder der Profilkreis über einen Rand ragt.
-LINES = """profil => {
+# Mit `manual` ohne Silbentrennung gerechnet (#327, S12): So bricht ein normaler Name nur an den Leerzeichen um.
+LINES = """(profil, manual) => {
   const name = profil.querySelector(':scope > span:last-child');
+  const before = name.style.hyphens;
+  if (manual) name.style.hyphens = 'manual';
   const text = name.firstChild;
   const ends = [];
   let top = null;
@@ -34,6 +37,7 @@ LINES = """profil => {
   const outer = profil.parentElement.closest('.a-sidebar, .a-drawer').getBoundingClientRect();
   const box = profil.getBoundingClientRect();
   const own = name.getBoundingClientRect();
+  name.style.hyphens = before;
   return {
     ends: ends,
     inside: own.right <= box.right + 0.5 && box.right <= outer.right + 0.5 && box.left >= outer.left - 0.5,
@@ -44,7 +48,7 @@ LINES = """profil => {
 
 def _check(profil, value: str, mid_word: bool) -> None:
     expect(profil).to_contain_text(value)
-    result = profil.evaluate(LINES)
+    result = profil.evaluate(LINES, False)
     assert result["inside"], f"Name ragt über den Rand: {result}"
     assert result["scroll"][0] <= result["scroll"][1] and result["scroll"][2] <= result["scroll"][3], result
     assert result["ends"], f"Name bricht nicht um: {result}"
@@ -52,8 +56,10 @@ def _check(profil, value: str, mid_word: bool) -> None:
     if mid_word:
         assert not any(after_space), result
     else:
-        # Szenario 6: nur an den Leerzeichen.
-        assert all(after_space), f"{value!r} bricht mitten im Wort um: {result}"
+        # Szenario 6, seit #327 (S12): Ohne Silbentrennung bricht der Name nur an den Leerzeichen um; mit ihr darf
+        # am Zeilenende zusätzlich ein Trennstrich stehen, wo der Browser das Wort trennen kann.
+        manual = profil.evaluate(LINES, True)
+        assert all(value[i - 1] == " " for i in manual["ends"]), f"{value!r} bricht mitten im Wort um: {manual}"
 
 
 def _menu(page: Page):

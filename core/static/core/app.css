@@ -41,6 +41,17 @@
   --bs-link-hover-color-rgb: 18, 56, 95;
 }
 
+/* Umbruch langer Wörter (#327): eine Regel für das ganze Tool, auf Seiten und in Dialogen, für Texte, Überschriften
+   und Namen. Am Zeilenende trennt der Browser mit Trennstrich, wo er das Wort trennen kann (dafür steht lang="de" in
+   base.html); kennt er es nicht, bricht es notfalls mitten im Wort ohne Strich um, statt über den Rand zu ragen.
+   „anywhere“ statt „break-word“, weil nur „anywhere“ auch die Mindestbreite verringert: Sonst sprengt ein langes Wort
+   in einer Zeile mit mehreren Kästen weiter den Rand. Eine neue Seite braucht nichts Eigenes (docs/gestaltung.md).
+   Felder zum Schreiben (Editor und mehrzeilige Textfelder) trennen nicht, sie brechen nur um; ohne eigene Regel
+   erbten sie die Trennung. Dem Editor (Trix) gibt der Browser außerdem einen eigenen Wert für den Umbruch, und mit
+   Silbentrennung rollte ein sehr langes Wort darin in WebKit seitlich. */
+html { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+[contenteditable], textarea { overflow-wrap: anywhere; -webkit-hyphens: manual; hyphens: manual; }
+
 body { background: var(--grund); color: var(--text); }
 h1, h2, h3 { color: var(--text); font-weight: 800; }
 
@@ -105,8 +116,8 @@ h1, h2, h3 { color: var(--text); font-weight: 800; }
 .a-konto { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 1px solid var(--linie); }
 .a-profil { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: var(--radius-klein); color: var(--text); text-decoration: none; font-weight: 700; }
 .a-profil:hover { background: var(--grund); color: var(--text); }
-/* Ein langer Name bricht um, notfalls mitten im Wort, statt über den Rand zu ragen (#214). */
-.a-profil-name { min-width: 0; overflow-wrap: anywhere; }
+/* Ein langer Name darf schmaler werden als er selbst; umbrechen lässt ihn die Regel ganz oben (#214, #327). */
+.a-profil-name { min-width: 0; }
 /* Solange „Mein Profil“ offen ist (#13): Fläche und gelber Ring wie beim aktiven Navigationspunkt, nicht nur eine Farbe.
    Der Ring liegt ohne Spalt direkt am Kreis (Sebastian, 26.10.2026). */
 .a-profil[aria-current="page"] { background: var(--dpv-hauch); color: var(--dpv); }
@@ -146,8 +157,8 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
 /* Bausteinkatalog (#176): je Baustein ein Satz zum Zweck, darunter Herkunft und Seiten */
 .a-baustein-zweck { margin: 0 0 4px; max-width: 70ch; }
 
-/* Mein Profil (#96), gestaltet nach Sebastians Zielbild (#161, docs/zielbilder/mein-profil.html) */
-.a-profilflaeche { margin: 0 0 18px; }
+/* Mein Profil (#96), gestaltet nach Sebastians Zielbild (#161, docs/zielbilder/mein-profil.html). Den Abstand
+   zwischen den Flächen gibt seit #438 der Baustein „Flächen untereinander“ (.a-flaechen), 20 statt 18 Pixel. */
 .a-flaeche-kopf { display: flex; align-items: center; gap: 12px; margin: 0 0 17px; }
 .a-flaeche-kopf h2, .a-flaeche-kopf h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
 .a-flaeche-zahl { color: var(--text-leise); font-size: .8rem; font-weight: 600; }
@@ -156,7 +167,7 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
 .a-identitaet { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; }
 .a-identitaet .a-avatar { width: 56px; height: 56px; font-size: 1.25rem; }
 .a-identitaet .a-avatar .ic { width: 28px; height: 28px; }
-.a-anzeigename { margin: 0; min-width: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.a-anzeigename { margin: 0; min-width: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
 /* Hinter dem Fahrtennamen der Name, kleiner und grauer (Zielbild, #180); ganz schmal in eigener Zeile */
 .a-anzeigename-zusatz { color: var(--text-leise); font-size: 1rem; font-weight: 600; letter-spacing: 0; }
 @media (max-width: 420px) {
@@ -167,7 +178,7 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
 .a-felder { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; margin: 0; }
 .a-felder dt { margin: 0 0 6px; color: var(--text-leise); font-size: .9rem; font-weight: 700; }
 .a-felder dd { display: flex; align-items: center; gap: 8px; min-height: 46px; margin: 0; padding-left: 11px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--zu-grund); color: var(--zu-text); }
-.a-felder dd > span { flex: 1; min-width: 0; padding: 10px 0; font-size: .9rem; overflow-wrap: anywhere; }
+.a-felder dd > span { flex: 1; min-width: 0; padding: 10px 0; font-size: .9rem; }
 .a-felder dd > .ic { width: 18px; height: 18px; color: var(--dpv); }
 .a-felder dd > .a-schloss { align-self: stretch; padding: 0; display: grid; place-items: center; width: 38px; flex: none; border-left: 1px solid var(--linie); color: var(--text-leise); }
 .a-schloss .ic { width: 17px; height: 17px; }
@@ -182,9 +193,9 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
 .a-rollenkacheln li { padding: 14px; border: 1px solid var(--linie); border-top: 3px solid var(--dpv); border-radius: var(--radius-klein); background: var(--flaeche); }
 .a-rollenmarke { margin: 0 0 3px; padding: 4px 8px; border-radius: var(--radius-klein); background: var(--flaeche); color: var(--dpv); font-size: .82rem; font-weight: 700; line-height: 1.35; }
 .a-rollenkacheln .a-rollenmarke { background: var(--dpv-hauch); }
-.a-rollenorg { font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.a-rollenorg { font-weight: 800; line-height: 1.35; }
 .a-mitgliedschaft .a-rollenorg { font-size: 1.1rem; }
-.a-weg { color: var(--text-leise); font-size: .9rem; overflow-wrap: anywhere; }
+.a-weg { color: var(--text-leise); font-size: .9rem; }
 @media (max-width: 700px) {
   .a-profilflaeche { padding: 18px; }
   .a-felder { grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -197,7 +208,9 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
    einer Organisation nur sich selbst mit „‹ Gliederung“ zurück. */
 .a-orga { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
 .a-orga-seite { min-width: 0; }
-.a-orga-flaeche, .a-orga-kopf { margin: 0 0 16px; }
+/* Den Abstand zwischen Kopf und Flächen gibt seit #438 der Baustein „Flächen untereinander“ (.a-flaechen), 20 statt
+   16 Pixel. Nur im Bausteinkatalog stehen die drei Beispiele des Kopfs weiter mit 16 Pixeln untereinander (#438, U3). */
+.a-baustein > .a-orga-kopf { margin: 0 0 16px; }
 .a-orga-zurueck { display: none; }
 /* Gliederung: Baum mit zarten Linien; Organisationen im eigenen Bereich weiß mit feinem Rand, auf der Kette nach
    oben grau, ohne Zugriff nur der Name. Einspringen zusätzlich mit gelbem Streifen links, nie nur Farbe: die
@@ -215,9 +228,9 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
 .a-knoten[aria-current="page"] { background: var(--dpv-hauch); border-color: var(--dpv); }
 .a-knoten-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
 .a-knoten-art { color: var(--text-leise); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.a-knoten-name { font-weight: 700; overflow-wrap: anywhere; }
+.a-knoten-name { font-weight: 700; }
 .a-knoten[aria-current="page"] .a-knoten-name { color: var(--dpv); }
-.a-knoten-leitung { color: var(--text-leise); font-size: .82rem; overflow-wrap: anywhere; }
+.a-knoten-leitung { color: var(--text-leise); font-size: .82rem; }
 .a-knoten.ist-nurname { margin: 2px 0; padding: 4px 11px; background: transparent; }
 .a-knoten.ist-nurname .a-knoten-name { color: var(--text-leise); font-weight: 600; font-size: .92rem; }
 .a-weitere summary { margin: 5px 0; padding: 7px 11px; border-radius: var(--radius-klein); background: var(--grund); color: var(--text-leise); font-size: .86rem; font-weight: 700; cursor: pointer; }
@@ -229,17 +242,25 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
 .a-kennmarke.ist-gesperrt { background: var(--ab-grund); color: var(--ab-text); }
 /* Verwaltete Person (#117, Zielbild): grau wie „nur lesen“, ohne Schloss; dazu ein grauer Kreis */
 .a-kennmarke.ist-verwaltet { background: var(--zu-grund); color: var(--zu-text); }
+/* Zustandsmarke einer Veranstaltung (#359, Zielbild „Veranstaltung“, Ansicht 1): je Zustand Farbe und Symbol. */
+.a-kennmarke.ist-entwurf { border: 1px dashed var(--entwurf-text); background: var(--flaeche); color: var(--entwurf-text); }
+.a-kennmarke.ist-angekuendigt { background: var(--dpv-hauch); color: var(--dpv); }
+.a-kennmarke.ist-laeuft { background: var(--dpv); color: #fff; }
+.a-kennmarke.ist-beendet { background: var(--zu-grund); color: var(--zu-text); }
+/* Seit #360: „Anmeldung offen“ zart grün mit offenem Schloss, „Geschlossen“ zart gelblich mit Schloss (Zielbild, Ansicht 1). */
+.a-kennmarke.ist-offen { background: var(--ok-grund); color: var(--ok-text); }
+.a-kennmarke.ist-geschlossen { background: var(--warte-grund); color: var(--warte-text); }
 /* Seite „Verband“ (#94): die Überschrift „Bünde“ über den Flächen der einzelnen Bünde. */
 .a-buende-titel { margin: 40px 0 20px; }
 /* Kopf der Seite: Pfad nach oben, Name, Art; die Marke rechts */
 .a-pfad { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; color: var(--text-leise); font-size: .88rem; }
 .a-pfad a { font-weight: 700; text-decoration: none; }
-/* Lange Namen, etwa „Deutscher Pfadfinderverband“ als erste Ebene für die Verbandsleitung, brechen um statt seitlich
-   überzustehen (#218). */
-.a-pfad > * { min-width: 0; overflow-wrap: anywhere; }
+/* Lange Namen, etwa „Deutscher Pfadfinderverband“ als erste Ebene für die Verbandsleitung, dürfen schmaler werden;
+   umbrechen lässt sie die Regel ganz oben, statt sie seitlich überstehen zu lassen (#218, #327). */
+.a-pfad > * { min-width: 0; }
 .a-pfad a:hover { text-decoration: underline; }
 .a-orga-kopf-zeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-.a-orga-name { margin: 0; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.a-orga-name { margin: 0; font-size: 1.5rem; line-height: 1.2; }
 .a-orga-kopf .a-unterzeile { margin: 4px 0 0; }
 /* Bearbeiten-Symbol (#95): der Stift oben rechts in der Fläche; sein Aussehen teilt er mit dem × eines Dialogs (.a-schliessen unten). */
 .a-orga-kopf { position: relative; }
@@ -270,16 +291,15 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
    rechtsbündig in die nächste Zeile, statt Wörter zu zerreißen (#287: „Verschieben“ und „Austragen“ nebeneinander). */
 .a-leitung-wer { flex: 1 1 12rem; min-width: 0; }
 .a-leitung-wer p { margin: 0; }
-.a-leitung-zeile { overflow-wrap: anywhere; }
 .a-leitung-name { font-weight: 800; }
 /* Der Name bleibt hinter dem Fahrtennamen und bricht nur um, wenn er nicht mehr passt (anders als die Kopfzeile am Handy) */
 .a-leitung .a-anzeigename-zusatz, .a-leitung .a-leise { display: inline; margin: 0; font-size: .9rem; }
 /* Zweite Zeile: links die Rolle, rechts die Mail; ist es zu schmal, rutscht die Mail darunter */
 .a-leitung-unten { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 4px; }
 .a-leitung-rolle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.a-leitung-rolle .a-rollenmarke { min-width: 0; margin: 0; background: var(--dpv-hauch); overflow-wrap: anywhere; }
+.a-leitung-rolle .a-rollenmarke { min-width: 0; margin: 0; background: var(--dpv-hauch); }
 .a-leise { color: var(--text-leise); font-size: .88rem; font-weight: 400; }
-.a-leitung-mail { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-right: -8px; padding: 2px 8px; border-radius: 6px; font-size: .9rem; text-decoration: none; overflow-wrap: anywhere; }
+.a-leitung-mail { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-right: -8px; padding: 2px 8px; border-radius: 6px; font-size: .9rem; text-decoration: none; }
 .a-leitung-mail:hover { background: var(--dpv-hauch); }
 /* „Entfernen“ und „Rolle abgeben“ rechts bei einer Leitung (#191); Rot nur für das Entfernen. */
 .a-leitung-knopf { flex-shrink: 0; align-self: center; }
@@ -325,7 +345,7 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
 .a-felder + .a-meldung { margin-top: 15px; }
 .a-meldung-ic { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: rgb(255 255 255 / 78%); }
 .a-meldung-ic .ic { width: 22px; height: 22px; }
-.a-meldung-text { flex: 1; min-width: 0; align-self: center; overflow-wrap: anywhere; }
+.a-meldung-text { flex: 1; min-width: 0; align-self: center; }
 .a-meldung-text p { margin: 0; }
 .a-meldung-titel { display: block; font-weight: 800; }
 .a-meldung-titel + p { margin-top: 4px; }
@@ -400,7 +420,7 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
 .a-antippfeld-ruhe { border: 0; border-radius: var(--radius-klein) 0 0 var(--radius-klein); background: transparent; color: var(--text); font-size: .9rem; text-align: left; }
 .a-antippfeld-ruhe:hover { background: var(--dpv-hauch); }
 .a-antippfeld-ruhe > .ic, .a-antippfeld-eingabe > .ic { width: 18px; height: 18px; color: var(--dpv); }
-.a-antippfeld-wert { flex: 1; min-width: 0; padding: 10px 0; overflow-wrap: anywhere; }
+.a-antippfeld-wert { flex: 1; min-width: 0; padding: 10px 0; }
 .a-antippfeld .form-control { min-width: 0; min-height: 44px; padding: 0 5px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: .9rem; }
 .a-antippfeld-leeren { display: grid; place-items: center; width: 40px; flex: none; padding: 0; border: 0; border-left: 1px solid var(--linie); border-radius: 0 var(--radius-klein) var(--radius-klein) 0; background: transparent; color: var(--text-leise); }
 .a-antippfeld-leeren .ic { width: 17px; height: 17px; }
@@ -514,9 +534,6 @@ dialog.a-drawer::backdrop { background: rgba(15, 30, 50, .45); }
 dialog.a-dialog { position: fixed; inset: 0; z-index: 60; width: min(580px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--linie); border-radius: var(--radius); background: var(--flaeche); color: var(--text); box-shadow: 0 20px 45px rgb(18 56 95 / 22%); }
 dialog.a-dialog:not(:modal) { box-shadow: 0 0 0 100vmax rgb(27 37 50 / 55%), 0 20px 45px rgb(18 56 95 / 22%); }
 dialog.a-dialog::backdrop { background: rgb(27 37 50 / 55%); }
-/* Jeder Text im Dialog bricht um, notfalls mitten im Wort, damit ein langer Name ihn nicht in die Breite schiebt (#331);
-   normale Namen brechen weiter nur an Leerzeichen um. */
-dialog.a-dialog { overflow-wrap: anywhere; }
 /* Solange ein Dialog oder das Handy-Menü offen ist, rollt die Seite dahinter nicht mit, auch ohne Skript (#210).
    Ist der Dialog länger als das Fenster, rollt nur er; overscroll-behavior sichert zusätzlich ab, dass das Rollen an seinem Ende nicht an die Seite weitergeht.
    Ohne Skript ist die Seite dahinter nicht gesperrt wie bei showModal; sie nimmt deshalb auch keine Maus an,
@@ -547,7 +564,7 @@ dialog.a-dialog.ist-vorschau { position: static; z-index: auto; width: 100%; max
 .a-auswahl-liste .form-check-input { flex: none; margin-top: .2em; }
 /* Bootstraps Fokus der Optionsfelder (nur ein Schatten) ersetzt der gemeinsame Fokusrahmen oben, wie bei Knöpfen. */
 .a-auswahl-liste .form-check-input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; box-shadow: none; }
-.a-auswahl-liste label { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.a-auswahl-liste label { flex: 1; min-width: 0; cursor: pointer; }
 /* Der ganze Kasten wählt (#329): Eine unsichtbare Fläche der Beschriftung deckt ihn bis zum Rand ab; ein Klick
    darauf zählt wie ein Klick auf die Beschriftung, auch ohne Skript. Der runde Knopf liegt darüber und bleibt
    selbst anklickbar, sein Fokusrahmen bleibt an ihm. Die Fläche reicht über die Linie des Kastens (-1px); die
@@ -555,7 +572,7 @@ dialog.a-dialog.ist-vorschau { position: static; z-index: auto; width: 100%; max
 .a-auswahl-liste label::after { content: ""; position: absolute; inset: -1px; }
 .a-auswahl-liste .form-check-input { position: relative; z-index: 1; cursor: pointer; }
 .a-auswahl-liste input:checked + label { font-weight: 700; color: var(--dpv); }
-.a-auswahl-folge { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--radius-klein); background: var(--grund); overflow-wrap: anywhere; }
+.a-auswahl-folge { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--radius-klein); background: var(--grund); }
 .a-auswahl-folge p { margin: 0 0 6px; }
 .a-auswahl-folge p:first-child { font-weight: 700; }
 .a-dialog-inhalt .a-auswahl-folge p:last-child { margin-bottom: 0; }
@@ -584,7 +601,7 @@ dialog.a-dialog.ist-vorschau { position: static; z-index: auto; width: 100%; max
 .a-treffer-leer { margin: 0 0 12px; }
 /* Titel und Zahl stehen zusammen links, bei Platzmangel die Zahl unter dem Titel; ein langer Titel bricht um. Am Handy
    zeigt der Knopf nur das Plus und bleibt rechts in der Zeile; sein Text bleibt für Vorleseprogramme (#298, Vorschau). */
-.a-flaeche-titel { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; overflow-wrap: anywhere; }
+.a-flaeche-titel { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
 @media (max-width: 700px) {
   .a-flaeche-kopf { flex-wrap: nowrap; }
   .a-flaeche-aktion { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; margin-left: auto; padding: 0; }
@@ -598,7 +615,7 @@ dialog.a-dialog.ist-vorschau { position: static; z-index: auto; width: 100%; max
    Am PC bleibt er beim Scrollen oben im Inhalt stehen; die Gliederung rückt dann darunter. Am Handy steht er oben. */
 .a-supportbalken { position: sticky; top: 12px; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 16px; padding: 10px 14px; border-radius: var(--radius-klein); background: var(--dpv-tief); color: #fff; box-shadow: 0 6px 16px rgb(18 56 95 / 25%); }
 .a-supportbalken-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: rgb(255 255 255 / 14%); }
-.a-supportbalken p { flex: 1; min-width: 180px; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.a-supportbalken p { flex: 1; min-width: 180px; margin: 0; font-weight: 600; }
 .a-supportbalken-zeit { font-weight: 400; }
 .a-supportbalken form { margin: 0; }
 .a-supportbalken-knopf { --bs-btn-color: var(--dpv-tief); --bs-btn-bg: #fff; --bs-btn-border-color: #fff; --bs-btn-hover-color: var(--dpv-tief); --bs-btn-hover-bg: var(--dpv-hauch); --bs-btn-hover-border-color: var(--dpv-hauch); --bs-btn-active-color: var(--dpv-tief); --bs-btn-active-bg: var(--dpv-hauch); --bs-btn-active-border-color: var(--dpv-hauch); font-weight: 700; }
@@ -635,14 +652,47 @@ dialog.a-dialog.ist-vorschau { position: static; z-index: auto; width: 100%; max
 /* „Ja, die Dauer stimmt“ unter Beginn und Ende: Abstand zum Ort darunter, wie zwischen zwei Feldern. */
 .a-felder-nebeneinander + .a-schalter-zeile { margin: 0 0 16px; }
 
+/* Schalter mit Rückfrage (#359): der runde Schalter als Link zur Rückfrage, der Titel rechts daneben (Zielbild
+   „Veranstaltung“, Ansicht 6). Aussehen wie beim Baustein „Schalter“; gesperrt grau und ohne Mauszeiger. */
+.a-schalter-rueckfrage { display: inline-flex; align-items: center; gap: 10px; }
+a.a-schalter { cursor: pointer; }
+.a-schalter.ist-an .a-schalter-bahn { border-color: var(--dpv); background: var(--dpv); }
+.a-schalter.ist-an .a-schalter-bahn::after { transform: translateX(20px); }
+a.a-schalter { border-radius: 999px; }
+a.a-schalter:focus-visible { outline: 3px solid var(--dpv); outline-offset: 3px; }
+.a-schalter.ist-gesperrt .a-schalter-bahn { opacity: .6; }
+
 /* Veranstaltung in einer Liste (#379, Zielbild Ansicht 1): breite, flache Zeilen mit feinem Rand; der Name fett in
-   DPV-Blau, darunter grau Zeitraum und Ort. Rechts kommen mit #359 Zustandsmarken dazu. */
+   DPV-Blau, darunter grau Zeitraum und Ort. Seit #359 rechts die Zustandsmarke; Entwürfe gestrichelt, „Angekündigt“
+   und „Beendet“ grau. */
 .a-va-zeilen { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .a-va-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 16px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--flaeche); }
 .a-va-zeile-wer { flex: 1 1 260px; min-width: 0; }
-.a-va-zeile-wer a { color: var(--dpv); font-size: 1.05rem; font-weight: 800; text-decoration: none; overflow-wrap: anywhere; }
+.a-va-zeile-wer a { color: var(--dpv); font-size: 1.05rem; font-weight: 800; text-decoration: none; }
 .a-va-zeile-wer a:hover { text-decoration: underline; }
-.a-va-zeile-wer p { margin: 2px 0 0; color: var(--text-leise); font-size: .95rem; overflow-wrap: anywhere; }
+.a-va-zeile-wer p { margin: 2px 0 0; color: var(--text-leise); font-size: .95rem; }
+.a-va-zeile.ist-entwurf { border: 2px dashed var(--entwurf-rand); }
+.a-va-zeile.ist-grau { border-color: var(--grund); background: var(--grund); }
+.a-va-zeile-rechts { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.a-va-zeile-frist { color: var(--text-leise); font-size: .85rem; }
+/* Zeitleiste (#360, Zielbild Ansicht 6): Punkte mit Strich untereinander; „Heute“ sonnengelb, ohne Text auf dem Gelb. */
+.a-zeitleiste { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.a-zeitleiste li { position: relative; display: flex; align-items: flex-start; gap: 12px; }
+.a-zeitleiste li:not(:last-child)::before { content: ""; position: absolute; top: 16px; bottom: -14px; left: 6px; width: 2px; background: var(--linie); }
+.a-zeitleiste-punkt { position: relative; z-index: 1; flex: none; width: 14px; height: 14px; margin-top: 4px; border: 2px solid var(--dpv); border-radius: 50%; background: var(--flaeche); }
+.a-zeitleiste .ist-heute .a-zeitleiste-punkt { border-color: var(--akzent); background: var(--akzent); }
+/* Vorbei (Vorschau, 27.11.2026): zart grüner Punkt mit dunkelgrünem Haken, die Farben der Marke „Anmeldung offen“. */
+.a-zeitleiste .ist-vorbei .a-zeitleiste-punkt { display: grid; place-items: center; border-color: var(--ok-grund); background: var(--ok-grund); color: var(--ok-text); }
+.a-zeitleiste-punkt .ic { width: 10px; height: 10px; stroke-width: 3.5; }
+.a-zeitleiste li > div { display: grid; min-width: 0; }
+.a-zeitleiste .a-leise { font-size: inherit; }
+
+/* Zeile „Zustand“ der Leitungsseite (#359, Zielbild Ansicht 6): links Zustandsmarke und Satz, rechts der Schalter
+   „Veröffentlicht“; schmal untereinander. */
+/* Abstand zur Kachel darunter wie zwischen den Flächen im Zielbild (20 Pixel; Sebastian bei der Vorschau, 26.11.2026). */
+.a-zustand { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 20px; }
+.a-zustand-wie { flex: 1 1 260px; min-width: 0; }
+.a-zustand-satz { margin: 6px 0 0; color: var(--text-leise); font-size: .95rem; }
 
 /* Kacheln der Leitungsseite (#379, Zielbild Ansicht 6): am PC zwei nebeneinander, schmal untereinander. Eine
    Kachel ist eine Fläche mit Stift oben rechts (Baustein „Bearbeiten-Symbol“); der Titel rückt nicht darunter. */
@@ -660,7 +710,7 @@ dialog.a-dialog.ist-vorschau { position: static; z-index: auto; width: 100%; max
 .a-kalender-mitte { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 60px; }
 .a-kalender-linie { flex: 1; height: 2px; background: var(--linie); }
 .a-kalender-dauer { color: var(--text-leise); font-size: .85rem; font-weight: 700; white-space: nowrap; }
-.a-kalender-ort { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0 0; padding: 12px; border-radius: var(--radius-klein); background: var(--grund); overflow-wrap: anywhere; }
+.a-kalender-ort { display: flex; align-items: flex-start; gap: 12px; margin: 16px 0 0; padding: 12px; border-radius: var(--radius-klein); background: var(--grund); }
 .a-kalender-ort-ic { width: 32px; height: 32px; display: grid; place-items: center; flex: none; border-radius: var(--radius-klein); background: var(--flaeche); color: var(--dpv); }
 .a-kalender-ort strong { min-width: 0; }
 /* Der Ort mit Adresse Zeile für Zeile (#163, Zielbild Adressfeld, Ansicht 7). */
@@ -711,10 +761,172 @@ dialog.a-dialog.ist-vorschau { position: static; z-index: auto; width: 100%; max
 .a-treffer-ganz { position: relative; cursor: pointer; }
 .a-treffer-ganz .a-treffer-knopf .btn { position: static; }
 .a-treffer-ganz .a-treffer-knopf .btn::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
-.a-ort-flaeche { margin-top: 20px; }
 .a-dialog-ort { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--linie); }
 .a-treffer-ic { width: 32px; height: 32px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--dpv-hauch); color: var(--dpv); }
 .a-quelle { margin: 0; color: var(--text-leise); font-size: .82rem; }
 @media (max-width: 700px) {
   .a-adressfeld-plz-ort, .a-adressfeld-land { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Baustein „Editor“ (#358, core/_editor.html, Zielbild docs/zielbilder/einladungstext.html): ein weißer Rahmen um
+   Knopfleiste und Text, mit Fokus dunkelblau wie ein Textfeld, mit Fehler rot. Die Knopfleiste in drei Gruppen mit
+   feinen Trennlinien, die letzte rechts; jeder Knopf 36 Pixel, an der Schreibmarke Geltendes zart blau. */
+.a-editor { margin-bottom: 1rem; }
+.a-editor-rahmen { position: relative; border: 1px solid #b8c3d0; border-radius: var(--radius-klein); background: var(--flaeche); }
+.a-editor-rahmen:focus-within { border-color: var(--dpv); box-shadow: 0 0 0 .25rem rgba(26, 75, 126, .25); }
+/* Steht der Fokus im Text, trägt der Rahmen den Fokusrahmen wie jedes Feld mit der Tastatur (#78). */
+.a-editor-rahmen:has(trix-editor:focus-visible) { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.a-editor.ist-fehler .a-editor-rahmen { border-color: var(--bs-form-invalid-border-color); }
+.a-editor-leiste { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--linie); border-radius: var(--radius-klein) var(--radius-klein) 0 0; background: var(--grund); }
+.a-editor-gruppe { display: flex; flex-wrap: wrap; gap: 2px; padding-right: 6px; margin-right: 2px; border-right: 1px solid var(--linie); }
+.a-editor-gruppe:last-child { margin-left: auto; padding-right: 0; margin-right: 0; border-right: 0; }
+.a-editor-knopf { width: 36px; height: 36px; display: inline-grid; place-items: center; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text); font: inherit; font-weight: 800; line-height: 1; }
+.a-editor-knopf:hover { background: var(--flaeche); border-color: var(--linie); }
+.a-editor-knopf[aria-pressed="true"] { background: var(--dpv-hauch); color: var(--dpv); border-color: #c9d6e5; }
+.a-editor-knopf[aria-disabled="true"] { color: #6b7685; background: transparent; border-color: transparent; cursor: default; }
+.a-editor-knopf:focus-visible { outline: 3px solid var(--fokus); outline-offset: 1px; }
+.a-editor-knopf .ic { width: 20px; height: 20px; }
+.a-editor-knopf.ist-kursiv { font-style: italic; font-family: Georgia, serif; }
+.a-editor-knopf.ist-durch { text-decoration: line-through; }
+.a-editor-knopf.ist-wort { font-size: .95rem; }
+/* Feld „Adresse“ für einen Link (Vorschau, Sebastian, 26.11.2026): schwebt direkt unter dem gewählten Text über allem
+   anderen, im Aussehen wie die Knöpfe beim Fahrtennamen (Baustein „Feld zum Antippen“). Trix zeigt es nur, wenn „Link“
+   gedrückt ist; die Stelle setzt app.js. Am Handy so breit wie der Editor. */
+trix-toolbar .a-editor-link[data-trix-active] { position: absolute; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: min(440px, 100%); padding: 10px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--flaeche); box-shadow: 0 10px 24px rgba(27, 37, 50, .12); }
+/* Die Knöpfe rechtsbündig (Vorschau, Runde 2, Sebastian, 26.11.2026). */
+.a-editor-link-knoepfe { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.a-editor-link .btn { min-height: 40px; padding: 8px 13px; font-size: .9rem; }
+.a-editor-link [hidden] { display: none; }
+.a-editor-link-name { margin: 0; color: var(--text-leise); font-weight: 700; }
+.a-editor-link .form-control { flex: 1 1 240px; width: auto; }
+.a-editor-link-fehler { display: none; flex-basis: 100%; margin: 0; color: var(--bs-form-invalid-color); font-size: .875rem; }
+.a-editor-link .trix-validate { border-color: var(--bs-form-invalid-border-color); }
+.a-editor-link .trix-validate ~ .a-editor-link-fehler { display: block; }
+/* Feste Höhe zwischen den 220 und 380 Pixeln des Zielbilds, damit nichts nachrutscht, wenn Trix den Text einsetzt;
+   längerer Text rollt im Editor. */
+trix-editor.a-editor-text { display: block; height: 300px; overflow: auto; border-radius: 0 0 var(--radius-klein) var(--radius-klein); padding: 14px 16px; outline: none; }
+/* Ohne Skript: das Textfeld mit der Formatierung als Zeichen (Zielbild, Ansicht 8). */
+.a-editor-roh { min-height: 220px; font: .92rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.a-editor-ohne-skript { margin: 6px 0 0; color: var(--text-leise); font-size: .9rem; }
+/* Formatierter Text im Editor und wie Zusammenfassung und Kachel ihn zeigen. */
+:is(trix-editor, .a-formatiert) h3 { margin: 14px 0 6px; font-size: 1.15rem; font-weight: 800; }
+:is(trix-editor, .a-formatiert) :is(div, p, ul, ol, blockquote) { margin: 0 0 10px; }
+:is(trix-editor, .a-formatiert) :is(ul, ol) { padding-left: 1.4em; }
+:is(trix-editor, .a-formatiert) blockquote { padding: 4px 12px; border-left: 3px solid #9fb3c8; color: var(--text-leise); }
+:is(trix-editor, .a-formatiert) a { color: var(--dpv); }
+:is(trix-editor, .a-formatiert) > :first-child { margin-top: 0; }
+.a-formatiert > :last-child { margin-bottom: 0; }
+.a-einladungstext { margin-bottom: 20px; }
+/* Breite Form des Dialogs (#358, N2): bis etwa 860 Pixel, am Handy bildschirmfüllend; nur der Dialog rollt. */
+dialog.a-dialog.ist-breit { width: min(860px, calc(100% - 32px)); }
+dialog.a-dialog.ist-breit.ist-vorschau { max-width: 860px; }
+@media (max-width: 700px) {
+  dialog.a-dialog.ist-breit:not(.ist-vorschau) { width: 100%; max-width: 100%; height: 100%; max-height: 100%; border: 0; border-radius: 0; }
+  .a-editor-leiste { gap: 2px; }
+  .a-editor-gruppe { padding-right: 3px; }
+  .ist-breit trix-editor.a-editor-text { height: auto; min-height: 260px; }
+}
+
+/* Eintrag zum Öffnen (#381, Nachklärung N1): weiße Zeile mit feinem Rand, ganz ein Link; anklickbar nie grau. */
+.a-eintraege { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.a-eintrag { display: flex; align-items: center; gap: 8px 14px; padding: 12px 14px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--flaeche); color: var(--text); text-decoration: none; }
+.a-eintrag:hover { border-color: var(--dpv); background: var(--dpv-hauch); color: var(--text); }
+.a-eintrag:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.a-eintrag-ic { width: 36px; height: 36px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--dpv-hauch); color: var(--dpv); }
+.a-eintrag-wer { min-width: 0; flex: 1 1 auto; }
+.a-eintrag-wer strong, .a-einladung-wer strong { display: block; }
+.a-eintrag-zeile { display: block; color: var(--text-leise); font-size: .88rem; }
+.a-eintrag-marke { flex: none; margin: 0; background: var(--dpv-hauch); }
+.a-eintrag-pfeil { flex: none; color: var(--text-leise); font-size: 1.3rem; line-height: 1; }
+
+/* Einladung (#381, Nachklärung N2): weißer Kasten mit feinem Rand, rechts „Ablehnen“ und „Annehmen“; ohne den blauen
+   Streifen links des Zielbilds (Vorschau, Sebastian, 27.11.2026). */
+.a-einladungen { display: grid; gap: 8px; }
+.a-einladung { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--flaeche); }
+.a-einladung-wer { flex: 1 1 260px; min-width: 0; }
+.a-einladung-text { margin: 6px 0 0; white-space: pre-line; }
+.a-einladung-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.a-einladung-knoepfe form { margin: 0; }
+
+/* Knopf einer Meldung (#381, Vorschau): rechtsbündig neben dem Text, damit die Meldung flach bleibt; am Handy
+   rückt er bei Platzmangel unter den Text. */
+.a-meldung:has(.a-meldung-knopf) { flex-wrap: wrap; }
+.a-meldung-knopf { flex: none; align-self: center; margin-left: auto; }
+/* Beschreibung eines Kreises im Seitenkopf mit ihren Zeilenumbrüchen (unabhängige Prüfung, G3). */
+.a-kopf .a-kopf-absaetze { white-space: pre-line; }
+/* Baustein „Flächen untereinander“ (#381, Vorschau; seit #434 im Bausteinkatalog, core/_flaechen_auf.html): 20 Pixel
+   zwischen Flächen untereinander, derselbe Abstand wie zwischen den Kacheln einer Veranstaltung (.a-kacheln). */
+.a-flaechen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+
+/* Mehrzeiliges Textfeld (#381, „Textfeld erweitern“): so hoch wie ein paar Zeilen, nur senkrecht größer zu ziehen. */
+.a-textfeld textarea.form-control { min-height: 6.5rem; resize: vertical; }
+
+/* Baustein „Kreisauswahl“ (#387, Zielbild docs/zielbilder/teilnahmekreis.html; Nachklärung N1: alle Marken zart blau,
+   die Art am Symbol). Feld: Satz, in Schritt 3 mit Knopf daneben, und Marken; immer in einer eigenen Fläche. */
+.a-kreisfeld { display: grid; gap: 8px; }
+/* In Schritt 3 die eigene Fläche unter den Fristen (Vorschau, 28.11.2026), mit demselben Abstand wie der Ort in Schritt 1. */
+form > .a-flaeche + .a-kachel { margin-top: 20px; }
+.a-kreisfeld-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.a-kreisfeld-knopf { display: inline-flex; align-items: center; gap: 6px; }
+.a-kreisfeld-knopf .ic { width: 16px; height: 16px; }
+.a-kreisfeld-satz, .a-kreisfeld-noetig { margin: 0; color: var(--text-leise); }
+.a-kreisfeld-noetig { font-size: .875rem; }
+.a-kreisfeld-leer { margin: 0; color: var(--text-leise); font-style: italic; }
+/* Marken: zart blau mit Symbol; bei Gruppen klein die Organisation darüber; × als eigener Knopf. */
+.a-kreismarken { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.a-kreismarke { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; max-width: 100%; padding: 5px 10px; border-radius: var(--radius-klein); background: var(--dpv-hauch); color: var(--dpv); font-weight: 700; font-size: .92rem; }
+.a-kreismarke:has(.a-kreismarke-weg) { padding-right: 4px; }
+.a-kreismarke .ic { width: 16px; height: 16px; flex: none; }
+.a-kreismarke small { color: var(--text-leise); font-weight: 600; }
+/* Was eine andere Leitung gewählt hat und die Person selbst nicht wählen dürfte: grau gestrichelt (#361, Frage 6). */
+.a-kreismarke.ist-fremd { border: 1px dashed var(--entwurf-rand); background: var(--flaeche); color: var(--entwurf-text); }
+.a-kreismarke-weg { display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; }
+.a-kreismarke-weg:hover { background: var(--flaeche); }
+.a-kreismarke-weg .ic { width: 16px; height: 16px; }
+/* Dialog: Fläche „Alle“, aufklappbare Listen mit Zahl, Baum mit Einrückung je Ebene, „mit dabei“ zart grün mit Wort. */
+.a-kreisauswahl { display: grid; gap: 12px; }
+.a-ka-einleitung { margin: 0; color: var(--text-leise); }
+.a-ka-alle { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--linie); border-radius: var(--radius-klein); }
+.a-ka-alle label { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; }
+.a-ka-alle-ic { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: var(--radius-klein); background: var(--dpv-hauch); color: var(--dpv); }
+.a-ka-alle-text { display: block; color: var(--text-leise); font-size: .875rem; }
+.a-ka-liste { padding: 10px 12px; border: 1px solid var(--linie); border-radius: var(--radius-klein); }
+.a-ka-liste > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 800; }
+.a-ka-liste > summary .ic { width: 18px; height: 18px; flex: none; }
+/* Zeichen zum Auf- und Zuklappen rechts (Zielbild ⌄ und ⌃), statt des Dreiecks des Browsers. */
+.a-ka-liste > summary { list-style: none; }
+.a-ka-liste > summary::-webkit-details-marker { display: none; }
+.a-ka-liste > summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 4px 4px 6px; border-right: 2px solid var(--text-leise); border-bottom: 2px solid var(--text-leise); transform: rotate(45deg); }
+.a-ka-liste[open] > summary::after { margin-bottom: -4px; transform: rotate(-135deg); }
+.a-ka-titel { flex: 1; }
+.a-ka-zahl { color: var(--text-leise); font-weight: 600; font-size: .875rem; }
+.a-ka-liste[open] > summary { margin-bottom: 10px; }
+.a-ka-liste .a-textfeld { margin-bottom: 8px; }
+.a-ka-unterkopf { margin: 6px 0 2px; color: var(--text-leise); font-weight: 800; font-size: .9rem; }
+.a-ka-baum { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.a-ka-eintrag { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; }
+.a-ka-eintrag[hidden] { display: none; }
+.a-ka-eintrag:hover { background: var(--grund); }
+.a-ka-eintrag .form-check-input { flex: none; width: 20px; height: 20px; margin: 0; }
+/* Fokusrahmen wie bei der Auswahl im Dialog; Bootstrap nimmt ihn den Kästchen sonst weg. */
+.a-kreisauswahl .form-check-input:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; box-shadow: none; }
+.a-ka-liste > summary:focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; border-radius: 4px; }
+.a-ka-eintrag label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; flex: 1; cursor: pointer; }
+.a-ka-eintrag.ist-ebene-1 { padding-left: 32px; }
+.a-ka-eintrag.ist-ebene-2 { padding-left: 56px; }
+.a-ka-eintrag.ist-ebene-3 { padding-left: 80px; }
+.a-ka-eintrag.ist-ebene-4 { padding-left: 104px; }
+.a-ka-eintrag.ist-mit-dabei { color: var(--text-leise); }
+.a-ka-eintrag.ist-mit-dabei label { cursor: default; }
+.a-ka-eintrag.ist-mit-dabei .form-check-input:disabled { opacity: 1; border-color: var(--ok-text); background-color: var(--ok-grund); }
+.a-ka-eintrag.ist-mit-dabei .form-check-input:disabled:checked { background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23245c3d' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e"); }
+.a-ka-mit { padding: 1px 8px; border-radius: 20px; background: var(--ok-grund); color: var(--ok-text); font-style: normal; font-weight: 700; font-size: .8rem; }
+.a-ka-keine { margin: 8px 0 0; color: var(--text-leise); }
+.a-ka-gewaehlt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--linie); }
+.a-ka-gewaehlt-wort, .a-ka-nichts { color: var(--text-leise); }
+/* Rückfrage „Teilnahmekreis jetzt ändern?“: „Neu dabei“ und „Nicht mehr dabei“ nebeneinander, am Handy untereinander. */
+.a-ka-aenderung { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 8px 14px; align-items: center; margin: 0; }
+.a-ka-aenderung dt { color: var(--text-leise); font-weight: 400; }
+.a-ka-aenderung dd { margin: 0; }
+.a-ka-niemand { color: var(--text-leise); }
+@media (max-width: 760px) { .a-ka-aenderung { grid-template-columns: minmax(0, 1fr); } .a-ka-eintrag.ist-ebene-1 { padding-left: 24px; } .a-ka-eintrag.ist-ebene-2 { padding-left: 40px; } .a-ka-eintrag.ist-ebene-3 { padding-left: 56px; } .a-ka-eintrag.ist-ebene-4 { padding-left: 72px; } }

@@ -42,7 +42,8 @@ LIVE_ROLES = {"info": "status", "success": "status", "warning": "alert", "error"
 
 
 @register.inclusion_tag("core/_meldung.html")
-def meldung(kind: str, text: str = "", title: str = "", icon: str = "", live: bool = False, element_id: str = "") -> dict:
+def meldung(kind: str, text: str = "", title: str = "", icon: str = "", live: bool = False, element_id: str = "",
+            link_href: str = "", link_label: str = "") -> dict:
     """Meldung einer der vier Arten (#165, docs/gestaltung.md): Info, Warnung, Fehler, Erfolg.
 
     `title` steht fett als eigene Zeile über `text`. Ein passenderes Symbol als das der Art
@@ -51,7 +52,9 @@ def meldung(kind: str, text: str = "", title: str = "", icon: str = "", live: bo
     nach einer Handlung (Login-Seite); fest auf einer Seite stehende werden nicht ungefragt
     angesagt. Eine unbekannte Art, etwa eine eigene Stufe einer Django-Meldung, erscheint als
     Information, statt die Seite mit einem Serverfehler zu sperren. `element_id` gibt der Meldung
-    eine Kennung, etwa um sie mit einem Feld zu verknüpfen.
+    eine Kennung, etwa um sie mit einem Feld zu verknüpfen. Mit `link_href` und `link_label` steht rechts neben dem Text
+    ein zarter Knopf, etwa „Zur Einladung“ beim Hinweis auf eine Einladung in einen Kreis (#381, Sebastian, 27.11.2026:
+    „Meldung erweitern“; bei der Vorschau ein Knopf statt eines Links im Text, rechtsbündig).
     """
     kind = kind if kind in MESSAGE_KINDS else "info"
     css_class, icon_name, prefix = MESSAGE_KINDS[kind]
@@ -63,6 +66,8 @@ def meldung(kind: str, text: str = "", title: str = "", icon: str = "", live: bo
         "title": title,
         "text": text,
         "element_id": element_id,
+        "link_href": link_href,
+        "link_label": link_label,
     }
 
 
@@ -124,7 +129,7 @@ def _textfeld(field, described_by: str = "") -> dict:
 
 
 @register.inclusion_tag("core/_textfeld.html")
-def textfeld(field, button: str = "", help_text: str = "") -> dict:
+def textfeld(field, button: str = "", help_text: str = "", filters: str = "") -> dict:
     """Gemeinsamer Baustein für Textfelder (#111), den jedes Formular statt eines eigenen Felds einbindet.
 
     `field` ist ein Feld eines Django-Formulars. Die Beschriftung steht über dem Feld, bei
@@ -135,11 +140,57 @@ def textfeld(field, button: str = "", help_text: str = "") -> dict:
 
     Als Suchfeld (#190) steht mit `button` ein Knopf zum Abschicken rechts neben dem Feld, mit
     `help_text` ein Satz darunter, mit dem Feld verknüpft.
+
+    Spielart „Filter“ (#387, Nachklärung N3): `filters` ist die Kennung einer Liste, die schon ganz auf der Seite
+    steht. Mit Skript filtert core/static/core/app.js sie beim Tippen und blendet den Knopf aus; ohne Skript heißt der
+    Knopf „suchen“ und gehört wie das Feld zum Formular aus dessen Attribut „form“. Die Kontosuche beim Benennen
+    (PK-13, PK-24) bleibt das Suchfeld ohne diese Spielart, weil jedes Suchen dort zum Limit zählt.
     """
     help_id = f"{field.auto_id}-hilfe" if help_text else ""
     context = _textfeld(field, described_by=help_id)
-    context.update(button=button, help_text=help_text, help_id=help_id)
+    context.update(button=button, help_text=help_text, help_id=help_id, filters=filters,
+                   form_id=field.field.widget.attrs.get("form", ""))
     return context
+
+
+@register.inclusion_tag("core/_editor.html")
+def editor(field) -> dict:
+    """Baustein „Editor“ (#358, Zielbild docs/zielbilder/einladungstext.html) für formatierten Text, bisher nur den
+    Einladungstext.
+
+    Der Server liefert ein Textfeld mit der Formatierung als Zeichen und dem Satz „Ohne JavaScript siehst du die
+    Formatierung als Zeichen.“ (E6). Mit Skript setzt core/static/core/app.js an seine Stelle Trix mit der Knopfleiste
+    aus diesem Baustein (die Vorlage `data-editor-leiste`), schreibt beim Tippen die Zahl der Zeichen und nimmt den
+    Satz weg. Beschriftung und Fehler stehen wie beim Textfeld; die Grenze legt das Formular mit `data-hoechstens`
+    fest. Die Seite braucht dazu Trix und die schmale Ausnahme der Sicherheitsrichtlinie (`with_editor()` in
+    core/views.py, `editor_page` in base.html).
+    """
+    error_id = f"{field.auto_id}-fehler"
+    hint_id = f"{field.auto_id}-ohne-skript"
+    counter_id = f"{field.auto_id}-zahl"
+    limit = int(field.field.widget.attrs["data-hoechstens"])
+    shown_limit = f"{limit:,}".replace(",", ".")
+    attrs = {"class": "form-control a-editor-roh"}
+    if field.errors:
+        attrs = {"class": "form-control a-editor-roh is-invalid", "aria-invalid": "true"}
+    attrs["aria-describedby"] = " ".join(filter(None, [error_id if field.errors else "", hint_id, counter_id]))
+    counter = format_html(
+        '<p class="a-zeichenzahl" id="{}" data-vorlesen="{}" data-hoechstens-text="{}" hidden>'
+        '<span aria-hidden="true"></span><span class="sr-nur"></span></p>',
+        counter_id,
+        gettext_lazy("{anzahl} von %(hoechstens)s Zeichen") % {"hoechstens": shown_limit},
+        shown_limit,
+    )
+    return {
+        "field": field,
+        "widget": field.as_widget(attrs=attrs),
+        "errors": field.errors,
+        "error_id": error_id,
+        "hint_id": hint_id,
+        "label_id": f"{field.auto_id}-beschriftung",
+        "link_id": f"{field.auto_id}-adresse",
+        "counter": counter,
+    }
 
 
 @register.inclusion_tag("core/_datumsfeld.html")

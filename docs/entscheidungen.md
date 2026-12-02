@@ -65,6 +65,157 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Form der Rechtematrix | 24.11.2026, #139, Nr. 1 bis 5 | 23.10.2026, #87, Nr. 1 (nur die Form der Zeilen: Kennung, wer, Daten, Aktion, erlaubt oder verboten, Quelle und Stand je Zeile) |
 | Anzeigename des Test-Realms | 23.11.2026, #63, Nr. 1 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 5 |
 | Keycloak-Fassung des DPV | 23.11.2026, #63, Nr. 2 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 7 (nur dass jede Abweichung von 26.7.5 eine Angleichung braucht) |
+| Eingebettete Gestaltung auf Seiten mit Editor | 26.11.2026, #358, Nr. 2 | 14.11.2026, #278, Nr. 1 (nur für die Gestaltung, die Trix beim Start auf Seiten mit dem Baustein „Editor“ in die Seite legt, mit Schlüssel je Aufruf) |
+| Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
+
+---
+
+## 2026-12-02 · 20 Pixel zwischen Flächen untereinander, als Baustein (#434)
+
+**Entscheidung** (Sebastian; Klärung von #434 am 30.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/434#issuecomment-7270636272), Fragen 2, 3 und 6, Zusammenfassung bestätigt: „Stimmt so“). Ergänzt den Eintrag vom 27.11.2026 (#381), Nr. 4, der die 20 Pixel nur für „Kreise“ und die Seite eines Kreises festhielt; er ersetzt ihn nicht:
+
+1. **Allgemeine Regel** (Frage 2): Zwischen Flächen, die auf einer Seite untereinander stehen, sind 20 Pixel Abstand, am PC und am Handy. Sie steht in `docs/gestaltung.md` und als Baustein „Flächen untereinander“ im Bausteinkatalog; jede Seite mit mehreren Flächen untereinander bindet ihn ein. Abgelehnt: nur die Seite einer Anmeldung angleichen.
+2. **20, nicht 18 Pixel** (Frage 6): Die 20 stammen aus der Vorschau zu #381, Veranstaltung, „Kreise“ und Seite eines Kreises haben sie schon, und sie entsprechen dem Innenrand der Flächen. Abgelehnt: 18 Pixel wie „Mein Profil“.
+3. **Übrige Seiten** (Frage 3): „Mein Profil“ (18 Pixel), „Organisation“ und „Verband“ (16 Pixel) gleicht ein eigenes Issue an (#438).
+
+**Begründung:** Ohne Regel setzt jede neue Seite ihren eigenen Abstand; so geschah es bei der Seite einer Anmeldung, die gar keinen hatte.
+
+**Technische Wahl** (KI): Der Baustein besteht wie der Dialog aus zwei Vorlagenstücken, `core/_flaechen_auf.html` und `core/_flaechen_zu.html`, zwischen denen die Flächen stehen; das Aussehen bleibt die Klasse `.a-flaechen` in `core/static/core/app.css`, die es seit #381 gibt. So prüfen die bestehenden Tests des Katalogs auch diesen Baustein, und eine Seite kann den Abstand nicht still nachbauen (`tests/test_flaechen_untereinander.py`).
+
+**Umsetzung:** `core/templates/core/_flaechen_auf.html`, `core/templates/core/_flaechen_zu.html`, `core/templates/core/anmeldung.html`, `kreise.html`, `kreis.html`, `bausteine.html`, `core/views.py` (`BUILDING_BLOCKS`), `core/static/core/app.css`, `docs/gestaltung.md`.
+
+---
+
+## 2026-11-30 · Rauchtests fangen Skriptfehler und überstehenden Text; eine Regel für den Umbruch langer Wörter (#327)
+
+**Entscheidung** (Sebastian, Klärung von #327 am 26.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/327#issuecomment-7195091965), Fragen 1 bis 7, Zusammenfassung bestätigt: „Ja, stimmt“; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/327#issuecomment-7195089331) mit „Alles passt“; Herkunft: #292, Paket 4; maßgeblich sind Text und Szenarien von #327):
+
+1. **Fehler im Skript** (Frage 1): Jeder Rauchtest wird rot bei einem Skriptfehler oder einer Fehlermeldung des Browsers auf einer Seite des Tools, auch bei einer Datei des Tools, die nicht lädt, und nennt Meldung und Seite. Warnungen und Seiten von Keycloak zählen nicht. Ein Test, der absichtlich eine Panne nachstellt, gibt sie ausdrücklich an; jeder andere Fehler im selben Test bleibt rot.
+2. **Überstehender Text** (Frage 2): Auf jeder Seite des Tools, die ein Rauchtest öffnet, auch in jedem Dialog mit eigener Adresse, am PC und wie am Handy, mit und ohne Skript, nach jedem Laden und am Ende jedes Tests: Die Seite ist nicht breiter als der Bildschirm, und kein sichtbares Element ragt über den linken oder rechten Rand. Bereiche, die absichtlich innen rollen, sind im Code gekennzeichnet und ausgenommen. Text, der innerhalb eines Kastens überläuft, ohne den Bildschirmrand zu erreichen, gehört nicht dazu.
+3. **Umbruch langer Wörter** (Fragen 3 und 4): eine Regel für das ganze Tool, auf Seiten und in Dialogen: Silbentrennung mit Trennstrich, überall, auch bei normalen Wörtern und Namen; kennt der Browser ein Wort nicht, bricht es notfalls mitten im Wort ohne Strich um, und nichts ragt hinaus. Ersetzt in der Regel für den Baustein „Dialog“ aus #331 (`docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“) die Sätze „ein Wort länger als eine Zeile notfalls mitten im Wort, wie beim Fahrtennamen (#214)“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“, ebenso Szenario 7 aus #331 und Szenario 6 aus #214, je nur „nur an Leerzeichen“: Ohne Silbentrennung bricht ein normaler Name weiter nur an Leerzeichen um, mit ihr darf am Zeilenende ein Trennstrich stehen. Der Rest der Dialogregel gilt weiter, ebenso der Eintrag vom 31.10.2026 zu #214, Nr. 3.
+4. **Teile des Skripts für sich** (Frage 5): Jeder Teil von `core/static/core/app.js` läuft für sich; bricht einer ab, steht der Fehler in der Fehlerliste des Browsers (der Rauchtest wird nach Nr. 1 rot), und die übrigen Teile laufen weiter. Das Abmelden geht weiter sofort.
+5. **#228 mit erledigt** (Frage 6): eigenes Szenario und eigener Test; #230 bleibt ein eigenes Issue.
+
+**Technische Wahl** (KI):
+
+1. **Wächter wie bei der Sicherheitsrichtlinie** (#278) in `rauchtests/conftest.py`, je Browser-Kontext, auch für Kontexte, die ein Test selbst anlegt. Skriptfehler kommen über das Ereignis `weberror` von Playwright, Fehlermeldungen über die Konsole (Art „error“), eine Datei, die nicht lädt, an ihrer Antwort (ab Status 400, alles außer der Seite selbst, auch Abfragen aus dem Skript). Die Zeile „Failed to load resource“ der Konsole zählt nicht: Chromium und WebKit schreiben sie auch für eine Fehlerseite, die das Tool absichtlich ausliefert, Firefox gar nicht. Verstöße gegen die Sicherheitsrichtlinie zählt weiter nur ihr eigener Wächter. Eine Panne gibt ein Test mit `@pytest.mark.fehler_erwartet(<Muster>)` an; nur Meldungen, die zu einem Muster passen, fallen weg.
+2. **Überstand im Browser gemessen,** nach dem Ereignis „load“ jeder Seite und bevor ein Kontext schließt, auch ohne Skript der Seite. Was ein Kasten abschneidet (`overflow: hidden`, `clip`) oder unsichtbar ist, zählt nicht; ein Kasten, der ohne Kennzeichnung seitlich rollt, zählt. Gekennzeichnet wird mit dem Attribut `data-rollt-innen`; bisher trägt es nur die Gliederung.
+3. **Eine Regel in `app.css`:** `html { overflow-wrap: anywhere; hyphens: auto; }`, dazu `-webkit-hyphens` für Safari vor Fassung 17. `anywhere` statt `break-word`, weil nur `anywhere` auch die Mindestbreite eines Kastens verringert; sonst sprengt ein langes Wort in einer Zeile mit mehreren Kästen weiter den Rand. Silbentrennung braucht die Sprache der Seite (`lang="de"` in `base.html`); ob ein Browser trennt, hängt von seinem Wörterbuch ab, ohne Wörterbuch bricht er ohne Strich um. Felder zum Schreiben trennen nicht, wie jedes Textfeld des Browsers, und brechen nur um; Editor (Trix) und mehrzeilige Textfelder stehen dafür gleich darunter eigens da (`[contenteditable], textarea`), weil sie die Trennung sonst erben und dem Editor der Browser außerdem einen eigenen Wert gibt und mit Silbentrennung ein sehr langes Wort darin in WebKit seitlich rollte (Fund des neuen Wächters). Was der Editor gespeichert anzeigt, wird getrennt wie jeder Text. Die Einzelstellen fallen weg; `min-width: 0` bleibt, wo ein Kasten sonst nicht schmaler würde als sein Inhalt.
+4. **Teile im Skript:** Jeder Teil steht in `part(<Name>, …)`. Einen Fehler fängt `part` ab und wirft ihn gleich danach außerhalb des Ablaufs neu, damit er in der Fehlerliste des Browsers steht, ohne die übrigen Teile aufzuhalten. Was mehrere Teile gemeinsam nutzen (Hilfen und Werte), steht außerhalb der Teile.
+
+**Begründung:** Ein einziger Skriptfehler legte alle späteren Teile von `app.js` still, und kein Rauchtest bemerkte es; überstehender Text wurde nur auf einzelnen Seiten geprüft, der Umbruch je Element nachgerüstet. Fehler wie #228 fielen deshalb erst beim Ausprobieren auf (#292, Paket 4). Silbentrennung statt Umbruch ohne Strich: Sebastian, Frage 3.
+
+**Umsetzung:** `rauchtests/conftest.py` (Wächter), `rauchtests/test_fehlerklassen.py` (S1 bis S13, U2), `core/static/core/app.js`, `core/static/core/app.css`, `core/templates/core/_gliederung.html`, `tests/test_gestaltung.py`, `docs/gestaltung.md`; angepasst `rauchtests/test_fahrtenname_umbruch.py` und `rauchtests/test_dialog_umbruch.py` (Nr. 3).
+
+---
+
+## 2026-11-29 · Issue „Aufräumen“: Sicherungstests, alte Tests unverändert, ein Unter-Issue je Bereich (#247)
+
+**Entscheidung** (Sebastian; Klärung von #247 am 17.11.2026, Protokoll als Kommentar im Issue, Fragen 4 bis 6, Zusammenfassung bestätigt: „Ja, so“). Ergänzt den Eintrag vom 04.11.2026 (#245), Nr. 1, der das Issue „Aufräumen“ einführt, aber nicht sagt, wie es geprüft wird:
+
+1. **Test-Commit mit Sicherungstests** (Frage 4): Der Test-Commit eines Issues „Aufräumen“ enthält einen Sicherungstest für jeden Ablauf, den der Umbau berührt und den noch kein Test prüft, und mindestens einen. Sicherungstests sind vor und nach dem Umbau grün; das ist nur beim Aufräumen eine Ausnahme von „Ein neuer Test muss vor der Änderung fehlschlagen“. Der Pull Request zeigt je Sicherungstest, dass er rot wird, wenn der geprüfte Ablauf absichtlich kaputt gemacht wird (welche Stelle, wie). Ein Strukturtest, also ein Test auf die Form des Codes, ist nicht verlangt (`CONTRIBUTING.md`, Abschnitt 3).
+2. **Beleg für gleiches Verhalten** (Frage 5): Alle bestehenden Tests bleiben inhaltlich unverändert und grün, auch Rundumtests und Prüfung der Rechtematrix. Erlaubt ist nur, was der Umbau technisch erzwingt (etwa ein anderer Ort, aus dem ein Test eine Funktion einbindet); der Pull Request nennt jede solche Stelle mit Grund, und die unabhängige Prüfung kontrolliert das ausdrücklich (`CONTRIBUTING.md`, Abschnitt 3).
+3. **Zuschnitt** (Frage 6): Das Issue „Aufräumen“ einer Phase ist ein Sammel-Issue mit einem Unter-Issue je Bereich (etwa Rechteprüfung, Tests, Regeln). Ein Bereich wird nur weiter geteilt, wenn die Beschreibung seines Pull Requests sonst nicht auf eine Bildschirmseite passt (Skill `grill-me`, Abschnitt 8). Welche Bereiche es werden, legt die Klärung des Issues „Aufräumen“ fest (Skill `phase-steuern`, Abschnitt 1).
+
+**Begründung:** Ein Umbau ohne neues Verhalten kann keinen Verhaltenstest haben, der vorher rot ist; ohne Regel hätte jedes Issue „Aufräumen“ gegen `CONTRIBUTING.md`, Abschnitt 3, verstoßen (unabhängige Prüfung zu #245, B6, V1, V3). Die Probe mit absichtlich kaputtem Ablauf ersetzt das „vorher rot“: Sie zeigt, dass ein Sicherungstest den Ablauf wirklich prüft. Abgelehnt: ein Strukturtest, weil er nichts über das Verhalten sagt und spätere Änderungen erschwert; eine automatische Sperre gegen geänderte alte Tests in „PR-Angaben“, weil alte Namen sonst künstlich bestehen bleiben müssten; ein Pull Request je Zusammenführung, weil das in #328 etwa sieben bis neun Pull Requests ergäbe statt etwa drei bis vier.
+
+**Technische Wahl** (KI): Mindestens ein Sicherungstest ist Pflicht, damit der Test-Commit nie leer ist; deshalb bleibt die Prüfung „PR-Angaben“ unverändert. Die drei Regeln bekommen die Kennungen R41 bis R43 (`tests/test_arbeitsregeln.py`, #262).
+
+**Grenzen:**
+
+- Ob ein Sicherungstest den richtigen Ablauf prüft, ob die Probe im Pull Request stimmt und ob ein alter Test wirklich nur technisch erzwungen geändert wurde, prüft keine Maschine; das sehen die unabhängige Prüfung und Sebastian.
+- Eigene Stunden für das Issue „Aufräumen“ gibt es nicht, weil seit dem Eintrag vom 06.11.2026 (#271) keine Stunden mehr erfasst werden.
+- Das Aufräumen in P3 selbst ist #328.
+- Dieser Eintrag ersetzt keinen älteren Eintrag und schreibt die Übersicht „Geltende Grundsätze“ nicht fort. Der Eintrag vom 03.11.2026 (#237), Nr. 3, gilt auch beim Aufräumen unverändert: Sicherungstests stehen als eigener Commit vor dem Code und ändern nur Testdateien; ein „vorher rot“ verlangt er nicht. Die Ausnahme betrifft nur den Satz in `CONTRIBUTING.md`, Abschnitt 3, der keinen eigenen Eintrag hat. Auch der Eintrag vom 04.11.2026 (#245), Nr. 4, bleibt unberührt: Das Lockern einer Prüfbedingung bleibt die einzige Ausnahme von der Regel zu bestehenden Tests, denn was der Umbau technisch erzwingt (etwa ein anderer Ort beim Einbinden), ändert nicht, was ein Test prüft, und gilt deshalb nicht als Änderung; so wurden alte Tests auch bisher schon technisch angepasst, wenn ihre Regeln gleich blieben.
+
+**Umsetzung:** `CONTRIBUTING.md` (Abschnitt 3), `.claude/skills/phase-steuern/SKILL.md` (Abschnitt 1), `docs/entscheidungen.md`, `tests/test_arbeitsregeln.py`.
+
+---
+
+## 2026-11-28 · Teilnahmekreis: Organisationen, Rollen und „Alle“ (#387, Teil A von #361)
+
+**Entscheidung** (Sebastian; Klärung von #361 am 17.11.2026, [Stand der Klärung](https://github.com/sebivtt/dpv-participant-management/issues/361#issuecomment-6945715455), Fragen 1 bis 9, Zusammenfassung bestätigt: „Ja, stimmt“; [Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951242134), N1 bis N4; maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951240676) von #387):
+
+1. **Wen eine Organisation umfasst** (Frage 1): alle Mitglieder und Leitungen dieser Organisation und aller darunter, Leitungen darüber nicht. Was unter einer gewählten Organisation liegt, steht als „mit dabei“ und lässt sich nicht einzeln abwählen.
+2. **Wer was wählt** (Fragen 2 und 3): Jede Person mit Zuordnung wählt jede Organisation im eigenen Bund. Bundesleitung, Verbandsleitung und DPV-Veranstaltungsteam wählen außerdem andere Bünde nur als Ganzes, „Alle“ (alle mit Zuordnung, BER-03) und die Rollen Gruppenleitungen, Stammesleitungen, Ringleitungen, Bundesleitungen, Verbandsleitung und DPV-Veranstaltungsteam, je im ganzen Verband; „Mitglied“ und „Admin“ nicht. Mehrere Bausteine zählen zusammen; neben „Alle“ entfallen die übrigen (TG6). Eine Rolle in einer Organisation ist vorgemerkt in #389.
+3. **Namen aller Bünde für die Bundesleitung** (TK-07, Korrektur der KI zu Frage 2): In der Auswahl sieht die Bundesleitung die Namen aller Bünde, ohne die Organisationen darunter; das ändert EH-03 nur für diesen Fall.
+4. **Pflicht erst beim Veröffentlichen** (Frage 4): Ein Entwurf darf ohne Teilnahmekreis sein, auch nach Schritt 3; nichts ist vorausgewählt. Veröffentlichen geht erst mit Teilnahmekreis.
+5. **Ändern jederzeit** (Frage 5) über den Stift; bei einer veröffentlichten Veranstaltung erst nach der Rückfrage „Teilnahmekreis jetzt ändern?“ mit „Neu dabei“ und „Nicht mehr dabei“, und nie leer. Was mit Angemeldeten geschieht, regelt P4 (#366).
+6. **Mitleitung mit weniger Rechten** (Frage 6): Gewähltes bleibt stehen; jede Leitung entfernt alles, fügt aber nur hinzu, was sie selbst wählen darf. Der Server prüft nur, was neu dazukommt.
+7. **Spätere Änderungen** (Frage 7): Gespeichert werden Bausteine, keine Personenliste; wer dazugehört, bestimmt das Tool bei jedem Aufruf neu (#362). Verliert die wählende Leitung später ein Recht oder ihre Zuordnung, bleibt ihre Wahl stehen.
+8. **Neuer Baustein „Kreisauswahl“** für Teilnahme- und Benachrichtigungskreis (#151 mit eigenen Regeln), alle Marken zart blau mit Symbol (N1); der Dialog bindet den Baustein „Dialog“ unverändert ein (N2, feste Knopfzeile am Handy vorgemerkt in #386); der Baustein „Suchfeld“ bekommt die Spielart „Filter“ (N3).
+
+**Technische Wahl** (KI):
+
+1. **Eine Tabelle für die Bausteine,** `events.AudiencePart`, je Baustein eine Zeile mit Art („alle“, „organisation“, „rolle“), Organisation oder Rolle. Die Datenbank hält fest, dass jede Zeile zu ihrer Art passt und je Veranstaltung jeder Baustein höchstens einmal vorkommt; ein eigener Stand `audience_version` an der Veranstaltung verhindert, dass ein älteres Fenster überschreibt (TG5, wie AG7). Eine gelöschte Organisation fällt mit ihrem Baustein weg; was dann gilt, klärt #108.
+2. **Prüfung nur in der Rechteprüfung:** `Rights.audience_options()` sagt aus den eigenen Rollen, nie aus einem Support-Zugang, was jemand hinzufügen darf; `Rights.edit_audience()` sperrt das eigene Konto und die Veranstaltung, prüft darunter frisch nur, was neu dazukommt, und lehnt alles ab, was es so nicht gibt oder nicht wählbar ist, auch eine fremde Kennung, mit demselben Satz. Veröffentlichen prüft den Teilnahmekreis unter derselben Sperre (TV5, TV6).
+3. **Ohne Skript bedienbar:** Dialog mit eigener Adresse, „Suchen“ und × schicken das Formular ab und zeigen dieselbe Seite mit den Häkchen; mit Skript filtert die Liste beim Tippen, und die Marken ändern sich sofort. In Schritt 3 speichern „Festlegen“, „Ändern“ und × die Fristen mit, damit nichts Eingetragenes verloren geht.
+
+**Umsetzung:** `events/models.py` (`AudiencePart`, `AUDIENCE_ROLES`, `Event.audience_version`), Migration `0009_teilnahmekreis`, `events/texts.py`, `access/rights.py` (Abschnitt „Teilnahmekreis“, Prüfung in `set_published()`), `core/forms.py` (`AudienceSearchForm`), `core/views.py` (Dialog, Schritt 3, Kachel, Zusammenfassung, Rückfrage beim Veröffentlichen, Bausteinkatalog), `config/urls.py`, Vorlagen neu `core/_kreisauswahl_feld.html`, `core/_kreisauswahl_dialog.html`, `core/_teilnahmekreis.html`, erweitert `core/_textfeld.html`, `core/_symbole.svg`, `core/veranstaltung.html`, `core/veranstaltung_anlegen.html`, `core/bausteine.html`, dazu `core/static/core/app.js` und `app.css`; Rechtematrix TK-01 bis TK-05 und TK-07, VA-03 und VA-08 ergänzt; Zielbild `docs/zielbilder/teilnahmekreis.html`.
+
+---
+
+## 2026-11-27 · Kreise: anlegen, einladen und beitreten (#381, Teil A von #141)
+
+**Entscheidung** (Sebastian; Klärung von #141 am 17.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/141#issuecomment-6945384116), Fragen 1 bis 14, Zusammenfassung bestätigt: „Stimmt so“; [Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6951072934), N1 und N2; [Bausteine bei der Umsetzung](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-7215338086), U1 bis U4; maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6945396247) von #381):
+
+1. **Einladung mit Zusage** (F1): Erst mit „Annehmen“ ist eine Person Mitglied eines Kreises; vorher sieht sie nur Name und Beschreibung des Kreises und wer einlädt. Benachrichtigt wird im Tool mit einem Hinweis auf der Startseite, eine Mail gibt es in P3 nicht. GRP-02 ist in `docs/anforderungen.md` entsprechend angepasst, mit Sebastians Zustimmung aus der Zusammenfassung der Klärung.
+2. **Neuer Grund in BER-01** (F4): Name und Fahrtenname innerhalb eines Kreises (Grund 8), sonst nichts; offene Einladungen sehen nur Verwaltende.
+3. **Ausnahme bei PK-14** (F2): Verwaltende eines Kreises finden Konten über die genaue bestätigte Mail oder den genauen Benutzernamen wie Leitungen (PK-13), mit demselben Suchlimit, zusammengezählt; der Treffer zeigt nur Name und Fahrtenname.
+4. **Neue Bausteine** „Eintrag zum Öffnen“ (N1), „Einladung“ (N2) und „Zurück-Zeile über dem Seitenkopf“ (U3); „Meldungen“ bekommt einen freiwilligen zarten Knopf rechts neben dem Text (U1; bei der Vorschau Knopf statt Link), „Textfeld“ eine mehrzeilige Form (U4). Die graue Zeile „eingeladen von …“ unter „Offene Einladungen“ entfällt (U2). Bei der Vorschau (27.11.2026): 20 Pixel Abstand zwischen den Flächen, die Einladung ohne blauen Streifen links, und Eingeladene sehen die Seite des Kreises mit der Fläche „Einladung“ statt einer Seite „Einladung“.
+
+**Technische Wahl** (KI):
+
+1. **Eigene App `circles`** mit drei Tabellen: `Circle` (Kreis), `CircleMember` (Mitglied, mit `manages` für „verwaltet“) und `CircleInvitation` (Einladung, mit `invited_by` für „wer einlädt“). Begriffe im Code: Kreis `circle`, Verwaltende `manages`/„managed circle“, Einladung `invitation` (`CONTRIBUTING.md`, Abschnitt 1). Die Datenbank sorgt dafür, dass eine Person je Kreis höchstens einmal Mitglied und höchstens einmal eingeladen ist; Ablehnen und Zurücknehmen löschen die Einladung, deshalb geht erneutes Einladen.
+2. **Rechte nur aus dem Kreis:** Die Rechteprüfung (`access/rights.py`, Abschnitt „Kreise“) fragt nur Mitgliedschaft, Verwaltung und Einladung im Kreis und die eigene Zuordnung, nie Rollen in Organisationen und nie einen Support-Zugang. Darum sehen Leitungen, Verbandsleitung und Admins einen fremden Kreis nicht (KR-05).
+3. **Gleichzeitige Anfragen:** Anlegen, Einladen, Zurücknehmen und Annehmen sperren das eigene Konto (Einladen auch das eingeladene) und prüfen darunter frisch; Annehmen und Zurücknehmen sperren zusätzlich die Einladung, sodass genau eins gewinnt (AG4). Das Formular „Kreis anlegen“ hat eine eigene Kennung gegen Doppelklicks (AG3).
+4. **Annehmen und Ablehnen über die Kennung der Einladung** in der Adresse: Eine fremde oder schon verschwundene Einladung ist „nicht gefunden“ (AV6); verschwindet sie erst zwischen Prüfung und Sperre, steht „Diese Einladung gibt es nicht mehr.“ auf der Seite „Kreise“.
+
+**Umsetzung:** neu `circles/` (`models.py`, Migration `0001_kreise`, `texts.py`, `views.py`), `access/rights.py` (Abschnitt „Kreise“, gemeinsame Suche `_exact_accounts()`), `core/forms.py` (`CircleForm`), `config/urls.py`, `config/settings.py`, `core/navigation.py`, `core/views.py` (Startseite, Bausteinkatalog), Vorlagen `core/kreise.html`, `core/kreis.html`, neu `core/_eintrag_oeffnen.html`, `core/_einladung.html`, `core/_zurueckzeile.html`, erweitert `core/_meldung.html`, `core/templatetags/layout.py`, `core/static/core/app.js` und `app.css`, `core/_symbole.svg` (Symbol „kreis“); `docs/anforderungen.md` (GRP-02, BER-01, Glossar), `docs/rechtematrix.md` (Abschnitt „Kreise“, PK-14, PK-24, Tabellen), `docs/gestaltung.md`, `docs/zielbilder/kreise.html`; Tests in `tests/test_kreise.py` und `rauchtests/test_kreise.py`.
+
+---
+
+## 2026-11-26 · Einladungstext mit dem Editor Trix, beim Speichern mit nh3 bereinigt (#358, VER-05)
+
+**Entscheidung** (Sebastian; Klärung von #358 am 17.11.2026, [Stand der Klärung](https://github.com/sebivtt/dpv-participant-management/issues/358#issuecomment-6945415280), Fragen 1 bis 11, [Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/358#issuecomment-6951036238), N1 und N2; maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/358#issuecomment-6951036732) von #358):
+
+1. **Trix als Editor** (Frage 1), vom eigenen Server, als neuer Baustein „Editor“ im Bausteinkatalog; verglichen waren Trix, Quill 2, Tiptap, Lexical, ein eigener Editor und ein Textfeld mit Zeichen. Knöpfe nach Frage 2, ohne Code, Anhänge und Bilder.
+2. **Schmale Ausnahme von der Sicherheitsrichtlinie** (Frage 1): Trix legt beim Start seine eigene Gestaltung als Element in die Seite. Dafür dürfen nur Seiten mit dem Baustein „Editor“ Gestaltung mit einem Schlüssel zeigen, den jede Antwort neu bekommt. Ersetzt den Eintrag vom 14.11.2026 (#278), Nr. 1, nur für diese Gestaltung; alle anderen Seiten und alles andere bleiben unverändert streng.
+3. **Breite Form des Dialogs** (N2: „Dialog erweitern“) statt eines neuen Bausteins; Beschriftung nur „Einladungstext“ (N1: „Wie die Regel“).
+
+**Technische Wahl** (KI):
+
+1. **Was Trix an der Quelle braucht** (Text von #358, „Sicherheitsrichtlinie“): Geprüft in `trix.umd.js` 2.1.19. Trix legt zwei Elemente `<style>` an (`installDefaultCSSForTagName`) und liest den Schlüssel aus der Angabe `trix-csp-nonce` im Kopf der Seite; sonst setzt es Gestaltung nur über das Skript an einzelnen Elementen, was die Richtlinie nicht betrifft, lädt nichts nach und führt keinen Code aus Texten aus. Mehr als diese Ausnahme braucht es also nicht. Umgesetzt mit Djangos eigenem Schlüssel je Aufruf (`CSP.NONCE`, `request.csp_nonce`): `with_editor()` in `core/views.py` setzt für die Seiten mit Editor `style-src 'self' 'nonce-…'`; der Schlüssel steht nur in der Antwort, wenn die Seite ihn nutzt.
+2. **Trix ohne Build-Schritt:** die fertige Datei `trix.umd.min.js` aus dem Paket trix 2.1.19 von npm, unverändert unter `core/static/core/trix/` mit Lizenz (MIT, mit der EUPL-1.2 verträglich), geladen nur auf Seiten mit Editor (`base.html`). Gepflegt von 37signals; ein Test prüft Fassung und Prüfsumme. Ein Paket mit Build-Schritt wäre nötig gewesen für Tiptap oder Lexical (Frage 1).
+3. **nh3 zum Bereinigen** (Abschlusskriterium P3): `nh3` (Python, Lizenz MIT, gepflegt, nutzt die Bibliothek ammonia) in `pyproject.toml`. `events/invitation.py` lässt erst nh3 genau die Formatierungen des Editors durch und baut das Ergebnis dann aus dieser kurzen Liste neu auf: Gleichbedeutendes wie `<b>` aus Word wird zur Formatierung des Editors, Zellen einer Tabelle und weitere Überschriften bleiben getrennter Text, Links ohne https, http, mailto oder tel werden Text; jeder Link bekommt `target="_blank" rel="noopener noreferrer"`. Bereinigt wird beim Speichern (`InvitationForm`, `Rights.edit_invitation()`) und beim Zeigen der ersten Zeilen noch einmal.
+4. **Überschrift als h3:** Die eine Stufe Überschrift speichert Trix als `<h3>` (`Trix.config.blockAttributes.heading1.tagName`), weil der Text immer unter einer Überschrift der Ebene 2 steht, etwa „Einladungstext“ in der Kachel; aussehen tut sie wie im Zielbild.
+5. **Eigener Stand des Einladungstexts** (`invitation_version`) für gleichzeitiges Speichern (G2), getrennt vom Stand der Grunddaten, damit Grunddaten aus einem zweiten Fenster den Text nicht als „inzwischen geändert“ melden; gleicher Text bei älterem Stand gilt als gespeichert (#391).
+6. **Zahl der Zeichen wie der Server:** sichtbarer Text ohne Formatierung und ohne Zeilenumbrüche, je Unicode-Zeichen (`visible_length()`, im Browser aus `getDocument().toString()` von Trix).
+7. **Bedienung mit der Tastatur:** Die Knopfleiste ist ein Halt der Tab-Taste mit Pfeilen darin; Enter und Leertaste lösen in Trix dasselbe aus wie die Maus, danach geht es mit derselben Auswahl im Text weiter. Tab im Text rückt in Listen nicht ein, sondern führt hinaus, damit niemand im Editor festhängt.
+
+**Umsetzung:** `events/models.py` (Felder `invitation_text`, `invitation_version`, Migration `0007_einladungstext`), `events/invitation.py`, `events/texts.py`, `core/forms.py` (`InvitationForm`), `access/rights.py` (`edit_invitation()`), `core/views.py`, `config/urls.py`, `config/settings.py` (Schlüssel je Aufruf in den Vorlagen), `core/templates/base.html`, neu `core/_editor.html` und `core/_einladungstext.html`, `_dialog_auf.html`, `veranstaltung.html`, `veranstaltung_anlegen.html`, `bausteine.html`, `_symbole.svg`, `core/templatetags/layout.py` (`editor`), `core/static/core/app.js` und `app.css`, `core/static/core/trix/`, `docs/rechtematrix.md` (VA-02, VA-03, VA-06), `docs/gestaltung.md`, `docs/zielbilder/`.
+
+---
+
+## 2026-11-26 · Zustand und Veröffentlichen einer Veranstaltung (#359)
+
+**Entscheidung** (Sebastian; Klärung von #359 am 17.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/359#issuecomment-6956482564), Fragen 1 bis 6, und bei der Umsetzung am 26.11.2026, [Kommentar](https://github.com/sebivtt/dpv-participant-management/issues/359#issuecomment-7185965936); maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/359#issuecomment-6956474559) von #359).
+
+1. **Zustandsmarke:** Der Baustein „Marke“ wird erweitert, kein neuer (Frage 1: „Marke erweitern“).
+2. **Schalter mit Rückfrage:** Der Schalter „Veröffentlicht“ ist ein neuer Baustein, weil der Baustein „Schalter“ erst mit dem Knopf eines Dialogs wirkt; der bisherige bleibt unverändert (26.11.2026: „Neuer Baustein“).
+3. **Veröffentlichen beendet das Anlegen:** Wer eine Veranstaltung veröffentlicht, während das Anlegen in Schritten noch läuft, beendet es damit wie mit „Veranstaltung speichern“; „Entwurf löschen“ gibt es danach nicht mehr (26.11.2026: „Veröffentlichen beendet“; Befund M1 der unabhängigen Prüfung).
+4. **Lebenszyklus in den Anforderungen:** Das Diagramm aus #356 (Frage 15: „Ja, so“) steht an der Stelle des Platzhalters in `docs/anforderungen.md`, beschriftet wie im Tool (Frage 6: „Wie im Tool“), mit dem Pfeil aus #360, Frage 3a; VER-08 selbst bleibt unverändert.
+
+**Technische Wahl** (KI):
+
+1. **Zustand berechnet, nicht gespeichert:** Gespeichert wird nur „Veröffentlicht“; der Zustand ergibt sich bei jeder Anfrage aus ihm, Beginn und Ende nach der Uhr des Servers in der Zeit des Tools. So braucht es keine Aufgabe im Hintergrund, und der Zustand ist nie veraltet.
+2. **Namen im Code** (`CONTRIBUTING.md`, Abschnitt 1): Zustand `status` (`Event.Status`, weil `state` schon das Bundesland der Adresse ist), „Veröffentlicht“ `published`, Entwurf `draft`, Angekündigt `announced`, Läuft `running`, Beendet `ended`, veröffentlichen `publish`, Veröffentlichung zurücknehmen `withdraw`.
+3. **Je Richtung eine Adresse** (`…/veroeffentlichen/`, `…/zuruecknehmen/`): Lesend zeigt sie die Rückfrage als Dialog, abgeschickt schaltet sie nur in ihre Richtung. Geprüft wird unter Sperre der Veranstaltung zur Zeit des Abschickens; ist es schon so, ändert sich nichts (ZG3).
+4. **Schalter als Link** mit der Rolle „switch“: So öffnet er die Rückfrage auch ohne Skript; das Skript ergänzt nur die Leertaste. Nach der Rückfrage führt die Adresse mit der Kennung des Schalters zurück, und er bekommt wieder den Fokus (wie #117).
+5. **Kennung VA-08:** Die Szenarien nennen die neue Zeile „VA-07“; diese Kennung hat seit #163 die Adresssuche, deshalb die nächste freie.
+6. **Ablehnung in der Rückfrage:** Lehnt der Server ab, bleibt die Rückfrage offen, und der Satz steht als Fehlermeldung oben darin, wie bei „… wurde inzwischen geändert“ (#379, AG7).
+
+**Umsetzung:** `events/models.py` (Feld `published`, Migration `0006_veroeffentlicht`), `access/rights.py` (`set_published()`), `core/views.py`, `config/urls.py`, `core/templates/core/veranstaltung.html`, `_veranstaltungszeile.html`, `_kennmarke.html`, neu `_schalter_rueckfrage.html`, `core/static/core/app.css` und `app.js`, `docs/rechtematrix.md` (VA-03, VA-08), `docs/gestaltung.md`, `docs/anforderungen.md` (Lebenszyklus), Skill `grill-me` (Punkt zum fehlenden Diagramm gestrichen), `docs/zielbilder/README.md`.
 
 ---
 

@@ -1,4 +1,4 @@
-"""Formulare der App „core“: das Beispielformular des Bausteinkatalogs (#176), die Suche beim Benennen (#190) und Aufnehmen (#285), der Name beim Anlegen und Bearbeiten einer Organisation (#95), die Angaben einer verwalteten Person (#117) und einer Veranstaltung (#100, #379), die Adresse aus dem Baustein „Adressfeld“ (#163)."""
+"""Formulare der App „core“: das Beispielformular des Bausteinkatalogs (#176), die Suche beim Benennen (#190) und Aufnehmen (#285), der Name beim Anlegen und Bearbeiten einer Organisation (#95), die Angaben einer verwalteten Person (#117) und einer Veranstaltung (#100, #379), die Adresse aus dem Baustein „Adressfeld“ (#163), Name und Beschreibung eines Kreises (#381)."""
 
 import re
 from datetime import date, time
@@ -11,11 +11,15 @@ from django.utils.translation import gettext_lazy as _
 
 from accounts.keycloak_abgleich import trimmed
 from accounts.models import SCOUT_NAME_MAX_LENGTH
+from circles import texts as circle_texts
+from circles.models import DESCRIPTION_MAX_LENGTH as CIRCLE_DESCRIPTION_MAX_LENGTH
+from circles.models import NAME_MAX_LENGTH as CIRCLE_NAME_MAX_LENGTH
 from core import address_texts
 from core.countries import COUNTRIES
 from core.models import CITY_MAX_LENGTH, GERMANY, POSTAL_CODE_MAX_LENGTH, STATES, STREET_MAX_LENGTH
+from events import invitation
 from events import texts as event_texts
-from events.models import LOCATION_MAX_LENGTH
+from events.models import DEADLINE_FIELDS, INVITATION_MAX_LENGTH, LOCATION_MAX_LENGTH, deadline_problems
 from events.models import NAME_MAX_LENGTH as EVENT_NAME_MAX_LENGTH
 from persons import texts as person_texts
 from persons.models import NAME_MAX_LENGTH
@@ -111,6 +115,58 @@ class UnitNameForm(forms.Form):
         value = self.cleaned_data["name"]
         if len(value) > UNIT_NAME_MAX_LENGTH:
             raise forms.ValidationError(unit_texts.NAME_TOO_LONG, code="max_length")
+        return value
+
+
+class CircleForm(forms.Form):
+    """Name und Beschreibung im Dialog „Kreis anlegen“ (#381, #141 F11): Name Pflicht, höchstens 60 Zeichen;
+    Beschreibung freiwillig, höchstens 500 Zeichen, reiner Text.
+
+    Leerzeichen am Rand entfernt das Formular, gezählt wird danach. Die Länge prüft erst der Server, wie beim Namen
+    einer Organisation: Ein `maxlength` schnitte beim Einfügen still ab. Die Felder gehören über ihr Attribut „form“ zum
+    Formular des Knopfs im Dialog. Mehr nimmt das Formular nicht an; wer den Kreis verwaltet, kommt aus der Anmeldung.
+    """
+
+    name = forms.CharField(
+        label=circle_texts.NAME_LABEL,
+        error_messages={"required": circle_texts.NAME_EMPTY},
+        widget=forms.TextInput(
+            attrs={
+                "autocomplete": "off",
+                "autocapitalize": "sentences",
+                "autofocus": True,
+                "form": "f-dialog",
+                "data-hoechstens": CIRCLE_NAME_MAX_LENGTH,
+                "data-zu-lang": circle_texts.NAME_TOO_LONG,
+            }
+        ),
+    )
+    description = forms.CharField(
+        label=circle_texts.DESCRIPTION_LABEL,
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 4,
+                "autocapitalize": "sentences",
+                "form": "f-dialog",
+                "data-hoechstens": CIRCLE_DESCRIPTION_MAX_LENGTH,
+                "data-zu-lang": circle_texts.DESCRIPTION_TOO_LONG,
+            }
+        ),
+    )
+
+    def clean_name(self) -> str:
+        value = self.cleaned_data["name"]
+        if len(value) > CIRCLE_NAME_MAX_LENGTH:
+            raise forms.ValidationError(circle_texts.NAME_TOO_LONG, code="max_length")
+        return value
+
+    def clean_description(self) -> str:
+        # Browser schicken Zeilenumbrüche als zwei Zeichen; gezählt und gespeichert wird einer, wie beim Tippen
+        # (unabhängige Prüfung, M1).
+        value = self.cleaned_data["description"].replace("\r\n", "\n").replace("\r", "\n")
+        if len(value) > CIRCLE_DESCRIPTION_MAX_LENGTH:
+            raise forms.ValidationError(circle_texts.DESCRIPTION_TOO_LONG, code="max_length")
         return value
 
 
@@ -400,6 +456,7 @@ class EventForm(AddressForm):
     - Der Beginn liegt nicht vor dem heutigen Tag; heute ist zu jeder Uhrzeit erlaubt. Geprüft wird nur, wenn
       der Beginn (Tag oder Uhrzeit) eingegeben oder geändert wird; bei einer laufenden Veranstaltung blockiert
       das Ändern von Name oder Ende nicht (AG1, AG2).
+    - Der Beginn liegt nicht vor einer Frist der Anmeldung (#360, FG4).
     - Ab 29 Tagen, gezählt wie in der Kachel, fragt es nach, ob die Dauer stimmt, wenn Beginn oder Ende
       eingegeben oder geändert werden (AG4). Bestätigt ist erst, wenn „Ja, die Dauer stimmt“ für genau diese
       Zahl an Tagen angetippt ist; nach einer anderen Dauer kommt die Frage neu, mit Schalter auf „aus“.
@@ -524,6 +581,10 @@ class EventForm(AddressForm):
         start, end = cleaned.get("start"), cleaned.get("end")
         if start is not None and start < timezone.localdate() and self._changed("start", "start_time"):
             self.add_error("start", forms.ValidationError(event_texts.START_IN_PAST, code="in_past"))
+        # Der Beginn liegt nie vor einer Frist der Anmeldung (#360, FG4); erst die Fristen ändern, dann den Beginn.
+        latest = self.before.latest_deadline() if self.before is not None else None
+        if start is not None and latest is not None and start < latest and "start" not in self.errors:
+            self.add_error("start", forms.ValidationError(event_texts.START_BEFORE_DEADLINE, code="before_deadline"))
         if start is None or end is None:
             return cleaned
         start_time, end_time = cleaned.get("start_time"), cleaned.get("end_time")
@@ -555,3 +616,117 @@ class EventForm(AddressForm):
             self.data.pop(name)
         self.add_error("end", forms.ValidationError(event_texts.DURATION_QUESTION % {"count": days},
                                                     code="duration"))
+
+
+# Das Formular eines Schritts beim Anlegen (#380); so heißt es in `core/views.py` (STEP_FORM).
+STEP_FORM_ID = "f-schritt"
+
+
+def german_number(count: int) -> str:
+    """Eine Zahl mit Punkt als Tausendertrennzeichen, wie im Zielbild: „10.001“ (#358)."""
+    return f"{count:,}".replace(",", ".")
+
+
+class InvitationForm(forms.Form):
+    """Der Einladungstext in Schritt 2 beim Anlegen und im Dialog „Einladungstext bearbeiten“ (#358, VER-05).
+
+    Freiwillig (Frage 4). Bereinigt wird schon beim Annehmen (`events.invitation.clean()`, Frage 6): Was das Formular
+    zurückgibt und im Editor wieder zeigt, ist immer der bereinigte Text, auch wenn es mit einem Fehler stehen bleibt;
+    so kommt Eingeschleustes nie zurück auf die Seite (V1). Höchstens 10.000 sichtbare Zeichen; die Formatierung zählt
+    nicht, und abgeschnitten wird nichts (Frage 5, G1). Ohne Skript ist das Feld ein Textfeld mit der Formatierung
+    als Zeichen (E6); mit Skript setzt app.js den Editor davor (Baustein „Editor“). `form_id` ist das Formular, zu
+    dem das Feld über sein Attribut „form“ gehört.
+    """
+
+    invitation_text = forms.CharField(
+        label=event_texts.INVITATION,
+        required=False,
+        strip=False,
+        widget=forms.Textarea(attrs={
+            # Ein Fließtext: Großbuchstabe am Satzanfang, Autokorrektur und Wortvorschläge wie in einer Mail.
+            "rows": 12,
+            "autocapitalize": "sentences",
+            "spellcheck": "true",
+            "data-hoechstens": INVITATION_MAX_LENGTH,
+        }),
+    )
+
+    def __init__(self, data=None, *args, form_id: str = STEP_FORM_ID, **kwargs):
+        if data is not None:
+            data = data.copy()
+            data["invitation_text"] = invitation.clean(data.get("invitation_text", ""))
+        super().__init__(data, *args, **kwargs)
+        self.fields["invitation_text"].widget.attrs["form"] = form_id
+
+    def clean_invitation_text(self) -> str:
+        text = invitation.clean(self.cleaned_data.get("invitation_text", ""))
+        count = invitation.visible_length(text)
+        if count > INVITATION_MAX_LENGTH:
+            raise forms.ValidationError(
+                event_texts.INVITATION_TOO_LONG % {"limit": german_number(INVITATION_MAX_LENGTH),
+                                                   "count": german_number(count)},
+                code="too_long")
+        return text
+
+
+def _deadline(label) -> forms.DateField:
+    """Eine Frist der Anmeldung: freiwillig, nur ein Tag, im Baustein „Datumsfeld“ (#360, Fragen 1 bis 3)."""
+    return forms.DateField(
+        label=label,
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        error_messages={"invalid": event_texts.DATE_INVALID},
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "autocomplete": "off"}),
+    )
+
+
+class DeadlinesForm(forms.Form):
+    """Die Fristen in Schritt 3 „Anmeldung“ beim Anlegen und im Dialog „Anmeldung bearbeiten“ (#360, VER-09).
+
+    Anmeldestart, Anmeldeschluss und Änderungsschluss, je ein Tag ohne Uhrzeit, jede freiwillig und einzeln. Die
+    Regeln stehen an einem Ort, `events.models.deadline_problems()`: Reihenfolge, Änderungsschluss nur mit
+    Anmeldeschluss, jede spätestens am Tag des Beginns `start`; die Fehler stehen am Feld. Fristen in der Vergangenheit
+    sind erlaubt. `form_id` ist das Formular, zu dem die Felder über ihr Attribut „form“ gehören.
+    """
+
+    registration_opens = _deadline(event_texts.REGISTRATION_OPENS)
+    registration_closes = _deadline(event_texts.REGISTRATION_CLOSES)
+    changes_close = _deadline(event_texts.CHANGES_CLOSE)
+
+    def __init__(self, *args, start: date, form_id: str = STEP_FORM_ID, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.start = start
+        for field in self.fields.values():
+            field.widget.attrs["form"] = form_id
+
+    @classmethod
+    def of(cls, entry, form_id: str) -> "DeadlinesForm":
+        """Das Formular mit den gespeicherten Fristen einer Veranstaltung."""
+        return cls(initial={name: getattr(entry, name) for name in DEADLINE_FIELDS}, start=entry.start,
+                   form_id=form_id)
+
+    def clean(self) -> dict:
+        cleaned = super().clean()
+        if self.errors:
+            return cleaned
+        for name, text in deadline_problems(self.start, cleaned).items():
+            self.add_error(name, forms.ValidationError(text, code="deadline"))
+        return cleaned
+
+
+class AudienceSearchForm(forms.Form):
+    """Das Feld „Organisation suchen“ im Dialog „Teilnahmekreis festlegen“ (#387, Spielart „Filter“ des Suchfelds).
+
+    Mit Skript filtert es die Liste beim Tippen im Browser; ohne Skript schickt „Suchen“ das Formular des Dialogs
+    `form_id` mit allen Häkchen ab, und die Seite zeigt dieselbe Liste gefiltert (TG9). Gespeichert wird nichts. Am Handy
+    ohne Großschreibung und Autokorrektur, weil Namen von Organisationen gesucht werden.
+    """
+
+    suche = forms.CharField(label=event_texts.AUDIENCE_SEARCH, required=False, max_length=100, strip=True)
+
+    def __init__(self, *args, form_id: str = "f-dialog", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["suche"].widget.attrs.update({
+            "form": form_id, "autocomplete": "off", "autocapitalize": "none", "autocorrect": "off",
+            "spellcheck": "false", "enterkeyhint": "search"})
+        self.fields["suche"].widget.input_type = "search"

@@ -8,18 +8,36 @@ from django.urls import path, register_converter
 
 from access.keys import KEY_CONVERTER, KeyConverter
 from accounts import views as accounts_views
+from circles.views import (
+    circle_accept,
+    circle_create,
+    circle_decline,
+    circle_invite,
+    circle_page,
+    circle_search,
+    circle_withdraw,
+    circles,
+)
 from core.views import (
     building_blocks,
     event_create,
     event_create_address,
+    event_create_audience,
     event_create_basics,
     event_create_basics_address,
     event_create_cancel,
     event_create_delete,
+    event_create_invitation,
+    event_create_registration,
     event_create_summary,
     event_edit,
     event_edit_address,
+    event_edit_audience,
+    event_edit_deadlines,
+    event_edit_invitation,
     event_page,
+    event_publish,
+    event_withdraw,
     events,
     federation_appoint,
     federation_appoint_lead,
@@ -118,6 +136,13 @@ urlpatterns = [
     path("veranstaltungen/erstellen/", event_create, name="event_create"),
     path("veranstaltungen/<key:event>/", event_page, name="event_page"),
     path("veranstaltungen/<key:event>/bearbeiten/", event_edit, name="event_edit"),
+    # Einladungstext (#358): der Dialog des Stifts der Kachel „Einladungstext“.
+    path("veranstaltungen/<key:event>/einladungstext/", event_edit_invitation, name="event_edit_invitation"),
+    # Fristen (#360): der Dialog des Stifts der Kachel „Anmeldung“.
+    path("veranstaltungen/<key:event>/anmeldung/", event_edit_deadlines, name="event_edit_deadlines"),
+    # Teilnahmekreis (#387): der Dialog „Teilnahmekreis festlegen“ des Stifts der Kachel „Teilnahmekreis“, mit Suchen,
+    # Entfernen und der Rückfrage „Teilnahmekreis jetzt ändern?“ über dieselbe Adresse, damit es ohne Skript geht.
+    path("veranstaltungen/<key:event>/teilnahmekreis/", event_edit_audience, name="event_edit_audience"),
     # Adresse suchen (#163, VA-07): je Formular mit Adressfeld eine eigene Adresse; sie nimmt das ganze Formular an und
     # zeigt dieselbe Seite mit den Treffern, damit es auch ohne Skript geht. Der Suchtext steht nie in der Adresse.
     path("veranstaltungen/erstellen/adresse-suchen/", event_create_address, name="event_create_address"),
@@ -127,12 +152,30 @@ urlpatterns = [
     path("veranstaltungen/<key:event>/anlegen/", event_create_basics, name="event_create_basics"),
     path("veranstaltungen/<key:event>/anlegen/adresse-suchen/", event_create_basics_address,
          name="event_create_basics_address"),
+    path("veranstaltungen/<key:event>/anlegen/einladungstext/", event_create_invitation, name="event_create_invitation"),
+    path("veranstaltungen/<key:event>/anlegen/anmeldung/", event_create_registration, name="event_create_registration"),
+    path("veranstaltungen/<key:event>/anlegen/anmeldung/teilnahmekreis/", event_create_audience,
+         name="event_create_audience"),
     path("veranstaltungen/<key:event>/anlegen/zusammenfassung/", event_create_summary, name="event_create_summary"),
     path("veranstaltungen/<key:event>/anlegen/abbrechen/", event_create_cancel, name="event_create_cancel"),
     path("veranstaltungen/<key:event>/anlegen/loeschen/", event_create_delete, name="event_create_delete"),
+    # Schalter „Veröffentlicht“ (#359): je Richtung eine Adresse mit der Rückfrage als Dialog; das Formular nennt so, was
+    # es will, statt nur umzuschalten (ZG3).
+    path("veranstaltungen/<key:event>/veroeffentlichen/", event_publish, name="event_publish"),
+    path("veranstaltungen/<key:event>/zuruecknehmen/", event_withdraw, name="event_withdraw"),
     # Anmeldungen (#101, Probe in P2): nur die Seite je Anmeldung, ohne Formular (AN-06); die Ansprechperson kommt in P2
     # nur über die Adresse hierher.
     path("anmeldungen/<key:registration>/", registration_page, name="registration_page"),
+    # Kreise (#381): Seite „Kreise“, der Dialog „Kreis anlegen“, die Seite je Kreis mit „Person einladen“ und
+    # „Zurücknehmen“; Annehmen und Ablehnen über die Kennung der eigenen Einladung.
+    path("kreise/", circles, name="circles"),
+    path("kreise/anlegen/", circle_create, name="circle_create"),
+    path("kreise/einladungen/<key:invitation>/annehmen/", circle_accept, name="circle_accept"),
+    path("kreise/einladungen/<key:invitation>/ablehnen/", circle_decline, name="circle_decline"),
+    path("kreise/<key:circle>/", circle_page, name="circle_page"),
+    path("kreise/<key:circle>/einladen/", circle_invite, name="circle_invite"),
+    path("kreise/<key:circle>/einladen/suchen/", circle_search, name="circle_search"),
+    path("kreise/<key:circle>/einladungen/<key:invitation>/zuruecknehmen/", circle_withdraw, name="circle_withdraw"),
     path("bausteine/", building_blocks, name="building_blocks"),
     path("anmelden/", accounts_views.login_page, name="account_login"),
     path("abmelden/", accounts_views.logout, name="account_logout"),

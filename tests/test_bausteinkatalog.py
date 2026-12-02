@@ -128,10 +128,11 @@ def test_baustein_ohne_echte_seite_traegt_den_vermerk(settings):
         name = _text(_one(_by_tag(entry, "h2")))
         where = _text(_one(_all(entry, lambda e: "a-baustein-seiten" in _classes(e))))
         assert where == "noch auf keiner Seite" or where.startswith("Genutzt auf: "), f"„{name}“: {where}"
-    # Seit #190 bindet die Seite „Organisation“ das Textfeld als Suchfeld ein, seit #100 auch „Veranstaltungen“.
+    # Seit #190 bindet die Seite „Organisation“ das Textfeld als Suchfeld ein, seit #100 auch „Veranstaltungen“, seit
+    # #381 auch „Kreise“.
     textfield = _one([e for e in entries if _text(_one(_by_tag(e, "h2"))) == "Textfeld"])
     assert _text(_one(_all(textfield, lambda e: "a-baustein-seiten" in _classes(e)))) == (
-        "Genutzt auf: Organisation, Veranstaltungen")
+        "Genutzt auf: Organisation, Veranstaltungen, Kreise")
 
 
 def test_vermerk_noch_auf_keiner_seite_ohne_seiten_sonst_die_seiten():
@@ -215,9 +216,11 @@ def test_die_alte_adresse_der_musterseite_gibt_es_nicht(settings, visible):
 # ---------- Szenario 7: Eingabefelder nur aus Bausteinen ----------
 
 # Bausteine, aus denen ein Eingabefeld kommen darf: Textfeld (#111), Feld zum Antippen (#180),
-# Auswahl im Dialog (#286, Antwort von Sebastian bei der Umsetzung am 10.11.2026) und Schalter (#95;
-# als Regler der Einwilligung erweitert mit #98, Sebastian am 12.11.2026: „Schalter erweitern“).
-FIELD_BLOCKS = ("a-textfeld", "a-antippfeld", "a-auswahl", "a-schalter")
+# Auswahl im Dialog (#286, Antwort von Sebastian bei der Umsetzung am 10.11.2026), Schalter (#95;
+# als Regler der Einwilligung erweitert mit #98, Sebastian am 12.11.2026: „Schalter erweitern“) und
+# seit #358 der Editor des Einladungstexts (ohne Skript ein Textfeld mit der Formatierung als Zeichen) und seit #387
+# die Kästchen der Kreisauswahl.
+FIELD_BLOCKS = ("a-textfeld", "a-antippfeld", "a-auswahl", "a-schalter", "a-editor", "a-kreisauswahl")
 
 
 def self_built_fields(html: str) -> list[str]:

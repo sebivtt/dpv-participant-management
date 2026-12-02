@@ -46,10 +46,12 @@ def test_lange_namen_haben_die_laengen_aus_den_szenarien():
     assert (len(VORNAME_LANG), len(NACHNAME_LANG), len(KONTO_LANG), len(ORGA_LANG)) == (50, 50, 120, 100)
 
 # Wo jede Zeile eines Textes endet, über alle Textteile des Elements hinweg; mit `normal` dieselbe Rechnung,
-# als bräche der Text nur an den üblichen Stellen um, wie vor #331.
-ZEILENENDEN = """(el, normal) => {
+# als bräche der Text nur an den üblichen Stellen um, wie vor #331; mit `manual` ohne Silbentrennung (#327, S12).
+ZEILENENDEN = """(el, [normal, manual]) => {
   const before = el.style.overflowWrap;
+  const hyphens = el.style.hyphens;
   if (normal) el.style.overflowWrap = 'normal';
+  if (manual) el.style.hyphens = 'manual';
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const ends = [];
   let offset = 0;
@@ -67,6 +69,7 @@ ZEILENENDEN = """(el, normal) => {
     offset += node.length;
   }
   el.style.overflowWrap = before;
+  el.style.hyphens = hyphens;
   return {ends: ends, text: el.textContent};
 }"""
 
@@ -93,8 +96,8 @@ LAGE = """d => {
 }"""
 
 
-def _zeilenenden(element, normal: bool = False) -> dict:
-    return element.evaluate(ZEILENENDEN, normal)
+def _zeilenenden(element, normal: bool = False, manual: bool = False) -> dict:
+    return element.evaluate(ZEILENENDEN, [normal, manual])
 
 
 def _dialog(page: Page):
@@ -208,9 +211,10 @@ def test_lange_namen_brechen_in_jedem_dialog_um(browser, browser_name, tool, bre
         page.context.close()
 
 
-# Szenario 7: Normale Namen brechen nur an Leerzeichen um, genau wie bisher.
+# Szenario 7, seit #327 (S12): Ohne Silbentrennung brechen normale Namen nur an Leerzeichen um, genau wie bisher;
+# mit ihr darf am Zeilenende zusätzlich ein Trennstrich stehen, wo der Browser das Wort trennen kann.
 @pytest.mark.parametrize("breite", [1366, 375])
-def test_normale_namen_brechen_nur_an_leerzeichen_um(browser, browser_name, tool, breite):
+def test_normale_namen_brechen_ohne_silbentrennung_nur_an_leerzeichen_um(browser, browser_name, tool, breite):
     page = _page(browser, browser_name, breite)
     try:
         login(page)
@@ -221,8 +225,9 @@ def test_normale_namen_brechen_nur_an_leerzeichen_um(browser, browser_name, tool
             _steht_richtig(page)
             element = dialog.locator(wo)
             expect(element).to_contain_text(f"{VORNAME_NORMAL} {NACHNAME_NORMAL}")
-            zeilen = _zeilenenden(element)
+            zeilen = _zeilenenden(element, manual=True)
             assert all(zeilen["text"][i - 1] == " " for i in zeilen["ends"]), f"Bricht im Wort um: {zeilen}"
-            assert zeilen["ends"] == _zeilenenden(element, normal=True)["ends"], f"Bricht anders um als bisher: {zeilen}"
+            normal = _zeilenenden(element, normal=True, manual=True)
+            assert zeilen["ends"] == normal["ends"], f"Bricht anders um als bisher: {zeilen}"
     finally:
         page.context.close()

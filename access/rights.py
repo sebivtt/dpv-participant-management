@@ -25,7 +25,7 @@ Zugriff“ (403). Meldet eine Seite an einer Adresse mit Kennung trotzdem „kei
 import math
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from functools import cached_property
 
@@ -36,6 +36,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import (
     BooleanField,
     CharField,
+    Count,
     Exists,
     ExpressionWrapper,
     F,
@@ -55,9 +56,13 @@ from django.utils.functional import SimpleLazyObject
 
 from access.keys import has_key, is_key
 from accounts.models import AccountSearch, display_name
+from circles import texts as circle_texts
+from circles.models import Circle, CircleInvitation, CircleMember
+from events import invitation
 from events import texts as event_texts
+from events.models import DEADLINE_FIELDS, deadline_problems
 from events.models import EDITABLE_FIELDS as EVENT_FIELDS
-from events.models import Event, RegisteredPerson, Registration
+from events.models import AUDIENCE_ROLES, AudiencePart, Event, RegisteredPerson, Registration
 from persons import texts as person_texts
 from persons.models import EDITABLE_FIELDS, DisplayedLead, ManagedPerson, displayed_off_path, roles_blocking
 from roles import texts as role_texts
@@ -122,6 +127,8 @@ MANAGED_EXPEL_CHOICE = "hoch"
 # Was als Zuordnung zählt (BER-03): Mitgliedschaft in Gruppe, Stamm, Ring oder Bund, auch mit Leitungsrolle, dazu
 # Verbandsleitung und DPV-Veranstaltungsteam. Admin zählt nicht (VA-05).
 ASSIGNMENT = (R.MEMBER, *LEADS_IN_UNITS, R.FEDERATION_LEAD, R.EVENT_TEAM)
+# Wer im Teilnahmekreis über den eigenen Bund hinaus wählt: andere Bünde als Ganzes, Rollen und „Alle“ (TK-02, ROL-05).
+WIDE_AUDIENCE = (R.ASSOCIATION_LEAD, R.FEDERATION_LEAD, R.EVENT_TEAM)
 # Wo die Meldung nach Ablauf eines Support-Zugangs bis zur nächsten Seite wartet (#92, SA1, SA2).
 SUPPORT_EXPIRED_SESSION_KEY = "support_abgelaufen"
 
@@ -490,18 +497,10 @@ class Rights:
         Organisation, wenn er außerhalb des eigenen Bereichs liegt (PK-16). Das Suchlimit zählt
         `count_search()`, nicht diese Stelle.
         """
-        text = text.strip()
         # Admins ohne Support-Zugang und ohne Leitungsrolle suchen nicht (SZ-06); im Zugang wie die Leitung (#92).
-        if not (self.sees_organisation() or self.is_federation_lead()) or not text or set(text) <= WILDCARDS:
+        if not (self.sees_organisation() or self.is_federation_lead()):
             return []
-        accounts = get_user_model().objects.filter(is_active=True, last_login__isnull=False)
-        if "@" in text:
-            confirmed = EmailAddress.objects.filter(user=OuterRef("pk"), email__iexact=text, verified=True)
-            found = accounts.filter(Exists(confirmed))
-        else:
-            found = accounts.filter(username__iexact=text)
-        found = found.order_by("username")
-        return self._hits(list(found[:SUGGESTION_MOST]))
+        return self._hits(_exact_accounts(text))
 
     def _hits(self, users: list) -> list[dict]:
         """Was Vorschläge und Treffer zeigen dürfen: Kennung, Namen und wo die Person Mitglied ist (PK-16).
@@ -1197,7 +1196,8 @@ class Rights:
         den der Dialog beim Öffnen gezeigt hat; hat inzwischen jemand gespeichert, auch in einem zweiten Fenster,
         wird nichts überschrieben: Das Ergebnis ist „nicht geklappt“ mit der Veranstaltung, wie sie jetzt ist,
         und dem Satz „… wurde inzwischen geändert. …“ (#379, AG7, wie bei verwalteten Personen). Stimmen die Angaben
-        genau mit dem Gespeicherten überein, ist das „geklappt“, ohne erneut zu speichern (#391).
+        genau mit dem Gespeicherten überein, ist das „geklappt“, ohne erneut zu speichern (#391). Läge der Beginn vor
+        einer Frist der Anmeldung, wie sie unter der Sperre gespeichert ist, wird nichts gespeichert (#360, FG4).
         """
         if self.user is None or not is_key(key):
             raise Http404
@@ -1210,6 +1210,10 @@ class Rights:
                     # Doppelklick oder dieselben Angaben von jemand anderem: schon gespeichert (#391).
                     return True, entry, str(event_texts.SAVED % {"event": entry.name})
                 return False, entry, str(event_texts.CHANGED_MEANWHILE % {"event": entry.name})
+            # Der Beginn liegt nie vor einer Frist (#360, FG4), auch wenn die Fristen gleichzeitig verschoben wurden.
+            latest = entry.latest_deadline()
+            if latest is not None and values.get("start", entry.start) < latest:
+                return False, entry, str(event_texts.START_BEFORE_DEADLINE)
             # Was die Angaben nicht nennen, bleibt, wie es war (etwa die Adresse, #163).
             for name in EVENT_FIELDS:
                 if name in values:
@@ -1217,6 +1221,209 @@ class Rights:
             entry.version += 1
             entry.save()
         return True, entry, str(event_texts.SAVED % {"event": entry.name})
+
+    def edit_invitation(self, key, text: str, version) -> tuple[bool, Event, str]:
+        """Speichert den Einladungstext einer eigenen Veranstaltung; gibt zurück, ob es geklappt hat, sie und die Meldung.
+
+        Teil von VA-02 seit #358: nur die Veranstaltungsleitung, auch ohne Zuordnung wie bei den Grunddaten (V4 aus
+        #100) und auch, während die Veranstaltung läuft (G8); alle anderen „nicht gefunden“ (VA-03). Gespeichert wird
+        nur der bereinigte Text (`events.invitation.clean()`), gleich, woher er kommt. `version` ist der Stand des
+        Einladungstexts beim Öffnen; hat inzwischen jemand anderes gespeichert, auch in einem zweiten Fenster, wird
+        nichts überschrieben: „nicht geklappt“ mit der Veranstaltung, wie sie jetzt ist, und dem Satz aus G2. Bringt
+        das ältere Fenster genau den gespeicherten Text, gilt das als gespeichert (#391). Gesperrt sind das eigene
+        Konto und die Veranstaltung, wie bei `edit_event()`.
+        """
+        if self.user is None or not is_key(key):
+            raise Http404
+        text = invitation.clean(text)
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            fresh = Rights(me)
+            entry = fresh.entry(fresh.events().select_for_update(), key)
+            names = {"event": entry.name}
+            if str(entry.invitation_version) != str(version):
+                if entry.invitation_text == text:
+                    return True, entry, str(event_texts.INVITATION_SAVED % names)
+                return False, entry, str(event_texts.INVITATION_CHANGED_MEANWHILE % names)
+            entry.invitation_text = text
+            entry.invitation_version += 1
+            entry.save(update_fields=["invitation_text", "invitation_version"])
+        return True, entry, str(event_texts.INVITATION_SAVED % names)
+
+    def edit_deadlines(self, key, values: dict, version) -> tuple[bool, Event, str]:
+        """Speichert die Fristen einer eigenen Veranstaltung; gibt zurück, ob es geklappt hat, sie und die Meldung.
+
+        Teil von VA-02 seit #360: jede Veranstaltungsleitung (TEAM-01), auch ohne Zuordnung wie bei den Grunddaten (V4
+        aus #100); alle anderen „nicht gefunden“ (VA-03). `values` sind die geprüften Fristen aus `DeadlinesForm`;
+        gesperrt sind das eigene Konto und die Veranstaltung, wie bei `edit_event()`. `version` ist der Stand der
+        Fristen beim Öffnen; hat inzwischen jemand gespeichert, auch in einem zweiten Fenster, wird nichts
+        überschrieben: „nicht geklappt“ mit der Veranstaltung, wie sie jetzt ist, und dem Satz aus #379 (AG7; FG7).
+        Bringt das ältere Fenster genau die gespeicherten Fristen, gilt das als gespeichert (#391). Unter der Sperre
+        prüft es die Fristen gegen den Beginn, wie er jetzt gespeichert ist: Hat ihn jemand gleichzeitig vorverlegt,
+        wird ebenso nichts gespeichert (FG4).
+        """
+        if self.user is None or not is_key(key):
+            raise Http404
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            fresh = Rights(me)
+            entry = fresh.entry(fresh.events().select_for_update(), key)
+            names = {"event": entry.name}
+            if str(entry.deadlines_version) != str(version):
+                if _same_as_stored(entry, values, DEADLINE_FIELDS):
+                    return True, entry, str(event_texts.DEADLINES_SAVED % names)
+                return False, entry, str(event_texts.CHANGED_MEANWHILE % names)
+            if deadline_problems(entry.start, values):
+                return False, entry, str(event_texts.CHANGED_MEANWHILE % names)
+            for name in DEADLINE_FIELDS:
+                setattr(entry, name, values.get(name))
+            entry.deadlines_version += 1
+            entry.save(update_fields=[*DEADLINE_FIELDS, "deadlines_version"])
+        return True, entry, str(event_texts.DEADLINES_SAVED % names)
+
+    # Teilnahmekreis (#387, Teil A von #361; TK-01 bis TK-05, TK-07)
+    #
+    # Sehen und ändern darf ihn nur die Veranstaltungsleitung, jede, auch ohne Zuordnung (TK-04); alle anderen bekommen
+    # „nicht gefunden“, auch Admins im Support-Zugang (TK-05). Was jemand hinzufügen darf, kommt allein aus den eigenen
+    # Rollen, nie aus einem Support-Zugang: Organisationen im eigenen Bund mit Zuordnung (TK-01), dazu für Bundesleitung,
+    # Verbandsleitung und DPV-Veranstaltungsteam andere Bünde als Ganzes, die Rollen im ganzen Verband und „Alle“ (TK-02,
+    # TK-07). Entfernen darf jede Leitung alles; geprüft wird nur, was neu dazukommt (#361, Frage 6).
+
+    def audience_options(self) -> "AudienceOptions":
+        """Was die Person im Teilnahmekreis hinzufügen darf und was die Auswahl dafür zeigt (TK-01 bis TK-03, TK-07).
+
+        Je eigener Bund (auf der Kette nach oben ab Mitgliedschaft und geleiteten Organisationen) der Bund und alles
+        darunter in der Reihenfolge der Gliederung, darunter jeweils nach dem Alphabet; für Bundesleitung,
+        Verbandsleitung und DPV-Veranstaltungsteam dazu die übrigen Bünde nur mit Namen, die Rollen und „Alle“. Ohne
+        Zuordnung nichts (TG4). Die Organisationen kommen mit einer einzigen Abfrage, egal wie viele es sind.
+        """
+        own = self._without_support
+        if not own.has_assignment():
+            return AudienceOptions()
+        tree = own._tree
+        own_associations = sorted((unit for unit in own.chain if tree[unit][1] == UnitKind.ASSOCIATION))
+        wide = any(kind in WIDE_AUDIENCE for kind, _unit in own._own_roles)
+        others = [unit for unit, (_parent, kind) in tree.items()
+                  if kind == UnitKind.ASSOCIATION and unit not in own_associations] if wide else []
+        shown = {unit for association in own_associations for unit in own._below(association)} | set(others)
+        units = {unit.pk: unit for unit in Unit.objects.filter(pk__in=shown).only("pk", "key", "name", "kind", "parent_id")}
+
+        def ordered(association: int) -> list[tuple[Unit, int, tuple[int, ...]]]:
+            found, pending = [], [(association, 0, ())]
+            while pending:
+                pk, depth, above = pending.pop()
+                found.append((units[pk], depth, above))
+                children = sorted(own._children.get(pk, []), key=lambda child: alphabetical(units[child].name))
+                pending.extend((child, depth + 1, (*above, pk)) for child in reversed(children))
+            return found
+
+        trees = tuple((units[association], tuple(ordered(association)))
+                      for association in sorted(own_associations, key=lambda pk: alphabetical(units[pk].name)))
+        other_units = tuple(sorted((units[pk] for pk in others), key=lambda found: alphabetical(found.name)))
+        roles = AUDIENCE_ROLES if wide else ()
+        tokens = {audience_token(entry) for _association, entries in trees for entry, _depth, _above in entries}
+        tokens |= {audience_token(found) for found in other_units}
+        tokens |= {f"{AudiencePart.Kind.ROLE}-{kind}" for kind in roles}
+        if wide:
+            tokens.add(str(AudiencePart.Kind.ALL))
+        return AudienceOptions(everyone=wide, role_kinds=roles, trees=trees, others=other_units, tokens=frozenset(tokens))
+
+    def audience_of(self, entry: Event) -> list[AudiencePart]:
+        """Die Bausteine des Teilnahmekreises einer eigenen Veranstaltung, mit Organisation und der darüber (TK-04)."""
+        if not self.events().filter(pk=entry.pk).exists():
+            return []
+        return list(AudiencePart.objects.filter(event=entry).select_related("unit__parent"))
+
+    def edit_audience(self, key, tokens: list[str], version, confirmed: bool = False) -> "AudienceOutcome":
+        """Speichert den Teilnahmekreis einer eigenen Veranstaltung (TK-04); gibt zurück, wie es ausging.
+
+        `tokens` sind die Bausteine aus dem Dialog in der Form von `AudiencePart.token`; was es so nicht gibt oder die
+        Person nicht hinzufügen darf, wird abgelehnt, und nichts wird gespeichert („Diese Auswahl ist nicht möglich.“,
+        TV1 bis TV3, TG3, TG4). Steht „Alle“ darin, entfallen die übrigen (TG6). Gesperrt sind das eigene Konto und die
+        Veranstaltung, wie bei `edit_event()`; `version` ist der Stand beim Öffnen. Hat inzwischen jemand gespeichert,
+        wird nichts überschrieben (TG5, wie AG7), außer der Dialog bringt genau das Gespeicherte (#391). Ist die
+        Veranstaltung veröffentlicht, bleibt er nie leer (TV6), und ohne `confirmed` kommt zuerst die Rückfrage mit dem,
+        was neu dazukommt und wegfällt (T7). Ohne Leitung „nicht gefunden“ (TK-05).
+        """
+        if self.user is None or not is_key(key):
+            raise Http404
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            fresh = Rights(me)
+            entry = fresh.entry(fresh.events().select_for_update(), key)
+            names = {"event": entry.name}
+            stored = {part.token: part for part in AudiencePart.objects.filter(event=entry).select_related("unit")}
+            # Zuerst, ob die Person das hinzufügen darf, noch vor dem Stand: So bekommt eine fremde, aber vorhandene
+            # Kennung dieselbe Antwort wie eine, die es nicht gibt, auch zusammen mit „Alle“ (Befund M-A).
+            if set(tokens) - fresh.audience_options().tokens - set(stored):
+                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_NOT_POSSIBLE))
+            wanted = audience_parts_from(tokens)
+            if wanted is None:
+                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_NOT_POSSIBLE))
+            if str(AudiencePart.Kind.ALL) in wanted:
+                wanted = {str(AudiencePart.Kind.ALL): wanted[str(AudiencePart.Kind.ALL)]}
+            if str(entry.audience_version) != str(version):
+                if set(wanted) == set(stored):
+                    return AudienceOutcome("saved", entry, str(event_texts.AUDIENCE_SAVED % names))
+                return AudienceOutcome("conflict", entry, str(event_texts.CHANGED_MEANWHILE % names))
+            added = [token for token in wanted if token not in stored]
+            removed = [token for token in stored if token not in wanted]
+            if entry.published and not wanted:
+                return AudienceOutcome("refused", entry, str(event_texts.AUDIENCE_PUBLISHED_EMPTY))
+            if not added and not removed:
+                return AudienceOutcome("saved", entry, str(event_texts.AUDIENCE_SAVED % names))
+            if entry.published and not confirmed:
+                return AudienceOutcome("confirm", entry, "", added=[wanted[token] for token in added],
+                                       removed=[stored[token] for token in removed])
+            AudiencePart.objects.filter(pk__in=[stored[token].pk for token in removed]).delete()
+            for token in added:
+                part = wanted[token]
+                part.event = entry
+                part.save()
+            entry.audience_version += 1
+            entry.save(update_fields=["audience_version"])
+        return AudienceOutcome("saved", entry, str(event_texts.AUDIENCE_SAVED % names))
+
+    # Veröffentlichen (#359, VA-08, VER-07, VER-08)
+    #
+    # Jede Veranstaltungsleitung darf die eigene Veranstaltung veröffentlichen und die Veröffentlichung zurücknehmen
+    # (TEAM-01), auch ohne Zuordnung wie beim Bearbeiten (V4); alle anderen bekommen „nicht gefunden“, auch Admins im
+    # Support-Zugang (VA-03). Das Formular nennt, was es will; ist es schon so, ändert sich nichts (ZG3).
+
+    def set_published(self, key, publish: bool) -> tuple[str, Event, str]:
+        """Veröffentlicht eine eigene Veranstaltung oder nimmt die Veröffentlichung zurück (VA-08).
+
+        Gibt zurück, wie es ausging („done“, „already“ oder „refused“), die Veranstaltung und den Satz dazu. Veröffentlicht
+        wird nur mit Beginn ab heute (VER-03, Frage 2), zurückgenommen nur vor dem Beginn (Frage 3); beides prüft es zur
+        Zeit des Abschickens unter Sperre der Veranstaltung, damit eine über Mitternacht offene Rückfrage oder ein
+        verändertes Formular nichts ändert (ZV1, ZV2, ZG4); seit #387 nur mit Teilnahmekreis (TV5). Ist sie schon so, etwa weil eine zweite Leitung schneller
+        war, ändert sich nichts, und der Satz sagt „schon …“ (ZG3). Veröffentlichen beendet ein laufendes Anlegen in
+        Schritten (`finish_creating()`). Ohne Leitung „nicht gefunden“.
+        """
+        if self.user is None or not is_key(key):
+            raise Http404
+        with transaction.atomic():
+            entry = self.entry(self.events().select_for_update(), key)
+            now = timezone.now()
+            names = {"event": entry.name}
+            if entry.published == publish:
+                text = event_texts.ALREADY_PUBLISHED if publish else event_texts.ALREADY_WITHDRAWN
+                return "already", entry, str(text % names)
+            if publish and entry.starts_before(now):
+                return "refused", entry, str(event_texts.START_PASSED)
+            # Seit #387 nur mit Teilnahmekreis (TV5); geprüft unter derselben Sperre wie das Leeren (TV6).
+            if publish and not AudiencePart.objects.filter(event=entry).exists():
+                return "refused", entry, str(event_texts.NO_AUDIENCE % names)
+            if not publish and entry.has_begun(now):
+                return "refused", entry, str(event_texts.ALREADY_BEGUN)
+            entry.published = publish
+            # Veröffentlichen beendet ein noch laufendes Anlegen in Schritten, wie „Veranstaltung speichern“: Sonst
+            # löschte „Entwurf löschen“ danach eine veröffentlichte Veranstaltung (Sebastian, 26.11.2026:
+            # „Veröffentlichen beendet“; Befund M1 der unabhängigen Prüfung).
+            if publish:
+                entry.creating_by = None
+            entry.save(update_fields=["published", "creating_by"])
+        return "done", entry, str((event_texts.PUBLISHED if publish else event_texts.WITHDRAWN) % names)
 
     # Anmeldungen (#101, ANM-01, ANM-02; Probe in P2)
     #
@@ -1857,6 +2064,239 @@ class Rights:
             role.delete(by=me)
         return True
 
+    # Kreise (#381, GRP-01, GRP-02; Rechtematrix, Abschnitt „Kreise“)
+    #
+    # Rechte an einem Kreis entstehen nur aus der Mitgliedschaft im Kreis, aus seiner Verwaltung und aus einer offenen
+    # Einladung, nie aus Rollen in Organisationen: Leitungen der Mitglieder, Verbandsleitung und Admins, auch im
+    # Support-Zugang, sehen einen fremden Kreis nicht (KR-05, #141 F9). Alles braucht eine Zuordnung (BER-03, KR-02);
+    # ohne ist der Bereich „kein Zugriff“, an Adressen mit Kennung „nicht gefunden“. Was über Personen sichtbar ist, ist
+    # nur Name und Fahrtenname (BER-01, Grund für Kreise; KR-03).
+
+    def may_use_circles(self) -> bool:
+        """Menüpunkt und Bereich „Kreise“: nur mit Zuordnung (BER-03, KR-01, KR-02); ein Support-Zugang zählt nicht."""
+        return self.has_assignment()
+
+    def _circle_ids(self, manages: bool = False) -> QuerySet:
+        """Die Nummern der Kreise, in denen die Person Mitglied ist, mit `manages` nur die, die sie verwaltet."""
+        memberships = CircleMember.objects.filter(user_id=self.user.pk)
+        if manages:
+            memberships = memberships.filter(manages=True)
+        return memberships.values("circle_id")
+
+    def own_circles(self) -> list[Circle]:
+        """Die Kreise der Person für „Meine Kreise“, nach Name, mit `member_count` und `managed` (KR-03).
+
+        Ohne Zuordnung keine. Die Zahl der Mitglieder kommt in derselben Abfrage, damit die Liste nicht mit den
+        Kreisen wächst (`CONTRIBUTING.md`, Abschnitt 5).
+        """
+        if not self.may_use_circles():
+            return []
+        managed = CircleMember.objects.filter(circle=OuterRef("pk"), user_id=self.user.pk, manages=True)
+        found = (Circle.objects.filter(pk__in=self._circle_ids())
+                 .annotate(member_count=Count("members"), managed=Exists(managed)))
+        return sorted(found, key=lambda entry: (alphabetical(entry.name), entry.created_at))
+
+    def own_invitations(self) -> list[dict]:
+        """Die offenen Einladungen an die Person, die älteste zuerst: Kreis mit Name und Beschreibung, wer einlädt (KR-04).
+
+        Mehr erfährt eine eingeladene Person über den Kreis nicht, auch nicht, wer schon Mitglied ist (#141 F4).
+        Ohne Zuordnung keine; die Startseite von Konten ohne Zuordnung bleibt, wie sie ist.
+        """
+        if not self.may_use_circles():
+            return []
+        found = (CircleInvitation.objects.filter(user_id=self.user.pk).select_related("circle", "invited_by")
+                 .order_by("invited_at", "pk"))
+        return [{"key": entry.key, "circle_key": entry.circle.key, "circle_name": entry.circle.name,
+                 "description": entry.circle.description, "by": _person_name(entry.invited_by)} for entry in found]
+
+    def circle(self, key) -> tuple[Circle, "CircleMember | None"]:
+        """Ein Kreis über seine Kennung für seine Seite, mit der eigenen Mitgliedschaft (KR-03, KR-04, KR-05).
+
+        Mitglieder bekommen ihre Mitgliedschaft dazu, Eingeladene None: Sie sehen nur die Einladung. Alle anderen
+        bekommen „nicht gefunden“ wie bei einem Kreis, den es nicht gibt (#64).
+        """
+        self.require_section(self.may_use_circles())
+        invited = CircleInvitation.objects.filter(user_id=self.user.pk).values("circle_id")
+        found = self.entry(Circle.objects.filter(Q(pk__in=self._circle_ids()) | Q(pk__in=invited)), key)
+        return found, CircleMember.objects.filter(circle=found, user_id=self.user.pk).first()
+
+    def invitation_to(self, circle: Circle) -> dict | None:
+        """Die offene Einladung der Person in diesen Kreis, wie in `own_invitations()`; sonst None."""
+        return next((entry for entry in self.own_invitations() if entry["circle_key"] == circle.key), None)
+
+    def circle_members(self, circle: Circle, membership: "CircleMember | None") -> list[dict]:
+        """Mitglieder und Verwaltende mit Name und Fahrtenname, die Verwaltenden zuerst, dann nach Nachname (KR-03).
+
+        Nur für Mitglieder (`membership`), sonst leer: Eingeladene sehen keine Mitglieder (KR-04, AV5). Nie die Mail,
+        nie die Organisation (#141 F4).
+        """
+        if membership is None or membership.circle_id != circle.pk:
+            return []
+        found = CircleMember.objects.filter(circle=circle).select_related("user")
+        rows = [{**_person_fields(entry.user), "manages": entry.manages, "is_self": entry.user_id == self.user.pk}
+                for entry in found]
+        return sorted(rows, key=lambda row: (not row["manages"], *_name_order(row)))
+
+    def circle_invitations(self, circle: Circle, membership: "CircleMember | None") -> list[dict]:
+        """Die offenen Einladungen des Kreises mit Name und Fahrtenname, nur für Verwaltende (KR-08); sonst leer."""
+        if membership is None or membership.circle_id != circle.pk or not membership.manages:
+            return []
+        found = CircleInvitation.objects.filter(circle=circle).select_related("user")
+        rows = [{**_person_fields(entry.user), "key": entry.key} for entry in found]
+        return sorted(rows, key=_name_order)
+
+    def managed_circle(self, key) -> Circle:
+        """Ein Kreis, den die Person verwaltet, über seine Kennung; sonst „nicht gefunden“ (KR-07), auch für Mitglieder."""
+        self.require_section(self.may_use_circles())
+        return self.entry(Circle.objects.filter(pk__in=self._circle_ids(manages=True)), key)
+
+    def find_for_circle(self, circle: Circle, text: str) -> list[dict]:
+        """Konten für „Person einladen“ über die genaue bestätigte Mail oder den genauen Benutzernamen (KR-06, PK-13).
+
+        Nur für Verwaltende des Kreises, sonst leer. Der Treffer zeigt Name und Fahrtenname, nie die Organisation und
+        nie, ob die Person woanders Mitglied ist (#141 F2). `refusal` ist der Satz statt des Knopfs „Einladen“: bei
+        sich selbst, schon Mitglied, schon eingeladen oder ohne Zuordnung (#141 F3, F12); leer heißt einladbar. Das
+        Suchlimit zählt `count_search()`, zusammen mit den Suchen als Leitung (PK-24).
+        """
+        if not self.may_use_circles() or not self._circle_ids(manages=True).filter(circle_id=circle.pk).exists():
+            return []
+        users = _exact_accounts(text)
+        return [{**_person_fields(user), "key": user.key, "refusal": refusal}
+                for user, refusal in zip(users, self._invite_refusals(circle, users), strict=True)]
+
+    def _invite_refusals(self, circle: Circle, users: list) -> list[str]:
+        """Je Konto der Satz, warum es nicht eingeladen werden kann, oder leer (AG1, AV2); drei Abfragen für alle."""
+        ids = [user.pk for user in users]
+        members = set(CircleMember.objects.filter(circle=circle, user_id__in=ids).values_list("user_id", flat=True))
+        invited = set(CircleInvitation.objects.filter(circle=circle, user_id__in=ids).values_list("user_id", flat=True))
+        assigned = set(Role.objects.filter(user_id__in=ids, kind__in=ASSIGNMENT).values_list("user_id", flat=True))
+        found = []
+        for user in users:
+            short = _short_name(user)
+            if user.pk == self.user.pk:
+                found.append(str(circle_texts.YOURSELF))
+            elif user.pk in members:
+                found.append(str(circle_texts.ALREADY_MEMBER % {"name": short}))
+            elif user.pk in invited:
+                found.append(str(circle_texts.ALREADY_INVITED % {"name": short}))
+            elif user.pk not in assigned:
+                found.append(str(circle_texts.NO_ASSIGNMENT % {"name": _person_name(user)}))
+            else:
+                found.append("")
+        return found
+
+    def invite(self, key, person_key) -> tuple[bool, str]:
+        """Lädt ein Konto in einen Kreis ein, den die Person verwaltet; gibt zurück, ob es geklappt hat, und die Meldung.
+
+        Eingeladen wird nur ein Konto, das auch die Suche fände, mit Zuordnung, das noch nicht Mitglied und noch nicht
+        eingeladen ist, und nie man selbst (KR-08, AV2, AG1), auch mit einem manipulierten Formular. Beide Konten sind
+        bis zum Ende gesperrt und alles wird darunter frisch geprüft: Endet gleichzeitig die Verwaltung, die eigene
+        Zuordnung oder die der eingeladenen Person, wird niemand eingeladen. Zweimal gleichzeitig abgeschickt bleibt
+        es bei einer Einladung.
+        """
+        circle = self.managed_circle(key)
+        target = _findable_accounts().filter(key=person_key).first() if is_key(person_key) else None
+        if target is None:
+            return False, str(circle_texts.NO_ACCOUNT)
+        with transaction.atomic():
+            me = self._lock_with(target.pk)
+            fresh = Rights(me)
+            circle = fresh.managed_circle(key)
+            # Unter der Sperre frisch: ein inzwischen gesperrtes Konto wird nicht eingeladen (unabhängige Prüfung, G1).
+            target = _findable_accounts().filter(pk=target.pk).first()
+            if target is None:
+                return False, str(circle_texts.NO_ACCOUNT)
+            refusal = fresh._invite_refusals(circle, [target])[0]
+            if refusal:
+                return False, refusal
+            try:
+                with transaction.atomic():
+                    CircleInvitation.objects.create(circle=circle, user=target, invited_by=me)
+            except IntegrityError:
+                return False, str(circle_texts.ALREADY_INVITED % {"name": _short_name(target)})
+        return True, str(circle_texts.INVITED % {"name": _person_name(target)})
+
+    def withdrawal(self, key, invitation_key) -> tuple[Circle, dict]:
+        """Kreis und Einladung für „Zurücknehmen“, nur für Verwaltende des Kreises; sonst „nicht gefunden“ (KR-08)."""
+        circle = self.managed_circle(key)
+        entry = self.entry(CircleInvitation.objects.filter(circle=circle).select_related("user"), invitation_key)
+        return circle, {**_person_fields(entry.user), "key": entry.key}
+
+    def withdraw(self, key, invitation_key) -> str:
+        """Nimmt eine offene Einladung zurück (KR-08, A6); gibt die Meldung zurück.
+
+        Frisch geprüft unter der Sperre des eigenen Kontos. Nimmt die Person die Einladung gerade an, gewinnt, wer
+        die Einladung zuerst sperrt: Danach ist sie Mitglied, und hier heißt es „Diese Einladung gibt es nicht mehr.“,
+        oder sie bekommt diesen Satz beim Annehmen (AG4).
+        """
+        self.withdrawal(key, invitation_key)
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            fresh = Rights(me)
+            circle = fresh.managed_circle(key)
+            entry = (CircleInvitation.objects.select_for_update().filter(circle=circle, key=invitation_key)
+                     .select_related("user").first())
+            if entry is None:
+                return str(circle_texts.GONE)
+            name = _person_name(entry.user)
+            entry.delete()
+        return str(circle_texts.WITHDRAWN % {"name": name})
+
+    def invitation(self, invitation_key) -> CircleInvitation:
+        """Eine Einladung an die Person selbst über ihre Kennung; eine fremde ist „nicht gefunden“ (KR-09, AV6)."""
+        self.require_section(self.may_use_circles())
+        return self.entry(CircleInvitation.objects.filter(user_id=self.user.pk), invitation_key)
+
+    def answer_invitation(self, invitation_key, accept: bool) -> tuple[Circle | None, str]:
+        """Nimmt eine eigene Einladung an oder lehnt sie ab (KR-09, A3, A5); gibt den Kreis und die Meldung zurück.
+
+        Erst mit „Annehmen“ ist die Person Mitglied (GRP-02). Der Server prüft unter der Sperre des eigenen Kontos,
+        dass die Einladung noch besteht (AG4; mit dem Kreis verschwindet auch sie) und die Person eine Zuordnung
+        hat (AG5; ohne „kein Zugriff“). Gibt es die Einladung nicht mehr, ist der Kreis None und die Meldung
+        „Diese Einladung gibt es nicht mehr.“ Ablehnen ist still: Die Einladung verschwindet, auch bei den
+        Verwaltenden, und erneutes Einladen geht (#141 F12).
+        """
+        self.invitation(invitation_key)
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            fresh = Rights(me)
+            fresh.require_section(fresh.may_use_circles())
+            entry = (CircleInvitation.objects.select_for_update().filter(user_id=me.pk, key=invitation_key)
+                     .select_related("circle").first())
+            if entry is None:
+                return None, str(circle_texts.GONE)
+            circle = entry.circle
+            entry.delete()
+            if not accept:
+                return circle, str(circle_texts.DECLINED % {"circle": circle.name})
+            CircleMember.objects.create(circle=circle, user=me)
+        return circle, str(circle_texts.ACCEPTED % {"circle": circle.name})
+
+    def create_circle(self, values: dict, creation_key) -> Circle:
+        """Legt einen Kreis an; die Person ist danach sein erstes Mitglied und verwaltet ihn (KR-01, GRP-01).
+
+        `values` sind die geprüften Angaben aus `CircleForm`. Ohne Zuordnung „kein Zugriff“ (KR-02), frisch geprüft
+        unter der Sperre des eigenen Kontos. `creation_key` ist die Kennung des Formulars: Wird es zweimal
+        abgeschickt, auch gleichzeitig, bleibt es bei einem Kreis, und die zweite Antwort gibt denselben zurück
+        (AG3). Gehört die Kennung zu einem Kreis, in dem die Person nicht Mitglied ist, oder hat sie die falsche Form,
+        ist das „nicht gefunden“.
+        """
+        self.require_section(self.may_use_circles())
+        if not is_key(creation_key):
+            raise Http404
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            fresh = Rights(me)
+            fresh.require_section(fresh.may_use_circles())
+            before = Circle.objects.filter(creation_key=creation_key).first()
+            if before is None:
+                before = Circle.objects.create(creation_key=creation_key, name=values["name"],
+                                               description=values["description"])
+                CircleMember.objects.create(circle=before, user=me, manages=True)
+            elif not fresh._circle_ids().filter(circle_id=before.pk).exists():
+                raise Http404
+        return before
+
     # Support-Zugang der Admins (#92, BER-02)
 
     @cached_property
@@ -2133,6 +2573,51 @@ def _displayed_off_path_sentence(person: ManagedPerson, leads: list[DisplayedLea
     return str(text % {"person": person.display_name, "roles": listed(roles), "unit": unit_label(person.unit)})
 
 
+def _person_fields(user) -> dict:
+    """Was ein Kreis über eine Person zeigt: Vorname, Nachname, Fahrtenname und Benutzername, nie Mail oder Organisation (KR-03)."""
+    return {"first_name": user.first_name, "last_name": user.last_name, "scout_name": user.scout_name,
+            "username": user.username}
+
+
+def _person_name(user) -> str:
+    """Der volle Name einer Person wie auf jeder Seite, ohne Namen der Benutzername (#111, #189 A12)."""
+    return display_name(user.first_name, user.last_name, user.scout_name) or user.username
+
+
+def _short_name(user) -> str:
+    """Wie eine Person in kurzen Sätzen heißt, etwa „Möwe ist schon Mitglied.“: Fahrtenname, Vorname oder Benutzername."""
+    return user.scout_name or user.first_name or user.username
+
+
+def _name_order(row: dict) -> tuple:
+    """Personen nach Nachname, dann Vorname; ohne Namen am Ende, nach dem Benutzernamen (wie bei Leitungen)."""
+    return (not row["last_name"], alphabetical(row["last_name"]), alphabetical(row["first_name"]), row["username"])
+
+
+def _findable_accounts() -> QuerySet:
+    """Konten, die eine Suche über die genaue Mail oder den Benutzernamen finden kann: aktiv und schon einmal angemeldet (PK-13, BV11)."""
+    return get_user_model().objects.filter(is_active=True, last_login__isnull=False)
+
+
+def _exact_accounts(text: str) -> list:
+    """Höchstens `SUGGESTION_MOST` Konten mit genau dieser bestätigten Mail oder genau diesem Benutzernamen (PK-13).
+
+    Die Regeln stehen bei `Rights.find_accounts()`; hier ohne die Frage, wer suchen darf, damit Leitungen und
+    Verwaltende eines Kreises (#381, KR-06) dieselbe Suche haben. Leer, nur aus Platzhaltern oder nur aus
+    Leerzeichen findet der Text nichts (PK-15).
+    """
+    text = text.strip()
+    if not text or set(text) <= WILDCARDS:
+        return []
+    accounts = _findable_accounts()
+    if "@" in text:
+        confirmed = EmailAddress.objects.filter(user=OuterRef("pk"), email__iexact=text, verified=True)
+        found = accounts.filter(Exists(confirmed))
+    else:
+        found = accounts.filter(username__iexact=text)
+    return list(found.order_by("username")[:SUGGESTION_MOST])
+
+
 def _with_persons(registrations: QuerySet) -> QuerySet:
     """Anmeldungen mit ihren Personen in der Reihenfolge des Anmeldens, unter `shown_persons`, samt Konto (#101)."""
     persons = RegisteredPerson.objects.select_related("account").order_by("pk")
@@ -2174,6 +2659,67 @@ def on_lead_path(person, unit: Unit | None) -> bool:
         return False
     membership = Role.objects.filter(user_id=person.pk, kind=R.MEMBER).select_related("unit__parent").first()
     return membership is not None and on_path(membership.unit, unit)
+
+
+@dataclass(frozen=True)
+class AudienceOptions:
+    """Was eine Person im Teilnahmekreis hinzufügen darf (`Rights.audience_options()`, #387).
+
+    `trees` je eigener Bund der Bund und seine Einträge als (Organisation, Tiefe unter dem Bund, Nummern der
+    Organisationen darüber); `others` die übrigen Bünde nur als Ganzes; `tokens` alle Bausteine in der Form des Formulars.
+    """
+
+    everyone: bool = False
+    role_kinds: tuple = ()
+    trees: tuple = ()
+    others: tuple = ()
+    tokens: frozenset = frozenset()
+
+
+@dataclass
+class AudienceOutcome:
+    """Wie das Speichern des Teilnahmekreises ausging (`Rights.edit_audience()`, #387).
+
+    `outcome` ist „saved“, „confirm“ (Rückfrage nötig, mit `added` und `removed`), „refused“ oder „conflict“.
+    """
+
+    outcome: str
+    entry: Event
+    text: str
+    added: list = field(default_factory=list)
+    removed: list = field(default_factory=list)
+
+
+def audience_token(unit: Unit) -> str:
+    """Eine Organisation als Baustein des Formulars, wie `AudiencePart.token` (#387)."""
+    return f"{AudiencePart.Kind.UNIT}-{unit.key}"
+
+
+def audience_parts_from(tokens: list[str]) -> dict[str, AudiencePart] | None:
+    """Die Bausteine aus dem Formular, noch ohne Veranstaltung, je in der Form des Formulars; None, wenn einer nicht passt.
+
+    Nicht passt, was keine der drei Formen hat, eine Rolle außerhalb von `AUDIENCE_ROLES` oder eine Organisation, die
+    es nicht gibt oder die der Verband ist. Ob die Person ihn hinzufügen darf, prüft erst `Rights.edit_audience()`;
+    eine fremde Kennung ist so dasselbe wie eine, die es nicht gibt.
+    """
+    found: dict[str, AudiencePart] = {}
+    unit_keys = {}
+    for token in dict.fromkeys(tokens):
+        kind, _dash, rest = str(token).partition("-")
+        if token == AudiencePart.Kind.ALL:
+            found[token] = AudiencePart(kind=AudiencePart.Kind.ALL)
+        elif kind == AudiencePart.Kind.ROLE and rest in AUDIENCE_ROLES:
+            found[token] = AudiencePart(kind=AudiencePart.Kind.ROLE, role=rest)
+        elif kind == AudiencePart.Kind.UNIT and is_key(rest):
+            unit_keys[rest] = token
+        else:
+            return None
+    units = Unit.objects.filter(key__in=unit_keys).exclude(kind=UnitKind.FEDERATION).select_related("parent")
+    for unit in units:
+        found[unit_keys[unit.key]] = AudiencePart(kind=AudiencePart.Kind.UNIT, unit=unit)
+    if len(found) != len(dict.fromkeys(tokens)):
+        return None
+    return found
 
 
 @dataclass(frozen=True)

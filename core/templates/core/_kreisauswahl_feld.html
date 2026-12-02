@@ -1,0 +1,15 @@
+{% load layout %}{# Baustein „Kreisauswahl“, Feld (#387, Zielbild docs/zielbilder/teilnahmekreis.html, Ansichten 1, 3 und 5; für den Teilnahmekreis, später auch den Benachrichtigungskreis aus #151): die gewählten Bausteine als Marken, zart blau, die Art am Symbol (Organisation, Rolle, „Alle“; Nachklärung N1), bei Gruppen klein die Organisation darüber. Das Feld steht immer in einer Fläche, die Überschrift und, wo nötig, den Stift bringt (core/_teilnahmekreis.html). Mit field.action_label steht neben dem Satz der Knopf „Festlegen“ oder „Ändern“, der das Formular field.form_id mit „teilnahmekreis“ abschickt, und jede Marke hat ein × (field.removable), das sie mit „teilnahmekreis_weg“ entfernt; so geht beides ohne Skript, und die übrigen Eingaben des Formulars gehen mit (Schritt 3). Davor ein unsichtbarer Knopf, damit Enter in einem Feld weiter wie „Weiter“ abschickt (wie im Adressfeld). Ohne field.action_label (Kachel und Zusammenfassung) stehen die Marken ohne ×. In Schritt 3 ist es seit der Vorschau (Sebastian, 28.11.2026) eine eigene Fläche unter den Fristen, nicht mehr ein Kasten in ihnen. Ohne Bausteine „Noch nicht festgelegt“ und, mit field.needed, „Zum Veröffentlichen nötig.“ Marken, die die Person selbst nicht wählen dürfte (part.foreign), sind grau gestrichelt (#361, Frage 6). #}
+<div class="a-kreisfeld">
+  {% if field.action_label %}
+    <button type="submit" class="a-standardknopf" form="{{ field.form_id }}" tabindex="-1" aria-hidden="true"></button>
+    <div class="a-kreisfeld-kopf"><p class="a-kreisfeld-satz">{{ field.sentence }}</p><button type="submit" class="btn btn-zart btn-sm a-kreisfeld-knopf" name="teilnahmekreis" value="festlegen" form="{{ field.form_id }}">{% icon field.action_symbol %}{{ field.action_label }}</button></div>
+  {% else %}
+    <p class="a-kreisfeld-satz">{{ field.sentence }}</p>
+  {% endif %}
+  {% if field.parts %}
+    <ul class="a-kreismarken">{% for part in field.parts %}<li class="a-kreismarke{% if part.foreign %} ist-fremd{% endif %}">{% icon part.symbol %}<span class="a-kreismarke-name">{{ part.label }}</span>{% if part.note %}<small>{{ part.note }}</small>{% endif %}{% if field.removable %}<button type="submit" class="a-kreismarke-weg" name="teilnahmekreis_weg" value="{{ part.token }}" form="{{ field.form_id }}">{% icon "schliessen" %}<span class="sr-nur">{{ part.remove_label }}</span></button>{% endif %}</li>{% endfor %}</ul>
+  {% else %}
+    <p class="a-kreisfeld-leer">{{ field.empty }}</p>
+    {% if field.needed %}<p class="a-kreisfeld-noetig">{{ field.needed }}</p>{% endif %}
+  {% endif %}
+</div>

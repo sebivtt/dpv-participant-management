@@ -1,7 +1,7 @@
-{% load i18n %}{# Gemeinsamer Baustein für Textfelder (#111): Beschriftung, Pflicht-Hinweis, Feld und Fehler direkt darunter, mit dem Feld verknüpft. Als Suchfeld (#190) mit dem Knopf zum Abschicken rechts daneben und einem Satz darunter. Bei fachlicher Grenze darunter die Zahl der Zeichen (#215). Eingebunden mit {% textfeld form.feld %} (core/templatetags/layout.py). #}
-<div class="a-textfeld{% if button %} ist-suchfeld{% endif %}">
+{% load i18n %}{# Gemeinsamer Baustein für Textfelder (#111): Beschriftung, Pflicht-Hinweis, Feld und Fehler direkt darunter, mit dem Feld verknüpft. Als Suchfeld (#190) mit dem Knopf zum Abschicken rechts daneben und einem Satz darunter; in der Spielart „Filter“ (#387, N3) für eine Liste, die schon ganz auf der Seite steht: mit Skript filtert sie beim Tippen, und der Knopf verschwindet, ohne Skript schickt „Suchen“ das Formular des Felds ab. Bei fachlicher Grenze darunter die Zahl der Zeichen (#215). Eingebunden mit {% textfeld form.feld %} (core/templatetags/layout.py). #}
+<div class="a-textfeld{% if button %} ist-suchfeld{% endif %}{% if filters %} ist-filter" data-filtert="{{ filters }}{% endif %}">
   <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if required %} <span class="a-pflicht">{% translate "(Pflicht)" %}</span>{% endif %}</label>
-  {% if button %}<div class="a-textfeld-zeile">{{ widget }}<button type="submit" class="btn btn-primary">{{ button }}</button></div>{% else %}{{ widget }}{% endif %}
+  {% if button %}<div class="a-textfeld-zeile">{{ widget }}<button type="submit" class="btn btn-primary"{% if filters %} name="suchen" value="1"{% if form_id %} form="{{ form_id }}"{% endif %}{% endif %}>{{ button }}</button></div>{% else %}{{ widget }}{% endif %}
   {{ counter }}
   {% if errors %}<div class="invalid-feedback" id="{{ error_id }}">{{ errors|join:" " }}</div>{% endif %}
   {% if help_text %}<p class="a-textfeld-hilfe" id="{{ help_id }}">{{ help_text }}</p>{% endif %}

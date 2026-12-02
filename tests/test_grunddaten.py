@@ -42,6 +42,7 @@ from tests.test_veranstaltungen import (
     leads_of,
     open_create,
     step_form,
+    invitation_step_address,
     summary_address,
 )
 
@@ -244,10 +245,11 @@ def test_a4_wanda_legt_das_stammesthing_ohne_ort_an_und_landet_auf_der_leitungss
     assert (created.name, created.start, created.start_time, created.end, created.end_time, created.location) == (
         "Stammesthing Walhall", date(2028, 1, 14), time(18, 0), date(2028, 1, 16), time(12, 0), "")
     assert leads_of(created) == {"wanda.walhall"}
-    # Seit #380 führt „Weiter“ zur Zusammenfassung, erst „Veranstaltung speichern“ dort zur Leitungsseite.
+    # Seit #380 führt „Weiter“ zur Zusammenfassung, erst „Veranstaltung speichern“ dort zur Leitungsseite; seit #358
+    # liegt dazwischen Schritt 2 „Einladungstext“.
     assert response.status_code == 302
-    assert response.url == summary_address(created)
-    response = client.post(response.url)
+    assert response.url == invitation_step_address(created)
+    response = client.post(summary_address(created))
     assert response.url == event_address(created)
     page = client.get(response.url)
     assert short_notices(page) == [
@@ -257,7 +259,8 @@ def test_a4_wanda_legt_das_stammesthing_ohne_ort_an_und_landet_auf_der_leitungss
 
 @pytest.mark.rechtematrix("VA-02")
 def test_a5_die_liste_von_mir_geleitet_nach_beginn_mit_zeitraum_und_ort(org, pfingstlager):
-    assert rows(org.wanda) == ["Pfingstlager 2028 02.06.2028 bis 05.06.2028"]
+    # Seit #359 trägt jede Zeile rechts ihre Zustandsmarke, hier „Entwurf“.
+    assert rows(org.wanda) == ["Pfingstlager 2028 02.06.2028 bis 05.06.2028 Entwurf"]
     Event.objects.filter(pk=pfingstlager.pk).update(start_time=time(18, 0), end_time=time(12, 0),
                                                     location="Burg Ludwigstein")
     event_of(org.wanda, "Stammesthing Walhall", date(2028, 1, 14), date(2028, 1, 16))
@@ -266,8 +269,8 @@ def test_a5_die_liste_von_mir_geleitet_nach_beginn_mit_zeitraum_und_ort(org, pfi
     section = _one(_by_tag(page_tree(org.wanda, LIST), "section", aria_labelledby="h-veranstaltungen"))
     assert _visible_text(_one(_by_tag(section, "h2"))) == TITLE
     assert rows(org.wanda) == [
-        "Stammesthing Walhall 14.01.2028 bis 16.01.2028",
-        "Pfingstlager 2028 02.06.2028, 18:00 bis 05.06.2028, 12:00 · Burg Ludwigstein",
+        "Stammesthing Walhall 14.01.2028 bis 16.01.2028 Entwurf",
+        "Pfingstlager 2028 02.06.2028, 18:00 bis 05.06.2028, 12:00 · Burg Ludwigstein Entwurf",
     ]
     assert row_link(org.wanda, "Stammesthing Walhall") == event_address(Event.objects.get(name="Stammesthing Walhall"))
     # Ohne eigene Veranstaltung steht der Satz.

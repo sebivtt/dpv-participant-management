@@ -317,3 +317,22 @@ def test_jedes_symbol_ist_sauber_geschrieben():
 
     assert tags
     assert [tag for tag in tags if not re.fullmatch(r'<symbol id="i-[a-z]+" viewBox="0 0 24 24">', tag)] == []
+
+
+# #327, S13: Der Umbruch langer Wörter steht an genau einer Stelle in app.css und gilt für das ganze Tool, auf
+# Seiten und in Dialogen; eine neue Seite braucht nichts Eigenes. Was der Browser daraus macht, zeigt
+# rauchtests/test_fehlerklassen.py.
+def test_umbruch_langer_woerter_steht_an_einer_stelle_fuer_das_ganze_tool():
+    css = re.sub(r"/\*.*?\*/", "", (BASE_DIR / "core" / "static" / "core" / "app.css").read_text(), flags=re.S)
+    rules = re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+
+    wrapping = [(selector.strip(), body) for selector, body in rules if re.search(r"overflow-wrap|hyphens|word-break", body)]
+
+    # Felder zum Schreiben (der Editor Trix und mehrzeilige Textfelder) stehen eigens da: Sie trennen nicht, sie brechen
+    # nur um; dem Editor gibt der Browser außerdem einen eigenen Wert (Befund M2 der unabhängigen Prüfung: textarea).
+    assert [selector for selector, _ in wrapping] == ["html", "[contenteditable], textarea"], wrapping
+    page, field = (body for _, body in wrapping)
+    for body in (page, field):
+        assert re.search(r"(?<![-\w])overflow-wrap:\s*anywhere", body), body
+    assert re.search(r"(?<![-\w])hyphens:\s*auto", page), page
+    assert re.search(r"(?<![-\w])hyphens:\s*manual", field), field

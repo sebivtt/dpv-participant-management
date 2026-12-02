@@ -62,7 +62,9 @@ def _nichts_rutscht(page: Page, text: str, lang: bool = True, spot: int = 0) -> 
     assert now["lang"] == lang, "Die Seite muss länger als der Bildschirm sein" if lang else "Die Seite muss ganz zu sehen sein"
     most = page.evaluate("Math.round(document.scrollingElement.scrollHeight - innerHeight)")
     assert first["scroll"] == 0 and now["scroll"] == min(spot, most), (first, now, spot)
-    assert now["top"] == first["top"] - now["scroll"], (first, now)
+    # Bis auf ein Zehntel Pixel: Firefox rechnet in Sechzigstel-Pixeln, und als Kommazahl gerechnet ergibt etwa
+    # 513,6 - 611 nicht genau den gemessenen Wert -97,4 (auf „Verband“ seit #438, GitHub, Firefox am PC).
+    assert now["top"] == pytest.approx(first["top"] - now["scroll"], abs=0.1), (first, now)
 
     # Szenario 5: Auch wenn sie nach rund 6 Sekunden verschwindet, rutscht nichts.
     _later(page, 6500)

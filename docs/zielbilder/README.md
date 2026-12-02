@@ -32,6 +32,7 @@ Die Dateien liegen unverändert so im Repo, wie Sebastian sie geliefert hat; sie
     - **Ohne Skript** bleibt das einfache Formular aus #111: Eingabe mit „Speichern“ darunter, ohne Knopf zum Leeren und ohne „Verwerfen“.
     - **Lange Namen** brechen in Ruhe um wie in Punkt 8, statt mit „…“ abgeschnitten zu werden.
     - **Fehler am Feld** (mehr als 50 Zeichen; seit #214 mehr als 30) steht rot unter dem Feld, das offen bleibt; das Zielbild zeigt keinen Fehler.
+11. **Abstand zwischen den Flächen** (#438): 20 statt 18 Pixel, nach der Regel „Flächen untereinander“ (`docs/gestaltung.md`, Abschnitt „Flächen untereinander“).
 
 
 ### Vorbild für den Regler der Einwilligung (#98)
@@ -97,6 +98,7 @@ Der Regler bei „Profil freigeben“ (CSS-Klasse `toggle`) ist Vorbild für den
 7. **Pfad und Organisationen** sind Links mit eigener Adresse statt Knöpfen, damit jede Organisation ihre eigene Adresse hat (#189).
 8. **Navigation und Fußbereich** kommen wie auf jeder Seite aus dem Tool; der Punkt „Organisation“ ist hervorgehoben wie jeder aktive Punkt.
 9. **Höhe der Gliederung:** Im Zielbild richtet sie sich nach der Seite rechts. Im Tool ist sie am PC so hoch wie der Bildschirm abzüglich des Rands und bleibt beim Rollen stehen, damit sie beim Wechsel zwischen Seiten nicht springt (Sebastian, 28.10.2026, beim Testen von #189).
+10. **Abstand zwischen Kopf und Flächen** (#438): 20 statt 16 Pixel, nach der Regel „Flächen untereinander“ (`docs/gestaltung.md`, Abschnitt „Flächen untereinander“); ebenso auf der Seite „Verband“.
 
 ### Abweichungen des Dialogs „… benennen“ vom Zielbild (#190)
 
@@ -211,8 +213,8 @@ Alle folgen daraus, dass die Seite die Bausteine aus dem Bausteinkatalog einbind
 #379 baut Ansicht 1 nur mit „Von mir geleitet“ und von Ansicht 6 den Kopf und die Kachel „Grunddaten“; dazu Uhrzeiten und Ort im Dialog „Veranstaltung erstellen“.
 
 1. **Plus weiß** (E1 aus #356): „Veranstaltung erstellen“ ist der Knopf der „Überschrift einer Fläche“ mit weißem Plus, wie im Zielbild; die frühere Regel „Sonnengelb für das Symbol von ‚Veranstaltung erstellen‘“ in `docs/gestaltung.md` gilt nicht mehr (`docs/entscheidungen.md`, 17.11.2026, #379).
-2. **Noch nicht gebaut, kommt mit seinem Issue:** Zustandsmarken, gestrichelte und graue Zeilen (#359), „Für mich ausgeschrieben“ (#362), Zustand, „Einladung ansehen“ und „Veröffentlicht“ auf der Leitungsseite (#359, #362), die übrigen Kacheln (#358, #360, #361, #151, #357), die Adresse unter dem Ort (#163, seit dem 18.11.2026 gebaut, Abschnitt „Adressfeld“). Was fehlt, fehlt ganz, ohne Platzhalter.
-3. **Kachel allein:** Solange „Grunddaten“ die einzige Kachel ist, steht sie am PC in der linken Spalte, rechts bleibt frei; schmal steht sie über die ganze Breite.
+2. **Noch nicht gebaut, kommt mit seinem Issue:** Zustandsmarken, gestrichelte und graue Zeilen (#359, seit dem 26.11.2026 gebaut, Abschnitt unten), „Für mich ausgeschrieben“ (#362), „Einladung ansehen“ auf der Leitungsseite (#362; Zustand und „Veröffentlicht“ seit dem 26.11.2026 gebaut, #359), die übrigen Kacheln (#358, seit dem 26.11.2026 gebaut, Abschnitt „Einladungstext“; #360, seit dem 27.11.2026 gebaut, Abschnitt unten; #361, seit dem 28.11.2026 mit #387 gebaut, Abschnitt „Teilnahmekreis“; #151, #357), die Adresse unter dem Ort (#163, seit dem 18.11.2026 gebaut, Abschnitt „Adressfeld“). Was fehlt, fehlt ganz, ohne Platzhalter.
+3. **Kachel allein:** Solange „Grunddaten“ die einzige Kachel ist, steht sie am PC in der linken Spalte, rechts bleibt frei; schmal steht sie über die ganze Breite. Seit #360 steht rechts daneben die Kachel „Anmeldung“.
 4. **Bausteine statt nachgebautem Aussehen:** die Zeilen der Liste als neuer Baustein „Veranstaltung in einer Liste“, die Kachel als Fläche mit „Überschrift einer Fläche“ und „Bearbeiten-Symbol“, Beginn und Ende als neuer Baustein „Kalenderblätter“, die Felder im Dialog als „Textfeld“ und „Datumsfeld“ mit Uhrzeit (Sebastian, 17.11.2026, [Kommentar in #379](https://github.com/sebivtt/dpv-participant-management/issues/379#issuecomment-6956297747)). Der Stift öffnet einen Dialog mit eigener Adresse, den das Zielbild nicht zeigt.
 5. **Vorleseprogramme** hören vor den Kalenderblättern „Beginn:“ und „Ende:“ und vor dem Ort „Ort:“; sichtbar ist das nicht.
 6. **Beschriftung „Ort“** (seit #163 „Bezeichnung“ in einer eigenen Fläche „Ort“, Abschnitt „Adressfeld“) ohne „(freiwillig)“: Freiwillige Felder stehen ohne Zusatz (`docs/gestaltung.md`, „Textfelder“; Sebastian bei der Vorschau, 17.11.2026: „Nur „Ort““). Beim Datum steht „(Pflicht, Uhrzeit freiwillig)“ wie im Zielbild, weil ein Feld dort beides enthält.
@@ -224,13 +226,54 @@ Alle folgen daraus, dass die Seite die Bausteine aus dem Bausteinkatalog einbind
 
 #380 baut die Ansichten 2 (Schritt 1 „Grunddaten“), 5 (Zusammenfassung) und 5b (Dialog „Anlegen abbrechen?“).
 
-1. **Zwei Schritte statt vier:** „Schritt 1 Grunddaten · Schritt 2 Zusammenfassung“; „Einladungstext“ und „Anmeldung“ (Ansichten 3 und 4) bringen ihre Issues (#358, #360, #361, #151) und fügen sich dazwischen ein. Die Zusammenfassung zeigt deshalb nur die Grunddaten.
+1. **Zwei Schritte statt vier:** „Schritt 1 Grunddaten · Schritt 2 Zusammenfassung“; „Einladungstext“ und „Anmeldung“ (Ansichten 3 und 4) bringen ihre Issues (#358, #360, #361, #151) und fügen sich dazwischen ein. Die Zusammenfassung zeigt deshalb nur die Grunddaten. Seit dem 26.11.2026 ist „Einladungstext“ Schritt 2 und die Zusammenfassung Schritt 3 mit dem Einladungstext unter den Grunddaten (#358, Abschnitt „Einladungstext“). Seit dem 27.11.2026 sind es vier Schritte wie im Zielbild, mit „Anmeldung“ als Schritt 3 (#360, Abschnitt unten).
 2. **„Zurück“ auch auf der Zusammenfassung** (Frage 4 aus #29, `docs/entscheidungen.md`, 17.11.2026, #380, Nr. 2), blau umrandet zwischen „Abbrechen“ und „Veranstaltung speichern“.
 3. **Grunddaten als Kalenderblätter** wie in der Kachel der Leitungsseite statt der Liste mit Name, Zeitraum und Ort (Sebastian, 17.11.2026: „Kalenderblätter“); der Name steht oben im Kopf.
 4. **Beschriftung „Ort“** (seit #163 „Bezeichnung“ in einer eigenen Fläche „Ort“, Abschnitt „Adressfeld“) ohne „(freiwillig)“, wie in #379 (Sebastian, 17.11.2026: „Nur „Ort““); kein Satz zu den vorausgefüllten Uhrzeiten (wie #379, Nr. 8); keine Adresse unter dem Ort (#163; seit dem 18.11.2026 gebaut, Abschnitt „Adressfeld“).
 5. **Satz im Dialog** „Sommerfahrt 2028 ist als Entwurf gespeichert. …“ ohne „bis Schritt 3“, wie im Text von #380. Darf die Person nicht löschen (Mitleitung, Anmeldung), stehen nur „Entwurf speichern“ und der Satz ohne „oder ihn löschen“.
 6. **Kopf von Schritt 1:** „Veranstaltung erstellen“ wie im Zielbild; für einen gespeicherten Entwurf (nach „Zurück“ oder dem Stift) sein Name mit „Entwurf · Veranstaltung erstellen“ wie auf der Zusammenfassung.
 7. **Stift** mit dem Baustein „Bearbeiten-Symbol“; Vorleseprogramme hören „Grunddaten ändern“. Er führt zu Schritt 1, nicht zu einem Dialog.
+
+### Abweichungen vom Zielbild (#359)
+
+#359 baut in Ansicht 1 Zustandsmarken und Zeilen unter „Von mir geleitet“, in Ansicht 6 die Fläche „Zustand“ und die Rückfragen der Ansichten 6b und 6d; der Kopf nach dem Veröffentlichen (6c) zeigt „Angekündigt“.
+
+1. **Symbol statt Punkt** in jeder Zustandsmarke (#356 N3, „Regel gilt, Symbol dazu“): „Entwurf“ Blatt, „Angekündigt“ Megafon, „Läuft“ Abspielzeichen, „Beendet“ Zielfahne; die Farben wie im Zielbild.
+2. **Schalter als eigener Baustein** „Schalter mit Rückfrage“ (Sebastian, 26.11.2026: „Neuer Baustein“, [Kommentar in #359](https://github.com/sebivtt/dpv-participant-management/issues/359#issuecomment-7185965936)); Aussehen wie im Zielbild, der Titel „Veröffentlicht“ rechts neben dem Schalter.
+3. **Noch nicht gebaut, kommt mit seinem Issue:** „Einladung ansehen“ (#362); in Satz und Rückfrage der Name des Teilnahmekreises (#361; den Teilnahmekreis gibt es seit dem 28.11.2026, #387, Abschnitt „Teilnahmekreis“, im Satz unter der Marke nennt ihn #362) und der Beginn der Anmeldung (#360, seit dem 27.11.2026 gebaut, Abschnitt unten), daher „Die Veranstaltung ist veröffentlicht.“ statt „Sichtbar für Stamm Walhall. …“ (6c) und „Danach sieht der Teilnahmekreis die Einladung.“ ohne Namen (6b); „Anmeldung offen“, „Geschlossen“ und die Frist unter der Marke (#360, ebenso gebaut). Was fehlt, fehlt ganz, ohne Platzhalter.
+4. **Ohne Hinweis auf P4** in der Rückfrage „… zurücknehmen?“: Der graue Satz „Was mit bestehenden Anmeldungen geschieht, kommt mit P4 (#366).“ ist eine Notiz des Zielbilds, kein Text des Tools.
+5. **Fehler in der Rückfrage:** Lehnt der Server ab (Beginn vorbei, schon begonnen), bleibt die Rückfrage offen und zeigt den Satz als Fehlermeldung oben; das Zielbild zeigt diesen Fall nicht.
+
+### Abweichungen vom Zielbild (#360)
+
+#360 baut in Ansicht 4 die Gruppe „Fristen“, in Ansicht 5 den Abschnitt „Anmeldung“ mit den Fristen, in Ansicht 6 die Kachel „Anmeldung“, in Ansicht 1 die Frist unter der Marke und in 6b und 6c die Sätze zur Anmeldung.
+
+1. **Fristen freiwillig und ohne Uhrzeit** (Klärung von #360, Fragen 1 bis 3), abweichend vom Hinweis in Ansicht 4; die Felder stehen ohne „(freiwillig)“, wie alle freiwilligen Felder (`docs/gestaltung.md`, „Textfelder“).
+2. **Schritt 3 nur mit „Fristen“:** Teilnahme- und Benachrichtigungskreis (Ansicht 4) bringen #361 und #151; im Abschnitt „Anmeldung“ der Zusammenfassung fehlen sie ebenso. Den Teilnahmekreis gibt es seit dem 28.11.2026 als eigene Fläche unter den Fristen, in der Zusammenfassung als eigene Kachel (#387, Abschnitt „Teilnahmekreis“). Was fehlt, fehlt ganz, ohne Platzhalter.
+3. **Zusammenfassung wie die Leitungsseite:** die Fläche „Anmeldung“ genau wie die Kachel der Leitungsseite, mit der Zeitleiste statt „Anmeldung 01.02.2028 bis 30.04.2028“ und „Änderungsschluss 07.05.2028“, neben „Grunddaten“, der Einladungstext darunter, statt aller Abschnitte untereinander (Vorschau, Sebastian, 27.11.2026: „Neben Grunddaten“ und Zeitleiste wie auf der Leitungsseite; so auch bei den Grunddaten, #380, Nr. 3).
+4. **Symbol statt Punkt** in den neuen Zustandsmarken wie in #359, Nr. 1: „Anmeldung offen“ offenes Schloss, „Geschlossen“ Schloss; die Farben wie im Zielbild.
+5. **„Heute“ wandert mit:** Im Zielbild steht „Heute“ am 05.01.2028 oben; in der Kachel steht es immer vor der nächsten Frist ab heute, sonst hinter der letzten eingetragenen. Fristen ohne Tag zeigen grau, was dann gilt. Vergangene Fristen haben einen zart grünen Punkt mit dunkelgrünem Haken, den das Zielbild nicht zeigt (Vorschau, Sebastian, 27.11.2026).
+6. **Ohne Fettdruck** in der Rückfrage (6b): „Die Anmeldung öffnet am 01.02.2028 und läuft bis 30.04.2028.“ steht als schlichter Satz, wie die übrigen Sätze der Rückfragen.
+7. **Dialog „Anmeldung bearbeiten“** mit eigener Adresse, den das Zielbild nicht zeigt; darin dieselben Felder wie in Schritt 3. Vorleseprogramme hören am Stift „Anmeldung bearbeiten“, auf der Zusammenfassung „Anmeldung ändern“.
+
+## Einladungstext
+
+- **Datei:** [`einladungstext.html`](einladungstext.html)
+- **Stand:** 17.11.2026, der grobe Entwurf 2 aus der Klärung von #358 (`grober-entwurf-einladungstext-2.html`), nach Sebastians Anmerkung zu Entwurf 1 (Zahl der Zeichen); Sebastian: „Perfekt - passt genau so!“ ([Kommentar „Zielbild (17.11.2026)“](https://github.com/sebivtt/dpv-participant-management/issues/358#issuecomment-6950910175), Datei unverändert daraus), eingespielt mit #358.
+- **Prüfsumme (SHA-256):** `ca32a675f7265f55d64aa2fe4e6746a669a1824caa63f66b168ed7ae2412d468`
+- **Inhalt der Datei:** nur erfundene Personen, Adressen und Nummern (Wanda, „wanda@example.org“, „0000 000000“ …); „Burg Ludwigstein“ wie im Zielbild „Veranstaltung“. Nichts von fremden Servern, kein Skript, Systemschrift, die Symbole stehen in der Datei.
+- **Orientierung, keine Anforderung.** Geklärt in #358 ([Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/358#issuecomment-6951036238), N1 und N2; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/358#issuecomment-6951036732)). Es zeigt den Baustein „Editor“ und den Einladungstext: 1 Schritt 2, 2 Link setzen, 3 zu lang, 4 Zusammenfassung, 5 Kachel, 6 Dialog, 7 gleichzeitig geändert, 8 ohne JavaScript, 9 am Handy. Für die umgebenden Seiten gilt das Zielbild „Veranstaltung“.
+
+### Abweichungen vom Zielbild (#358)
+
+1. **Beschriftung ohne „(freiwillig)“** (N1: „Wie die Regel“): nur „Einladungstext“, wie jedes freiwillige Feld.
+2. **Meldung nach dem Speichern als kurze Meldung** (#186) unten statt der blauen Zeile oben (Nachklärung, „Folgt aus geltenden Regeln“).
+3. **Hinweis „inzwischen geändert“** im Baustein „Meldungen“, Art Warnung (#165), mit Symbol und vorgelesenem „Warnung:“, statt des gelben Kastens ohne Symbol (Ansicht 7).
+4. **Drei Schritte statt vier:** „Schritt 3 Anmeldung“ kommt mit seinem Issue (#360); bis dahin ist die Zusammenfassung Schritt 3. Seit dem 27.11.2026 sind es vier (Abschnitt „Veranstaltung“, Abweichungen #360). Die Zusammenfassung zeigt den Abschnitt „Einladungstext“ als Fläche mit Info-Symbol wie die Kachel der Leitungsseite und unter den Grunddaten aus #380.
+5. **Fehler bei einer anderen Adresse für einen Link:** Erlaubt Trix eine Adresse im Feld „Adresse“ nicht, wird das Feld rot und darunter steht „Bitte gib eine Adresse mit https, http, mailto oder tel ein.“; das Zielbild zeigt diesen Fall nicht.
+6. **Ohne JavaScript** steht im Textfeld die Formatierung, wie der Editor sie speichert: Absätze als `<div>` statt `<p>`, durchgestrichen als `<del>` statt `<s>`, die Überschrift als `<h3>` statt `<h2>`; von Hand eingegebenes `<p>`, `<s>` und `<h2>` geht ebenso.
+7. **Satz „Ohne JavaScript …“ grau** in der Art eines Hinweises unter dem Feld und mit ihm verknüpft, wie die Zeile unter einem Suchfeld.
+8. **Feld für einen Link schwebt unter dem gewählten Text** (Vorschau, Sebastian, 26.11.2026: „Ansonsten würde ich hier gerne dieses Feld genau unter dem gewählten Text haben wollen, dass über allem anderen schwebt“), im Aussehen wie die Knöpfe beim Fahrtennamen, statt als Leiste unter der Knopfleiste (Ansicht 2); darin rechtsbündig „Link setzen“ und „Verwerfen“ (Runde 2: „Die Buttons für das Link hinzufügen etc. bitte rechtsbündig.“), bei einem schon gesetzten Link „Link entfernen“ statt „Verwerfen“.
 
 ## Adressfeld
 
@@ -252,3 +295,47 @@ Alle folgen daraus, dass die Seite die Bausteine aus dem Bausteinkatalog einbind
 8. **Eigene Fläche „Ort“** (Vorschau, Sebastian, 18.11.2026, „Eigene Fläche“): Die Bezeichnung steht nicht über der Linie wie im Zielbild, sondern zusammen mit der Adresse in einer eigenen Fläche „Ort“ mit Ortssymbol und heißt „Bezeichnung“;  Im Dialog des Stifts ist es ein eigener Abschnitt „Ort“.
 9. **Dichter als im Zielbild nötig** (Vorschau: „Die Felder der Suche sind insgesamt sehr weit auseinander“): die Zahl der Zeichen unter ihrem Feld in derselben Zeile wie die Beschriftung des Felds darunter (Runde 3: „sodass sich die zählung und der Titel des darunterliegenden Feldes eine Zeile teilen“), kleinere Abstände.
 10. **Ganze Trefferzeile** (Vorschau: „wenn ich auf die Adresszeile klicken kann um die adresse zu übernehmen“): Ein Klick irgendwo in die Zeile übernimmt; mit der Tastatur weiter über „Übernehmen“.
+
+## Kreise
+
+- **Datei:** [`kreise.html`](kreise.html)
+- **Stand:** 17.11.2026, Entwurf Fassung 4 aus der Klärung von #141 nach Sebastians Anmerkungen zu den Fassungen 1 bis 3; Sebastian: „Passt. So übernehmen bitte“ ([Kommentar „Zielbild (17.11.2026)“](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6951024403), Datei unverändert daraus), eingespielt mit #381.
+- **Prüfsumme (SHA-256):** `99cc6465246f36f0f433d569d0e600a8ebc790d6d8f36d5559f0fa789cef36c9`
+- **Inhalt der Datei:** nur erfundene Personen (Tom, Svea, Wilma, Anton, Finn, Wanda, Otto) mit Mails unter „example.org“. Nichts von fremden Servern; die einzige Adresse ist der Namensraum von SVG. Band, Hinweiskasten und „Zum Ausprobieren“ gehören nicht zur Seite.
+- **Orientierung, keine Anforderung.** Geklärt in #381 ([Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6951072934), N1 und N2; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/381#issuecomment-6945396247)). Es zeigt Teil A (#381: Startseite, „Kreise“, Seite eines Kreises, „Kreis anlegen“, „Person einladen“, „Zurücknehmen“) und Teil B (#382: Bearbeiten, Verwalten geben und wegnehmen, Entfernen, Verlassen, Auflösen, Austreten). Der gelb gestrichelte Platz „Öffentliche Kreise“ kommt erst mit #364 (P9).
+
+### Abweichungen vom Zielbild (#381)
+
+1. **„Offene Einladungen“ ohne die graue Zeile „eingeladen von …“** (Sebastian, 27.11.2026, U2: „Ohne die Zeile“): Der Baustein „Person in einer Liste“ hat dafür keinen Platz; die Zeile zeigt Name, Fahrtenname und „Zurücknehmen“.
+2. **Beschriftungen wie im Baustein „Textfeld“:** „Name (Pflicht)“ und „Beschreibung“ ohne „(freiwillig)“; die Zahl der Zeichen als „12/60“ rechts unter dem Feld statt „12 von 60 Zeichen“ (vorgelesen wird „12 von 60 Zeichen“).
+3. **„Kein Konto gefunden …“ als Warnung** wie im Dialog „Person mit Konto aufnehmen“, statt als Information.
+4. **Die Marke „Verwaltend“** im Aussehen der Rollenmarke von „Person in einer Liste“, auch im Baustein „Eintrag zum Öffnen“.
+5. **Abstände zwischen den Flächen** von 20 Pixeln wie zwischen den Kacheln einer Veranstaltung (Vorschau, Sebastian, 27.11.2026: „kein Abstand zwischen den Blöcken“).
+6. **„Zur Einladung“ als zarter Knopf** rechtsbündig im Hinweis der Startseite (Runde 3: „rechtsbündig im Feld“) statt als Link im Text (Vorschau, Sebastian, 27.11.2026: „wäre cool, wenn das ein Button wäre“).
+7. **Einladung ohne blauen Streifen links** (Vorschau, Sebastian, 27.11.2026: „der Blau sonderrand links kann weg“).
+8. **Eingeladene sehen die Seite des Kreises** mit Name und Beschreibung im Kopf und darunter die Fläche „Einladung“ mit „Ablehnen“ und „Annehmen“ wie auf der Seite „Kreise“, statt der Überschrift „Einladung“; Mitglieder sehen sie weiter nicht (Vorschau, Sebastian, 27.11.2026).
+
+## Teilnahmekreis
+
+- **Datei:** [`teilnahmekreis.html`](teilnahmekreis.html)
+- **Stand:** 17.11.2026, grober Entwurf 3 der KI aus der Klärung von #361 nach Sebastians Anmerkungen zu den Entwürfen 1 und 2; Sebastian: „Ja, als Zielbild“ ([Kommentar „Zielbild (17.11.2026)“](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951241344), Datei unverändert daraus), eingespielt mit #387.
+- **Prüfsumme (SHA-256):** `94f93f6801c4ba5b2fbd666827eba1ce508c5e6d8e92b4f9deead27f527aa15c`
+- **Inhalt der Datei:** nur erfundene Personen, Organisationen und Kreise (Wanda, Tom, Fiete, Bruno, Vera; Boreas, Walhall, Zugvögel, Mosaik; „Planungsteam“); „Burg Ludwigstein“ wie im Zielbild von #356. Nichts von fremden Servern, die Symbole stehen in der Datei, die Schrift ist die Systemschrift.
+- **Orientierung, keine Anforderung.** Geklärt in #361 und #387 ([Nachklärung nach dem Zielbild](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951242134), N1 bis N4; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/387#issuecomment-6951240676)). Es gilt auch für den Benachrichtigungskreis (#151) mit dessen Regeln und zeigt Teil A (#387) und Teil B (#388, Kreise).
+
+### Abweichungen vom Zielbild (#387)
+
+#387 baut alle Ansichten außer den Kreisen: Schritt 3 (Ansichten 1 und 3), den Dialog „Teilnahmekreis festlegen“ (2, 4, 4b, 6, 9), die Kachel (5), die Rückfrage beim Ändern (7) und die Ablehnungen (8).
+
+1. **Ohne Kreise:** die Liste „Kreise“ (2, 2b, 4, 4b, 6, 9) und die Kreis-Marken bringt Teil B (#388). Was fehlt, fehlt ganz, ohne Platzhalter.
+2. **Alle Marken zart blau,** die Art am Symbol (Organisation, Rolle, Weltkugel für „Alle“), statt lila Kreis-Marken (Nachklärung N1, „Alle blau, Symbol“).
+3. **Der Dialog ist der Baustein „Dialog“** in seiner breiten Form, mittig mit Rand und als Ganzes rollend, ohne feste Knopfzeile mit „1 gewählt“ am Handy (Ansicht 9; Nachklärung N2, vorgemerkt in #386).
+4. **„Organisation suchen“ als Baustein „Suchfeld“** in der neuen Spielart „Filter“ (Nachklärung N3): die Beschriftung über dem Feld statt im Feld mit Lupe; mit Skript filtert die Liste beim Tippen, ohne Skript steht rechts „Suchen“. Findet die Suche nichts, steht „Keine Organisation gefunden.“
+5. **Der Baum ist ganz aufgeklappt,** auch für Tom und Fiete (Ansichten 4 und 6): Stämme lassen sich nicht einzeln zuklappen, „· 3 Gruppen“ und das Zeichen › fehlen; das Suchfeld hilft bei vielen Organisationen. „Mein Bund: Pfadfinderbund Boreas“ nennt den Bund mit seinem ganzen Namen statt „Mein Bund: Boreas“.
+6. **Tastatur:** Tab springt von Kästchen zu Kästchen, die Leertaste setzt das Häkchen; Pfeiltasten wandern nicht durch die Liste (Hinweis zu Ansicht 9).
+7. **Schritt 3 ohne Benachrichtigungskreis:** Die zweite Fläche bringt #151. „Festlegen“, „Ändern“ und × speichern die Fristen darüber mit, wie „Weiter“, damit nichts Eingetragenes verloren geht.
+8. **Wortlaute ohne Artikel vor dem Namen,** wie in den übrigen Sätzen zu Veranstaltungen: „Sommerfahrt 2028 hat noch keinen Teilnahmekreis. Lege ihn fest, bevor du die Veranstaltung veröffentlichst.“ (Ansicht 8), „Pfingstlager 2028 ist veröffentlicht. Die Änderung wirkt sofort:“ (7); im Dialog „Wähle, wer die Veranstaltung sehen und sich anmelden darf. …“ mit dem Namen als Zeile unter dem Titel (2).
+9. **Rückfrage zum Veröffentlichen ohne Teilnahmekreis** (Ansicht 8) zeigt nur die Meldung und „Teilnahmekreis festlegen“, ohne die Sätze „Danach sieht der Teilnahmekreis die Einladung.“ und zur Anmeldung.
+10. **„Gewählt:“ ohne Auswahl** zeigt „noch nichts“; das Zielbild zeigt diesen Fall nicht. Ohne Zuordnung stehen im Dialog keine Listen, nur das Gewählte zum Entfernen (TG4).
+11. **Marken in der Zusammenfassung** stehen in einer eigenen Kachel „Teilnahmekreis“ neben „Anmeldung“, wie auf der Leitungsseite (wie #360, Nr. 3), mit dem Stift zu Schritt 3.
+12. **Schritt 3: eigene Fläche statt Kasten** (Ansichten 1 und 3): Der Teilnahmekreis steht als eigene Fläche mit Überschrift und Symbol „Personen“ unter der Fläche „Fristen“, wie der Ort in Schritt 1; „Festlegen“ oder „Ändern“ steht rechts neben dem Satz statt neben dem Titel (Sebastian bei der Vorschau am 28.11.2026: „Ich würde den Teilnahmekreis gerne als eine eigene Kachel behandeln und nicht in die Fristen integrieren“).

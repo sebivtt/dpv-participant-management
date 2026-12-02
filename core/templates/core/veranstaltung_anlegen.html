@@ -2,13 +2,15 @@
 {% load i18n layout %}
 {% block title %}{{ title }} · {% translate "DPV Anmeldetool" %}{% endblock %}
 {% block content %}
-  {# Anlegen einer Veranstaltung in Schritten (#380, Zielbild docs/zielbilder/veranstaltung.html, Ansichten 2, 5 und 5b; Abweichungen in docs/zielbilder/README.md). Oben der Kopf: „Veranstaltung erstellen“, für einen gespeicherten Entwurf sein Name mit „Entwurf · Veranstaltung erstellen“. Darunter die Fortschrittsanzeige. Schritt 1 „Grunddaten“ zeigt die Felder aus #379 (Baustein „Textfeld“ und „Datumsfeld“ mit Uhrzeit, bei der Nachfrage zur Dauer der „Schalter“), darunter seit #163 das „Adressfeld“ mit „Adresse suchen“; Schritt 2 „Zusammenfassung“ die Grunddaten wie die Kachel der Leitungsseite (Baustein „Kalenderblätter“, Sebastian am 17.11.2026 statt der Liste aus dem Zielbild), mit dem Stift zurück zu Schritt 1. Unten links „Abbrechen“, rechts ab dem zweiten Schritt „Zurück“ und der Hauptknopf („Weiter“, „Veranstaltung speichern“). Ohne Skript bedienbar: jeder Schritt und der Dialog „Anlegen abbrechen?“ haben eine eigene Adresse. #}
+  {# Anlegen einer Veranstaltung in Schritten (#380, Zielbild docs/zielbilder/veranstaltung.html, Ansichten 2, 5 und 5b; Abweichungen in docs/zielbilder/README.md). Oben der Kopf: „Veranstaltung erstellen“, für einen gespeicherten Entwurf sein Name mit „Entwurf · Veranstaltung erstellen“. Darunter die Fortschrittsanzeige. Schritt 1 „Grunddaten“ zeigt die Felder aus #379 (Baustein „Textfeld“ und „Datumsfeld“ mit Uhrzeit, bei der Nachfrage zur Dauer der „Schalter“), darunter seit #163 das „Adressfeld“ mit „Adresse suchen“; Seit #358 Schritt 2 „Einladungstext“ mit dem Baustein „Editor“ (Zielbild docs/zielbilder/einladungstext.html, Ansichten 1 bis 3 und 8); hat inzwischen ein zweites Fenster gespeichert, steht die Warnung darüber (G2). Seit #360 Schritt 3 „Anmeldung“ mit der Gruppe „Fristen“ (Zielbild Ansicht 4), seit #387 darunter dem Teilnahmekreis als eigener Fläche; die Zusammenfassung zeigt ihn als Kachel mit dem Stift zu Schritt 3. Schritt 4 „Zusammenfassung“ die Grunddaten wie die Kachel der Leitungsseite (Baustein „Kalenderblätter“, Sebastian am 17.11.2026 statt der Liste aus dem Zielbild), mit dem Stift zurück zu Schritt 1, darunter den Abschnitt „Einladungstext“ mit den ersten höchstens 300 Zeichen und dem Stift zu Schritt 2 (Ansicht 4). Unten links „Abbrechen“, rechts ab dem zweiten Schritt „Zurück“ und der Hauptknopf („Weiter“, „Veranstaltung speichern“). Ohne Skript bedienbar: jeder Schritt und der Dialog „Anlegen abbrechen?“ haben eine eigene Adresse. #}
   {% for message in messages %}{% kurzmeldung message.level_tag text=message.message %}{% endfor %}
   <div class="a-kopf"><h1>{{ title }}</h1>{% if head_line %}<p>{{ head_line }}</p>{% endif %}</div>
   {% include "core/_fortschritt.html" %}
   <form method="post" action="{{ action }}" id="{{ form_id }}" novalidate>
     {% csrf_token %}{% for name, value in hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
     {% if step == 1 %}
+      {# Grunddaten und Ort im Baustein „Flächen untereinander“ (#438, Frage 5); vorher setzte .a-ort-flaeche die 20 Pixel selbst. #}
+      {% include "core/_flaechen_auf.html" %}
       <section class="a-flaeche" aria-labelledby="h-schritt">
         <h2 class="sr-nur" id="h-schritt">{{ steps.0.name }}</h2>
         {% if conflict %}{% meldung "error" text=conflict live=True %}{% endif %}
@@ -22,6 +24,23 @@
         {% textfeld event_form.location %}
         {% adressfeld event_form address %}
       </section>
+      {% include "core/_flaechen_zu.html" %}
+    {% elif step == 2 %}
+      <section class="a-flaeche" aria-labelledby="h-schritt">
+        <h2 class="sr-nur" id="h-schritt">{{ steps.1.name }}</h2>
+        {% if conflict %}{% meldung "warning" text=conflict live=True %}{% endif %}
+        {% editor invitation_form.invitation_text %}
+      </section>
+    {% elif step == 3 %}
+      {# Schritt 3 „Anmeldung“ (#360, Zielbild Ansicht 4): die Gruppe „Fristen“, seit #387 darunter der Teilnahmekreis als eigene Fläche (Vorschau, Sebastian, 28.11.2026); den Benachrichtigungskreis bringt #151. #}
+      <section class="a-flaeche" aria-labelledby="h-fristen">
+        <h2 class="sr-nur" id="h-schritt">{{ steps.2.name }}</h2>
+        {% include "core/_flaechenkopf.html" with symbol="kalender" title=deadlines_title heading_id="h-fristen" %}
+        {% if conflict %}{% meldung "error" text=conflict live=True %}{% endif %}
+        <div class="a-felder-nebeneinander">{% datumsfeld deadlines_form.registration_opens %}{% datumsfeld deadlines_form.registration_closes %}{% datumsfeld deadlines_form.changes_close %}</div>
+      </section>
+      {# Seit #387 der Teilnahmekreis (Baustein „Kreisauswahl“, Zielbild docs/zielbilder/teilnahmekreis.html, Ansichten 1 und 3) als eigene Fläche unter den Fristen. #}
+      {% include "core/_teilnahmekreis.html" with audience=audience_area %}
     {% else %}
       <div class="a-kacheln">
         <section class="a-flaeche a-kachel" aria-labelledby="h-grunddaten">
@@ -29,14 +48,25 @@
           {% include "core/_flaechenkopf.html" with symbol="kalender" title=basics_title heading_id="h-grunddaten" %}
           {% include "core/_kalenderblaetter.html" %}
         </section>
+        {# Abschnitt „Anmeldung“ (#360, Zielbild Ansicht 5; seit der Vorschau, Sebastian, 27.11.2026, wie die Kachel der Leitungsseite neben „Grunddaten“ und mit dem Baustein „Zeitleiste“); der Stift führt zu Schritt 3. #}
+        <section class="a-flaeche a-kachel" aria-labelledby="h-anmeldung">
+          {% include "core/_stift.html" with href=signup_href label=signup_change %}
+          {% include "core/_flaechenkopf.html" with symbol="kalender" title=signup_title heading_id="h-anmeldung" %}
+          {% include "core/_zeitleiste.html" %}
+        </section>
+        {% include "core/_teilnahmekreis.html" %}
       </div>
+      {% include "core/_einladungstext.html" %}
     {% endif %}
     <div class="a-schritt-knoepfe">
       <a class="btn btn-zart" href="{{ cancel_href }}">{{ cancel_label }}</a>
       <div class="a-schritt-rechts">{% if back_href %}<a class="btn btn-outline-primary" href="{{ back_href }}">{{ back_label }}</a>{% endif %}<button type="submit" class="btn btn-primary">{{ submit_label }}</button></div>
     </div>
   </form>
-  {% if dialog %}
+  {% if dialog.choice or dialog.audience_confirm %}
+    {# Dialog „Teilnahmekreis festlegen“ über Schritt 3 (#387, Baustein „Kreisauswahl“). #}
+    {% include "core/_kreisauswahl_dialog.html" %}
+  {% elif dialog %}
     {# Dialog „Anlegen abbrechen?“ (Zielbild Ansicht 5b): eigene Adresse, kommt offen vom Server; statt „Abbrechen“ unten „Entwurf löschen“ und „Entwurf speichern“ (Baustein „Dialog“, erweitert mit #380). #}
     {% include "core/_dialog_auf.html" %}
     <p>{{ dialog.text }}</p>

@@ -2,7 +2,7 @@
 {% load i18n layout %}
 {% block title %}{% translate "Mein Profil" %} · {% translate "DPV Anmeldetool" %}{% endblock %}
 {% block content %}
-  {# Nach außen heißt eine Einheit „Organisation“, nie „Einheit“ (#96). Aufbau nach Sebastians Zielbild, docs/zielbilder/ (#161). #}
+  {# Nach außen heißt eine Einheit „Organisation“, nie „Einheit“ (#96). Aufbau nach Sebastians Zielbild, docs/zielbilder/ (#161). Die beiden Flächen stehen seit #438 im Baustein „Flächen untereinander“ (20 statt 18 Pixel wie im Zielbild). #}
   <div class="a-kopf">
     <h1>{% translate "Mein Profil" %}</h1>
   </div>
@@ -12,6 +12,7 @@
     {% translate "Ergänze deinen Namen in deinem DPV-Konto und melde dich danach neu an." as hint %}
     {% meldung "warning" title=hint %}
   {% endif %}
+  {% include "core/_flaechen_auf.html" %}
   <section class="a-flaeche a-profilflaeche" aria-labelledby="h-angaben">
     <h2 id="h-angaben" class="sr-nur">{% translate "Deine Angaben" %}</h2>
     {# Vor dem Namen der Fahrtenname, wie im Zielbild „Falkenflug (Erika Testfrau)“ (#111): der Fahrtenname groß, der Name kleiner und grauer dahinter (#180). Gleiche Regel wie display_name() in accounts/models.py. #}
@@ -58,6 +59,7 @@
       {% meldung "warning" title=title text=hint %}
     {% endif %}
   </section>
+  {% include "core/_flaechen_zu.html" %}
   {% if removal %}
     {# Rückfrage „Deine Rolle im DPV-Veranstaltungsteam abgeben?“ (#94, RO-20) oder „Austreten“ mit Wahl und Vorschau (#286): eigene Adresse, kommt offen vom Server. #}
     {% include "core/_dialog_auf.html" with dialog=removal %}
