@@ -411,7 +411,8 @@ def test_rollen_im_verband_und_bundesleitung_ohne_zweite_zeile(org):
     ]
     assert all(with_class(tile, "a-weg") == [] for tile in role_tiles(root))
     buttons = {_entry(tile)[0]: [_visible_text(a) for a in with_class(tile, "a-kachel-knopf")] for tile in role_tiles(root)}
-    assert buttons == {"Bundesleitung": [], "Verbandsleitung": [], "DPV-Veranstaltungsteam": ["Rolle abgeben"]}
+    # „Rolle abgeben“ des Teams steht seit #134 auf „Verband“, nicht mehr auf der Kachel.
+    assert buttons == {"Bundesleitung": [], "Verbandsleitung": [], "DPV-Veranstaltungsteam": []}
     for sentence in ("Leitung des Verbands", "Veranstaltungen des Verbands", "Verwaltung des ganzen Tools"):
         assert sentence not in raw_text(main(root)), sentence
 

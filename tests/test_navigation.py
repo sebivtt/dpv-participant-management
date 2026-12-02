@@ -188,16 +188,16 @@ def test_g2_im_bausteinkatalog_ist_nichts_hervorgehoben(org):
     assert get(org.walhall_leitung, "/bausteine/") == set()
 
 
-# ---------- V1: wer „Organisation“ nicht sieht, sieht es auch auf „Austreten“ nicht ----------
+# ---------- V1: die Navigation auf „Austreten“ ist dieselbe; seit #134 mit „Organisation“ für Mitglieder ----------
 
 
 @pytest.mark.django_db
-@pytest.mark.rechtematrix("EH-09")
-def test_v1_finn_sieht_organisation_auch_auf_austreten_nicht(org):
+@pytest.mark.rechtematrix("EH-08")
+def test_v1_finn_sieht_organisation_auch_auf_austreten_aber_aendert_dort_nichts(org):
     root = page_tree(org.falke, "/profil/austreten/")
     labels = [_visible_text(link) for link in _all(root, lambda e: "a-navlink" in _classes(e))]
 
-    assert ORGANISATION not in labels
+    assert ORGANISATION in labels
     for address in (f"{unit_address(org.walhall)}benennen/", f"{unit_address(org.falken)}anlegen/"):
         assert client_for(org.falke).get(address).status_code in (403, 404), address
 
@@ -208,7 +208,7 @@ def test_v1_finn_sieht_organisation_auch_auf_austreten_nicht(org):
 @pytest.mark.django_db
 def test_gf2_nicht_gefunden_und_kein_zugriff_unter_organisation_zeigen_keine_navigation(org):
     missing = client_for(org.walhall_leitung).get(f"/organisation/{'a' * 20}/benennen/")
-    no_access = client_for(org.falke).get("/organisation/")
+    no_access = client_for(org.ohne).get("/organisation/")
 
     for response in (missing, no_access):
         assert response.status_code in (403, 404)

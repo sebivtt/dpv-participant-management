@@ -456,7 +456,9 @@ def test_p9_fiete_tritt_aus_und_verliert_den_zugriff(org):
     leave(org.falken_leitung, org.falken, client=client)
 
     assert roles_of(org.falken_leitung) == {(R.MEMBER, "Walhall")}
-    assert client.get("/organisation/").status_code == 403
+    # Seit #134 bleibt „Organisation“ für Mitglieder, nur lesend; die Falken liegen nicht mehr auf seiner Kette.
+    assert client.get("/organisation/").status_code == 200
+    assert client.get(unit_address(org.falken)).status_code == 404
 
 
 @pytest.mark.rechtematrix("EP-06")

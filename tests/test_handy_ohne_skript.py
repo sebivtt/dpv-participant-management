@@ -90,22 +90,21 @@ def test_e1_leitung_findet_organisation_auch_in_der_liste(walhall):
     assert _attr(_one(link), "href") == "/organisation/"
 
 
-# V1: ohne Leitungsrolle fehlt „Organisation“ auch am Seitenende; die Adresse bleibt gesperrt
+# V1: ohne Zuordnung fehlt „Organisation“ auch am Seitenende; die Adresse bleibt gesperrt. Mitglieder haben den Punkt
+# seit #134 (tests/test_organisation_mitglieder.py).
 @pytest.mark.rechtematrix("EH-09")
-def test_v1_ohne_leitung_fehlt_organisation_auch_in_der_liste(walhall):
+def test_v1_ohne_zuordnung_fehlt_organisation_auch_in_der_liste(walhall):
     max_ = person("max.mustermann", "Max", "Mustermann")
-    give(max_, R.MEMBER, walhall)
 
     root = _page(max_)
 
-    # Seit #381 mit Zuordnung auch „Kreise“.
-    assert _labels(_bottom(root)) == ["Startseite", "Veranstaltungen", "Kreise"]
+    assert "Organisation" not in _labels(_bottom(root))
     client = Client()
     client.force_login(max_)
     assert client.get("/organisation/").status_code == 403
 
 
-# G2: Endet die letzte Leitungsrolle, fehlt der Punkt ab dem nächsten Klick
+# G2: Endet die letzte Leitungsrolle, ändert sich der Punkt ab dem nächsten Klick; seit #134 bleibt er für das Mitglied
 @pytest.mark.rechtematrix("EH-08", "EH-09")
 def test_g2_rolle_endet_punkt_fehlt_ab_dem_naechsten_klick(walhall):
     erika = person("erika.testfrau", "Erika", "Testfrau")
@@ -116,8 +115,9 @@ def test_g2_rolle_endet_punkt_fehlt_ab_dem_naechsten_klick(walhall):
 
     lead.delete(by=BY)
 
-    # Die Mitgliedschaft bleibt; mit ihr „Veranstaltungen“ (#100) und „Kreise“ (#381).
-    assert _labels(_bottom(_tree(client.get("/")))) == ["Startseite", "Veranstaltungen", "Kreise"]
+    # Die Mitgliedschaft bleibt; mit ihr „Organisation“ nur lesend (#134), „Veranstaltungen“ (#100) und „Kreise“ (#381).
+    assert _labels(_bottom(_tree(client.get("/")))) == ["Startseite", "Organisation", "Veranstaltungen", "Kreise"]
+    assert client.get(f"/organisation/{walhall.key}/benennen/").status_code == 404
 
 
 # Unverändert: Login- und Fehlerseiten haben kein Menü und deshalb auch keine Liste

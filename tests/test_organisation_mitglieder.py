@@ -133,7 +133,7 @@ def test_m5_ohne_leitung_steht_bei_den_kranichen_fuer_finn_und_wanda(org):
     for user in (org.falke, org.walhall_leitung):
         shown = nodes(page_tree(user))
         assert shown["Sippe Kraniche"]["status"] == WITHOUT_LEAD, user.username
-        assert {name for name, entry in shown.items() if entry["status"]} == {"Sippe Kraniche"}, user.username
+        assert {name for name, entry in shown.items() if entry.get("status")} == {"Sippe Kraniche"}, user.username
 
 
 @pytest.mark.rechtematrix("EH-02", "RO-21", "RO-22")
