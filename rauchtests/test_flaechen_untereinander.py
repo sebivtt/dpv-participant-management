@@ -16,6 +16,8 @@ from rauchtests.conftest import BASE, login
 from rauchtests.test_fussbereich import ABSTAND, _lage
 from rauchtests.test_organisation import _no_side_scroll, _walhall_for_erika
 from rauchtests.test_verband import _verband_for_erika
+from roles.models import Role
+from tests.test_rollen import give, person
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -65,11 +67,17 @@ def _abstaende(page: Page, selectors: list[str]) -> list[int]:
     )
 
 
-def _seitenende(page: Page) -> int:
-    """Abstand zwischen dem Inhalt und der Linie des Fußbereichs, auf einer Seite, die länger als das Fenster ist."""
+def _seitenende(page: Page, letzte_flaeche: str) -> int:
+    """Abstand zwischen der letzten Fläche und der Linie des Fußbereichs, auf einer Seite, die länger als das Fenster ist.
+
+    Gemessen ab der Fläche selbst, nicht ab dem untersten Kasten: Auf „Organisation“ lag der Abstand unter der letzten
+    Fläche am PC innerhalb der Seite rechts und wäre sonst nicht zu sehen (unabhängige Prüfung zu #438, B1).
+    """
     lage = _lage(page)
     assert lage["seite"] > lage["fenster"], lage
-    return round(lage["oben"] - lage["inhalt"])
+    unten = page.locator(letzte_flaeche).last.evaluate("e => e.getBoundingClientRect().bottom + scrollY")
+    assert abs(lage["inhalt"] - unten) <= 1, (lage, unten)
+    return round(lage["oben"] - unten)
 
 
 ORGA = [".a-orga-kopf", "#abschnitt-leitungen", "#abschnitt-darunter", "#abschnitt-personen"]
@@ -80,17 +88,22 @@ def test_438_a1_a2_g1_a4_a6_u2_20_pixel_auf_profil_organisation_und_beim_anlegen
     page = request.getfixturevalue(geraet)
     login(page)
     orgs = _walhall_for_erika()
+    # Genug Mitglieder, dass die Seite von Walhall am PC länger ist als die Gliederung daneben; sonst bestimmt die
+    # Gliederung das Seitenende (unabhängige Prüfung zu #438, B1). Namen erfunden.
+    for nummer in range(1, 13):
+        give(person(f"mia.mitglied{nummer}", "Mia", f"Mitglied {nummer}"), Role.Kind.MEMBER, orgs["walhall"])
 
     # A1: „Mein Profil“
     page.goto(f"{BASE}/profil/")
     assert _abstaende(page, ['[aria-labelledby="h-angaben"]', "#abschnitt-rollen"]) == [20]
-    assert _seitenende(page) == ABSTAND
+    assert _seitenende(page, "#abschnitt-rollen") == ABSTAND
     _no_side_scroll(page)
 
     # A2: Seite eines Stammes, Kopf und drei Flächen
     page.goto(f"{BASE}/organisation/{orgs['walhall'].key}/")
     assert _abstaende(page, ORGA) == [20, 20, 20]
-    assert _seitenende(page) == ABSTAND
+    # Am PC vorher 72 Pixel (16 unter der letzten Fläche dazu); jetzt wie überall (Sebastian: „56 wie überall“).
+    assert _seitenende(page, "#abschnitt-personen") == ABSTAND
     _no_side_scroll(page)
 
     # G1: Seite einer Gruppe ohne „Organisationen darunter“
@@ -122,7 +135,8 @@ def test_438_a3_a4_20_pixel_auf_verband_und_buende_mit_ihren_abstaenden(request,
     # Verbandsleitung → Team: 20; Team → „Bünde“: 40; „Bünde“ → erster Bund: 20; zwischen den Bünden: 20.
     teile = ["#abschnitt-verbandsleitung", "#abschnitt-team", "#h-buende", ".a-bund", ".a-bund ~ .a-bund"]
     assert _abstaende(page, teile) == [20, 40, 20, 20]
-    assert _seitenende(page) == ABSTAND
+    # Vorher 72 Pixel; jetzt wie überall (Sebastian bei der Vorschau: „56 wie überall“).
+    assert _seitenende(page, ".a-bund") == ABSTAND
     _no_side_scroll(page)
 
 
