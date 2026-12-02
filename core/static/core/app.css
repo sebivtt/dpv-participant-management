@@ -46,11 +46,11 @@
    base.html); kennt er es nicht, bricht es notfalls mitten im Wort ohne Strich um, statt über den Rand zu ragen.
    „anywhere“ statt „break-word“, weil nur „anywhere“ auch die Mindestbreite verringert: Sonst sprengt ein langes Wort
    in einer Zeile mit mehreren Kästen weiter den Rand. Eine neue Seite braucht nichts Eigenes (docs/gestaltung.md).
-   Felder zum Schreiben trennen nicht, wie jedes Textfeld des Browsers; sie brechen nur um. Der Editor (Trix) steht
-   deshalb eigens da: Ihm gibt der Browser einen eigenen Wert für den Umbruch, und mit Silbentrennung rollte ein sehr
-   langes Wort darin in WebKit seitlich. */
+   Felder zum Schreiben (Editor und mehrzeilige Textfelder) trennen nicht, sie brechen nur um; ohne eigene Regel
+   erbten sie die Trennung. Dem Editor (Trix) gibt der Browser außerdem einen eigenen Wert für den Umbruch, und mit
+   Silbentrennung rollte ein sehr langes Wort darin in WebKit seitlich. */
 html { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
-[contenteditable] { overflow-wrap: anywhere; -webkit-hyphens: manual; hyphens: manual; }
+[contenteditable], textarea { overflow-wrap: anywhere; -webkit-hyphens: manual; hyphens: manual; }
 
 body { background: var(--grund); color: var(--text); }
 h1, h2, h3 { color: var(--text); font-weight: 800; }

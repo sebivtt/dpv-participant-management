@@ -340,9 +340,14 @@ def _watch_errors(context: BrowserContext) -> None:
 
     def on_console(message) -> None:
         text = message.text
-        if message.type != "error" or not _from_tool(message) or _CSP_CONSOLE.search(text) or _FAILED_LOAD.match(text):
+        if message.type != "error" or _CSP_CONSOLE.search(text) or _FAILED_LOAD.match(text):
             return
-        add(f"Fehlermeldung des Browsers auf {_page_address(message.page) or message.location.get('url')}: {text}")
+        # Firefox nennt als Ort einer Meldung aus eingeschobenem Code keine Adresse; dann zählt die Seite.
+        where = (message.location or {}).get("url") or ""
+        if not where.startswith("http"):
+            where = _page_address(message.page)
+        if where.startswith(BASE):
+            add(f"Fehlermeldung des Browsers auf {_page_address(message.page) or where}: {text}")
 
     def on_response(response) -> None:
         request = response.request
@@ -416,39 +421,84 @@ _OVERFLOW = """() => {
 }"""
 
 
-def check_overflow(page: Page) -> None:
-    """Prüft eine Seite des Tools auf überstehenden Text und hält jeden Fund mit Seite und Element fest (#327)."""
-    if not _page_address(page).startswith(BASE):
+def check_overflow(page: Page, first: dict | None = None, address: str | None = None) -> None:
+    """Prüft eine Seite des Tools auf überstehenden Text und hält jeden Fund mit Seite und Element fest (#327).
+
+    `first` ist eine Messung, die die Seite unter `address` selbst beim Laden gemacht hat (`_OVERFLOW_ON_LOAD`); ohne
+    sie misst der Test.
+    """
+    address = address or _page_address(page)
+    if not address.startswith(BASE):
         return
     seen = _overflows.setdefault(page.context, [])
-    # Wechselt die Seite gerade, ist nichts mehr zu prüfen; die nächste prüft ihr eigenes Laden.
-    with contextlib.suppress(Error):
-        result = page.evaluate(_OVERFLOW)
-        if result["found"]:
-            # Manches steht gleich nach dem Laden kurz noch nicht an seinem Platz, etwa ein langer Text, den der
-            # Editor Trix erst einsetzt (WebKit). Gezählt wird nur, was nach einer kurzen Weile noch übersteht; die
-            # Weile kostet nur Zeit, wenn etwas gefunden wurde.
+    if first is None:
+        try:
+            first = page.evaluate(_OVERFLOW)
+        except Error:
+            return  # Die Seite wechselt gerade; die nächste prüft ihr eigenes Laden.
+    found = first["found"]
+    if found:
+        # Manches steht gleich nach dem Laden kurz noch nicht an seinem Platz, etwa ein langer Text, den der Editor
+        # Trix erst einsetzt (WebKit). Gezählt wird, was nach einer kurzen Weile noch übersteht, verglichen ohne die
+        # Zahl der Pixel. Ist die Seite inzwischen weg (der Test ging weiter, Befund M1 der unabhängigen Prüfung),
+        # bleibt der erste Fund: eher rot als zu Unrecht grün. Die Weile kostet nur Zeit, wenn etwas gefunden wurde.
+        try:
             page.wait_for_timeout(300)
-            again = page.evaluate(_OVERFLOW)
-            result = {"width": again["width"], "found": [item for item in again["found"] if item in result["found"]]}
-        for item in result["found"]:
-            text = f"{page.url} bei {result['width']} Pixel Breite: {item}"
-            if text not in seen:
-                seen.append(text)
+            again = page.evaluate(_OVERFLOW) if not page.is_closed() and page.url == address else None
+        except Error:
+            again = None
+        if again is not None:
+            still = {_without_pixels(item) for item in again["found"]}
+            found = [item for item in found if _without_pixels(item) in still]
+    for item in found:
+        text = f"{address} bei {first['width']} Pixel Breite: {item}"
+        if text not in seen:
+            seen.append(text)
+
+
+def _without_pixels(item: str) -> str:
+    return re.sub(r"\d+", "#", item)
+
+
+# Mit Skript misst die Seite selbst im Ereignis „load“ und meldet das Ergebnis, bevor der Test weitergehen kann.
+# Misst nur der Test nach dem Laden, kann er die Seite schon verlassen haben (Befund M1 der unabhängigen Prüfung).
+# Ohne Skript gibt es diesen Weg nicht; dort misst nur der Test, nach dem Laden und vor dem Schließen.
+_OVERFLOW_ON_LOAD = f"""window.addEventListener('load', () => {{
+  if (window.top !== window) return;
+  const result = ({_OVERFLOW})();
+  if (result.found.length) window.__ueberstand(result);
+}});"""
 
 
 def _watch_overflow(context: BrowserContext) -> None:
     """Prüft jede Seite dieses Kontexts nach jedem Laden und, bevor der Kontext schließt, ein letztes Mal."""
     _overflows.setdefault(context, [])
+    # Was die Seite meldet, wird erst später nachgeprüft (_settle_reported): Wartet der Test hier selbst, hängt er.
+    context.expose_binding(
+        "__ueberstand", lambda source, result: _reported.append((source["page"], source["page"].url, result))
+    )
+    context.add_init_script(_OVERFLOW_ON_LOAD)
     context.on("page", lambda page: page.on("load", check_overflow))
     close = context.close
 
     def close_after_check(**options) -> None:
+        _settle_reported(context)
         for page in context.pages:
             check_overflow(page)
         close(**options)
 
     context.close = close_after_check
+
+
+_reported: list[tuple[Page, str, dict]] = []
+
+
+def _settle_reported(context: BrowserContext | None = None) -> None:
+    """Hält fest, was Seiten beim Laden selbst gemeldet haben (in `context` oder allen), nachgeprüft wie nach dem Laden."""
+    for entry in [entry for entry in _reported if context is None or entry[0].context is context]:
+        _reported.remove(entry)
+        page, address, first = entry
+        check_overflow(page, first, address)
 
 
 def overflows(context: BrowserContext) -> list[str]:
@@ -465,6 +515,7 @@ def _keine_fehler_und_nichts_ragt_hinaus(request):
     """
     _script_errors.clear()
     _overflows.clear()
+    _reported.clear()
     yield
     marker = request.node.get_closest_marker("fehler_erwartet")
     check_errors_after_test(marker.args if marker else ())
@@ -475,6 +526,7 @@ def check_errors_after_test(expected: tuple[str, ...] = ()) -> None:
 
     Auch Seiten, deren Kontext der Test nicht geschlossen hat, werden am Ende noch einmal geprüft.
     """
+    _settle_reported()
     for context in list(_overflows):
         with contextlib.suppress(Error):
             for page in context.pages:

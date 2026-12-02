@@ -101,7 +101,9 @@ def test_eingeschmuggeltes_skript_laeuft_nicht_und_der_rauchtest_nennt_es(pc, ve
     assert "style-src" in str(report.value)
 
 
-# V2: Skript, Gestaltung, Schrift und Bild von einem fremden Server lädt der Browser nicht.
+# V2: Skript, Gestaltung, Schrift und Bild von einem fremden Server lädt der Browser nicht. Firefox meldet die
+# gesperrte Schrift zusätzlich als Fehler; das ist die nachgestellte Panne (#327, S4).
+@pytest.mark.fehler_erwartet(r'downloadable font: .*content blocked source: http://fremd\.example/schrift\.woff2')
 def test_nichts_von_fremden_servern(pc, verstoesse_erwartet):
     login(pc)
     foreign = _record_foreign(pc)
