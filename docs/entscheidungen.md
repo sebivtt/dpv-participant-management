@@ -68,6 +68,22 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-12-02 · 20 Pixel zwischen Flächen untereinander, als Baustein (#434)
+
+**Entscheidung** (Sebastian; Klärung von #434 am 30.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/434#issuecomment-7270636272), Fragen 2, 3 und 6, Zusammenfassung bestätigt: „Stimmt so“). Ergänzt den Eintrag vom 27.11.2026 (#381), Nr. 4, der die 20 Pixel nur für „Kreise“ und die Seite eines Kreises festhielt; er ersetzt ihn nicht:
+
+1. **Allgemeine Regel** (Frage 2): Zwischen Flächen, die auf einer Seite untereinander stehen, sind 20 Pixel Abstand, am PC und am Handy. Sie steht in `docs/gestaltung.md` und als Baustein „Flächen untereinander“ im Bausteinkatalog; jede Seite mit mehreren Flächen untereinander bindet ihn ein. Abgelehnt: nur die Seite einer Anmeldung angleichen.
+2. **20, nicht 18 Pixel** (Frage 6): Die 20 stammen aus der Vorschau zu #381, Veranstaltung, „Kreise“ und Seite eines Kreises haben sie schon, und sie entsprechen dem Innenrand der Flächen. Abgelehnt: 18 Pixel wie „Mein Profil“.
+3. **Übrige Seiten** (Frage 3): „Mein Profil“ (18 Pixel), „Organisation“ und „Verband“ (16 Pixel) gleicht ein eigenes Issue an (#438).
+
+**Begründung:** Ohne Regel setzt jede neue Seite ihren eigenen Abstand; so geschah es bei der Seite einer Anmeldung, die gar keinen hatte.
+
+**Technische Wahl** (KI): Der Baustein besteht wie der Dialog aus zwei Vorlagenstücken, `core/_flaechen_auf.html` und `core/_flaechen_zu.html`, zwischen denen die Flächen stehen; das Aussehen bleibt die Klasse `.a-flaechen` in `core/static/core/app.css`, die es seit #381 gibt. So prüfen die bestehenden Tests des Katalogs auch diesen Baustein, und eine Seite kann den Abstand nicht still nachbauen (`tests/test_flaechen_untereinander.py`).
+
+**Umsetzung:** `core/templates/core/_flaechen_auf.html`, `core/templates/core/_flaechen_zu.html`, `core/templates/core/anmeldung.html`, `kreise.html`, `kreis.html`, `bausteine.html`, `core/views.py` (`BUILDING_BLOCKS`), `core/static/core/app.css`, `docs/gestaltung.md`.
+
+---
+
 ## 2026-11-30 · Rauchtests fangen Skriptfehler und überstehenden Text; eine Regel für den Umbruch langer Wörter (#327)
 
 **Entscheidung** (Sebastian, Klärung von #327 am 26.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/327#issuecomment-7195091965), Fragen 1 bis 7, Zusammenfassung bestätigt: „Ja, stimmt“; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/327#issuecomment-7195089331) mit „Alles passt“; Herkunft: #292, Paket 4; maßgeblich sind Text und Szenarien von #327):
@@ -88,22 +104,6 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 **Begründung:** Ein einziger Skriptfehler legte alle späteren Teile von `app.js` still, und kein Rauchtest bemerkte es; überstehender Text wurde nur auf einzelnen Seiten geprüft, der Umbruch je Element nachgerüstet. Fehler wie #228 fielen deshalb erst beim Ausprobieren auf (#292, Paket 4). Silbentrennung statt Umbruch ohne Strich: Sebastian, Frage 3.
 
 **Umsetzung:** `rauchtests/conftest.py` (Wächter), `rauchtests/test_fehlerklassen.py` (S1 bis S13, U2), `core/static/core/app.js`, `core/static/core/app.css`, `core/templates/core/_gliederung.html`, `tests/test_gestaltung.py`, `docs/gestaltung.md`; angepasst `rauchtests/test_fahrtenname_umbruch.py` und `rauchtests/test_dialog_umbruch.py` (Nr. 3).
-
----
-
-## 2026-12-02 · 20 Pixel zwischen Flächen untereinander, als Baustein (#434)
-
-**Entscheidung** (Sebastian; Klärung von #434 am 30.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/434#issuecomment-7270636272), Fragen 2, 3 und 6, Zusammenfassung bestätigt: „Stimmt so“). Ergänzt den Eintrag vom 27.11.2026 (#381), Nr. 4, der die 20 Pixel nur für „Kreise“ und die Seite eines Kreises festhielt; er ersetzt ihn nicht:
-
-1. **Allgemeine Regel** (Frage 2): Zwischen Flächen, die auf einer Seite untereinander stehen, sind 20 Pixel Abstand, am PC und am Handy. Sie steht in `docs/gestaltung.md` und als Baustein „Flächen untereinander“ im Bausteinkatalog; jede Seite mit mehreren Flächen untereinander bindet ihn ein. Abgelehnt: nur die Seite einer Anmeldung angleichen.
-2. **20, nicht 18 Pixel** (Frage 6): Die 20 stammen aus der Vorschau zu #381, Veranstaltung, „Kreise“ und Seite eines Kreises haben sie schon, und sie entsprechen dem Innenrand der Flächen. Abgelehnt: 18 Pixel wie „Mein Profil“.
-3. **Übrige Seiten** (Frage 3): „Mein Profil“ (18 Pixel), „Organisation“ und „Verband“ (16 Pixel) gleicht ein eigenes Issue an (#438).
-
-**Begründung:** Ohne Regel setzt jede neue Seite ihren eigenen Abstand; so geschah es bei der Seite einer Anmeldung, die gar keinen hatte.
-
-**Technische Wahl** (KI): Der Baustein besteht wie der Dialog aus zwei Vorlagenstücken, `core/_flaechen_auf.html` und `core/_flaechen_zu.html`, zwischen denen die Flächen stehen; das Aussehen bleibt die Klasse `.a-flaechen` in `core/static/core/app.css`, die es seit #381 gibt. So prüfen die bestehenden Tests des Katalogs auch diesen Baustein, und eine Seite kann den Abstand nicht still nachbauen (`tests/test_flaechen_untereinander.py`).
-
-**Umsetzung:** `core/templates/core/_flaechen_auf.html`, `core/templates/core/_flaechen_zu.html`, `core/templates/core/anmeldung.html`, `kreise.html`, `kreis.html`, `bausteine.html`, `core/views.py` (`BUILDING_BLOCKS`), `core/static/core/app.css`, `docs/gestaltung.md`.
 
 ---
 
