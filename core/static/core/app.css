@@ -229,6 +229,7 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
 .a-knoten-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
 .a-knoten-art { color: var(--text-leise); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .a-knoten-name { font-weight: 700; }
+.a-knoten-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .a-knoten[aria-current="page"] .a-knoten-name { color: var(--dpv); }
 .a-knoten-leitung { color: var(--text-leise); font-size: .82rem; }
 .a-knoten.ist-nurname { margin: 2px 0; padding: 4px 11px; background: transparent; }
@@ -241,7 +242,7 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
 .a-kennmarke.ist-lesen { background: var(--zu-grund); color: var(--zu-text); }
 .a-kennmarke.ist-gesperrt { background: var(--ab-grund); color: var(--ab-text); }
 /* Verwaltete Person (#117, Zielbild): grau wie „nur lesen“, ohne Schloss; dazu ein grauer Kreis */
-.a-kennmarke.ist-verwaltet { background: var(--zu-grund); color: var(--zu-text); }
+.a-kennmarke.ist-verwaltet, .a-kennmarke.ist-ohne-leitung { background: var(--zu-grund); color: var(--zu-text); }
 /* Zustandsmarke einer Veranstaltung (#359, Zielbild „Veranstaltung“, Ansicht 1): je Zustand Farbe und Symbol. */
 .a-kennmarke.ist-entwurf { border: 1px dashed var(--entwurf-text); background: var(--flaeche); color: var(--entwurf-text); }
 .a-kennmarke.ist-angekuendigt { background: var(--dpv-hauch); color: var(--dpv); }

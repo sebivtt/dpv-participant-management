@@ -70,6 +70,7 @@ from units import texts
 from units.organisation import (
     FEDERATION_SLUGS,
     SLUG_OF,
+    WITHOUT_LEAD_KIND,
     Federation,
     Hit,
     Lead,
@@ -193,30 +194,6 @@ def _scout_name_just_saved(request: HttpRequest) -> bool:
     return any(SCOUT_NAME_TAG in (message.extra_tags or "").split() for message in messages.get_messages(request))
 
 
-# Ändert nur die eigene Rolle: Die Adresse hat keine Kennung, und es gibt höchstens eine Rolle im
-# DPV-Veranstaltungsteam je Person (RO-20).
-@checks_rights("RO-18", "RO-20")
-def profile_leave_team(request: HttpRequest) -> HttpResponse:
-    """„Rolle abgeben“ beim DPV-Veranstaltungsteam auf „Mein Profil“: Rückfrage zeigen und abgeben (V10).
-
-    Lesend zeigt die Adresse „Mein Profil“ mit offener Rückfrage; das Formular gibt die Rolle ab.
-    Ohne Rolle im Team ist die Adresse „nicht gefunden“ und ändert nichts.
-    """
-    rights = request.rights
-    if request.method == "POST":
-        if not rights.leave_team():
-            raise Http404
-        messages.success(request, texts.FEDERATION_GAVE_UP[Role.Kind.EVENT_TEAM])
-        return redirect("profile")
-    if request.method not in READING or rights.own_team_role() is None:
-        raise Http404
-    removal = {"title": texts.FEDERATION_GIVE_UP_QUESTION[Role.Kind.EVENT_TEAM], "lines": [],
-               "close_href": to_section(reverse("profile"), sections.ROLES),
-               "confirm_action": to_section(request.path, sections.ROLES), "confirm_label": texts.GIVE_UP_BUTTON}
-    form = ScoutNameForm(initial={"scout_name": request.user.scout_name})
-    return _profile_page(request, form, removal=removal)
-
-
 # Ändert nur die eigene Mitgliedschaft: Die Adresse hat keine Kennung einer Person, und die
 # Mitgliedschaft kommt nie aus dem Formular; nur die Ebene der eigenen Kette (EP-07, PG6).
 @checks_rights("EP-06", "EP-07")
@@ -265,22 +242,23 @@ READING = ("GET", "HEAD")
 
 
 # Die Adresse hat keine Kennung: Sie zeigt immer die Gliederung der angemeldeten Person (EH-01)
-# oder, für die Verbandsleitung, die Seite „Verband“ (#94).
-@checks_rights("EH-01", "EH-03", "EH-04", "EH-05", "EH-07", "EH-08", "EH-09", "RO-01", "RO-03", "RO-04", "RO-05",
-               "RO-09", "RO-21", "RO-22", "VP-02", "VP-06")
+# oder, für Verbandsleitung und DPV-Veranstaltungsteam, die Seite „Verband“ (#94, #134).
+@checks_rights("EH-01", "EH-02", "EH-03", "EH-04", "EH-05", "EH-07", "EH-08", "EH-09", "RO-01", "RO-02", "RO-03", "RO-04",
+               "RO-05", "RO-07", "RO-09", "RO-21", "RO-22", "VP-02", "VP-06")
 def organisation(request: HttpRequest) -> HttpResponse:
     """„Organisation“: die Gliederung des eigenen Bundes, am PC daneben die Seite der eigenen Organisation.
 
-    Nur für Leitungen von Gruppe bis Bund und die Verbandsleitung (EH-08); alle anderen bekommen
-    „kein Zugriff“ (EH-09). Am Handy steht nur die Gliederung; ein Tipp öffnet die Seite der
-    Organisation. Die Verbandsleitung sieht die Seite „Verband“, auch wenn sie zusätzlich Leitung
-    ist; ihre Bünde öffnet sie von dort (Frage 3 vom 28.10.2026).
+    Für Leitungen von Gruppe bis Bund, Mitglieder (nur lesend, #134), Verbandsleitung und
+    DPV-Veranstaltungsteam (EH-08); alle anderen bekommen „kein Zugriff“ (EH-09). Am Handy steht nur die
+    Gliederung; ein Tipp öffnet die Seite der Organisation. Verbandsleitung und Team sehen die Seite
+    „Verband“, auch wenn sie zusätzlich Leitung oder Mitglied sind; ihre Bünde öffnen sie von dort
+    (Frage 3 vom 28.10.2026; #134 MG3).
     """
     rights = request.rights
     rights.require_section(rights.sees_menu())
     if request.method not in READING:
         raise Http404
-    if rights.is_federation_lead():
+    if rights.sees_federation():
         return _federation_page(request)
     shown = Organisation(rights, request.user)
     start = shown.start_unit()
@@ -289,10 +267,12 @@ def organisation(request: HttpRequest) -> HttpResponse:
 
 
 # Die Organisation kommt nur aus der Adresse, über ihre Kennung (CONTRIBUTING.md, Abschnitt 4).
-@checks_rights("EH-01", "EH-03", "EH-07", "EH-09", "EH-28", "RO-01", "RO-03", "RO-04", "RO-09", "RO-21", "RO-22", "VP-02",
-               "VP-03", "VP-06")
+@checks_rights("EH-01", "EH-02", "EH-03", "EH-07", "EH-09", "EH-28", "RO-01", "RO-02", "RO-03", "RO-04", "RO-09", "RO-21",
+               "RO-22", "VP-02", "VP-03", "VP-06")
 def organisation_unit(request: HttpRequest, unit: str) -> HttpResponse:
     """Seite einer Organisation: im eigenen Bereich zum Verwalten, auf der Kette nach oben nur zum Lesen (Frage C).
+
+    Mitglieder ohne Leitungsrolle sehen ihre Kette nach oben ebenso nur lesend (RO-02, #134).
 
     Jede andere Organisation, auch eine erfundene oder fremde Kennung, ist „nicht gefunden“, genau
     wie eine, die es nicht gibt (RO-04, EH-03, AV1 bis AV6).
@@ -2334,7 +2314,8 @@ FEDERATION_ROWS = ("PK-12", "PK-13", "PK-14", "PK-15", "PK-16", "PK-24", "RO-12"
 def _federation_page(request: HttpRequest, dialog=None, removal=None, status=200) -> HttpResponse:
     """Die Seite „Verband“, auf Wunsch mit offenem Dialog zum Benennen oder zur Bestätigung."""
     shown = Federation(request.rights, request.user)
-    federation_key = [shown.federation.key] if shown.federation else None
+    # Benennen nur für die Verbandsleitung; das Team sieht die Seite ohne diese Knöpfe (RO-18, #134).
+    federation_key = [shown.federation.key] if shown.federation and shown.manages else None
     context = {
         "federation_leads": shown.federation_leads(),
         "team": shown.team(),
@@ -2531,14 +2512,12 @@ def _tile(role: Role, label=None) -> dict:
 
     Nur die Mitgliedschaft zeigt darunter den Weg nach oben (ORG-05); die Rollen zeigen keine
     zweite Zeile (#219). Admin hängt an keiner Organisation; dort steht groß „DPV Anmeldetool“.
-    Beim DPV-Veranstaltungsteam steht darunter „Rolle abgeben“ (#94).
+    Ihre Rolle im DPV-Veranstaltungsteam gibt die Person seit #134 auf der Seite „Verband“ ab, nicht hier.
     """
     return {
         "label": label or role.get_kind_display(),
         "org": role.unit.name if role.unit else _("DPV Anmeldetool"),
         "way": " › ".join(role.unit.names_above()) if role.kind == Role.Kind.MEMBER else "",
-        # Nur das DPV-Veranstaltungsteam gibt seine Rolle hier ab (RO-20, Frage 5 vom 28.10.2026, W1).
-        "give_up_href": to_section(reverse("profile_leave_team"), sections.ROLES) if role.kind == Role.Kind.EVENT_TEAM else None,
     }
 
 
@@ -2623,8 +2602,7 @@ BUILDING_BLOCKS = {
         "name": _("Rollenkachel"), "template": "core/_rollenkachel.html", "issues": [161, 189, 94, 219],
         "purpose": _("Zeigt eine Rolle mit ihrer Organisation; die Mitgliedschaft als eigene Fläche mit dem Weg "
                      "darüber, die übrigen Rollen als Kacheln ohne zweite Zeile. Unter „Organisationen darunter“ "
-                     "ist die Kachel anklickbar und zeigt ihre Leitungen, ohne Zugriff grau ohne blauen Streifen. "
-                     "Unten darf ein kleiner Knopf „Rolle abgeben“ stehen, etwa beim DPV-Veranstaltungsteam."),
+                     "ist die Kachel anklickbar und zeigt ihre Leitungen, ohne Zugriff grau ohne blauen Streifen."),
         "pages": [_("Mein Profil"), _("Organisation")],
     },
     "gliederungsbaum": {
@@ -2888,11 +2866,12 @@ def _organisation_examples() -> dict:
     boreas = Unit(kind=kind.ASSOCIATION, name="Pfadfinderbund Boreas")
     walhall = Unit(kind=kind.TROOP, name="Walhall")
     covers, read = Mark(_("Du springst ein"), "ein"), Mark(_("nur lesen"), "lesen")
+    without_lead = Mark(_("ohne Leitung"), WITHOUT_LEAD_KIND)
 
     def node(unit, kind_label, mark=None, leads="", href="#h-gliederung", access="manage", **more):
         return Node(unit=unit, kind=kind_label, access=access, href=href, mark=mark, leads=leads, current=False, **more)
 
-    falken = node(Unit(name="Sippe Falken"), kind.GROUP.label, covers, "keine Gruppenleitung")
+    falken = node(Unit(name="Sippe Falken"), kind.GROUP.label, covers, "keine Gruppenleitung", status=without_lead)
     woelfe = node(Unit(name="Meute Wölfe"), kind.GROUP.label, leads="Gruppenleitung: Wolke")
     adler = node(Unit(name="Sippe Adler"), kind.GROUP.label, href=None, access="name")
     zugvoegel = node(Unit(name="Zugvögel"), kind.TROOP.label, href=None, access="name", children=[adler])
@@ -3028,7 +3007,8 @@ def _organisation_examples() -> dict:
     return {"switches": switches, "edit_example": edit_example, "persons": persons, "persons_count": texts.PERSONS_COUNT % {"count": 4}, "admit_hits": admit_hits,
             "outline": outline, "org_page": page, "org_federation_page": federation_page, "org_support_page": support_page,
             "support_bar": {"label": "Stamm Walhall", "until": "14:35", "end_action": "#h-supportbalken"}, "org_leads": leads, "org_tiles": tiles,
-            "org_marks": [covers, read, Mark(_("gesperrt"), "gesperrt"), Mark(_("verwaltet"), "verwaltet")], "dialog": dialog, "removal": removal, "managed_edit": managed_edit, "choosing": choosing, "deleting": deleting, "expulsion": expulsion, "moving": moving, "hits": hit_list,
+            "org_marks": [covers, read, Mark(_("gesperrt"), "gesperrt"), Mark(_("verwaltet"), "verwaltet"),
+                          without_lead], "dialog": dialog, "removal": removal, "managed_edit": managed_edit, "choosing": choosing, "deleting": deleting, "expulsion": expulsion, "moving": moving, "hits": hit_list,
             "no_account": ("warning", texts.NO_ACCOUNT)}
 
 
@@ -3219,7 +3199,7 @@ def building_blocks(request: HttpRequest) -> HttpResponse:
                 (role.TROOP_LEAD.label, "Stamm Walhall vom Nordseestrand"),
                 (role.ADMIN.label, _("DPV Anmeldetool")),
             ]
-        ] + [{"label": role.EVENT_TEAM.label, "org": "DPV", "give_up_href": "#h-rollenkachel"}],
+        ] + [{"label": role.EVENT_TEAM.label, "org": "DPV"}],
         # Vier kurze Meldungen nacheinander zeigen den Stapel (#186, Szenarien 12 und 13).
         "short_stack": ["Leitung Sippe Falken ist benannt.", "Leitung Sippe Eulen ist benannt.",
                         "Leitung Meute Wölfe ist benannt.", "Leitung Sippe Biber ist benannt."],

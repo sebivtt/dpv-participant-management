@@ -40,6 +40,10 @@ ADD_PERSON_ID = "person-aufnehmen"
 CHILDREN_WORD = {Kind.TROOP: texts.GROUPS, Kind.RING: texts.TROOPS, Kind.ASSOCIATION: texts.TROOPS}
 
 
+# Art der Marke „ohne Leitung“ in der Gliederung (#134; Baustein „Marke“ erweitert, Entscheidung im Issue vom 02.12.2026).
+WITHOUT_LEAD_KIND = "ohne-leitung"
+
+
 @dataclass(frozen=True)
 class Mark:
     """Kleine Marke an einer Organisation (A23) oder einer Leitung (A16): Text und Art für die Farbe.
@@ -120,6 +124,8 @@ class Node:
     current: bool
     children: list["Node"] = field(default_factory=list)
     folded: list["Node"] = field(default_factory=list)
+    # Die graue Marke „ohne Leitung“ hinter dem Namen, wenn die Organisation keine Leitung mit Konto hat (EH-01, EH-02, #134).
+    status: Mark | None = None
 
 
 @dataclass
@@ -355,6 +361,7 @@ class Organisation:
             mark=self.mark(unit),
             leads=self.leads_line(unit),
             current=unit.pk == current.pk,
+            status=None if self.rights.has_lead(unit) else Mark(texts.MARK_WITHOUT_LEAD, WITHOUT_LEAD_KIND),
         )
         for child in self.children.get(unit.pk, []):
             target = node.folded if self.access(child) == NAME_ONLY and self.access(unit) != NAME_ONLY else node.children
@@ -396,8 +403,8 @@ class Organisation:
         tiles = None if unit.kind == Kind.GROUP else [self._tile(child, without_locked=access == READ) for child in children]
         path = [(entry.name, self.href(entry)) for entry in self._above(unit)]
         back_label = texts.BACK_TO_OUTLINE
-        if self.rights.is_federation_lead():
-            # Für die Verbandsleitung führt „Organisation“ zur Seite „Verband“; deshalb steht der
+        if self.rights.sees_federation():
+            # Für Verbandsleitung und Team (#134 MG3) führt „Organisation“ zur Seite „Verband“; deshalb steht der
             # Verband als erste Ebene im Pfad, und der Knopf am Handy heißt danach (#218).
             federation = Unit.objects.filter(kind=Kind.FEDERATION).first()
             if federation is not None:
@@ -1002,7 +1009,7 @@ class Association:
     href: str | None
     leads: list[Lead]
     notice: str
-    appoint_href: str
+    appoint_href: str | None
 
 
 # Kurze Namen der Rollen im Verband für Adressen, z. B. „/organisation/verband/team/benennen/“.
@@ -1020,12 +1027,17 @@ class Federation:
     30.10.2026), ohne Marke „Deine Rolle: Bundesleitung“ (Nachklärung M1 zu #218). Gesperrte
     Konten stehen mit der Marke „gesperrt“ da, weil die Verbandsleitung sie entfernen darf (wie
     #189, Frage B; F3 vom 30.10.2026).
+
+    Das DPV-Veranstaltungsteam sieht dieselbe Seite nur lesend (#134, Fragen 4 bis 6): ohne gesperrte
+    Konten (die liefert `Rights.leads()` ihm nicht) und ohne Knöpfe außer „Rolle abgeben“ beim eigenen
+    Eintrag im Team (RO-18, RO-20).
     """
 
     def __init__(self, rights: Rights, user) -> None:
         self.rights = rights
         self.user = user
         self.federation = Unit.objects.filter(kind=Kind.FEDERATION).first()
+        self.manages = rights.is_federation_lead()
         self.leads: dict[tuple[str, str], list[dict]] = {}
         for entry in sorted(rights.leads(), key=_by_name):
             self.leads.setdefault((entry["kind"], entry["unit_key"]), []).append(entry)
@@ -1043,6 +1055,7 @@ class Federation:
         for entry in self.leads.get((kind, unit.key), []):
             full_name = _full_name(entry)
             is_self = entry["user_key"] == self.user.key
+            removable = self.manages or (is_self and kind == RoleKind.EVENT_TEAM)
             found.append((_by_name(entry), Lead(
                 name=entry["scout_name"] or full_name or entry["username"],
                 extra=full_name if entry["scout_name"] else "",
@@ -1051,7 +1064,7 @@ class Federation:
                 locked=entry["locked"],
                 is_self=is_self,
                 remove_href=to_section(reverse("federation_remove", args=[entry["role_key"]]),
-                                       federation_section(kind, unit)),
+                                       federation_section(kind, unit)) if removable else None,
                 remove_label=texts.GIVE_UP_BUTTON if is_self else texts.REMOVE_BUTTON,
             )))
         if kind == RoleKind.ASSOCIATION_LEAD:
@@ -1074,7 +1087,8 @@ class Federation:
             href=reverse("organisation_unit", args=[bund.key]) if self.rights.opens_unit(bund) else None,
             leads=self._people(RoleKind.ASSOCIATION_LEAD, bund),
             notice="" if self.rights.has_lead(bund) else str(texts.NO_LEAD % {"unit": bund.name, "role": role}),
-            appoint_href=to_section(reverse("federation_appoint_lead", args=[bund.key]), sections.association(bund)),
+            appoint_href=to_section(reverse("federation_appoint_lead", args=[bund.key]), sections.association(bund))
+            if self.manages else None,
         ) for bund in bunds]
 
     def removal(self, role, shown: dict, action: str) -> dict:
