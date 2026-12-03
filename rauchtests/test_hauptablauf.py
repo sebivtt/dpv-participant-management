@@ -208,8 +208,8 @@ def _h3_fiete_findet_lena_nicht_mehr(page: Page, falken, lena, keyboard: bool) -
     _press(page, _lena_edit(lena), keyboard)
     expect(page.get_by_role("heading", level=1)).to_have_text(NOT_FOUND)
 
-    # Zurück: Die Seite der Falken kommt frisch vom Server und ist für Fiete jetzt selbst „nicht gefunden“, als
-    # Mitglied ohne Leitungsrolle sieht er keine Organisation. Damit steht Lena in keiner Liste von ihm (H3).
+    # Zurück: Die Seite der Falken kommt frisch vom Server; als Mitglied ohne Leitungsrolle sieht Fiete sie seit #134
+    # nur lesend, ohne Personen (EH-28). Damit steht Lena in keiner Liste von ihm (H3).
     if keyboard:
         _all_visible(_tab_to(page, "Zurück"))
         page.keyboard.press("Enter")
@@ -217,7 +217,8 @@ def _h3_fiete_findet_lena_nicht_mehr(page: Page, falken, lena, keyboard: bool) -
         page.get_by_role("link", name="Zurück", exact=True).click()
     # Die Adresse zum Bearbeiten beginnt ebenso; erst die Seite der Falken selbst zählt, mit oder ohne Anker.
     page.wait_for_url(lambda url: url.split("#")[0] == _page_of(falken))
-    expect(page.get_by_role("heading", level=1)).to_have_text(NOT_FOUND)
+    expect(page.locator(".a-orga-kopf")).to_contain_text("nur lesen")
+    expect(page.locator("main")).not_to_contain_text("Lena")
 
 
 def _h4_frida_sieht_lena_sofort(page: Page, falken, lena, keyboard: bool) -> None:
