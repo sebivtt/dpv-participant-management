@@ -263,6 +263,7 @@ def test_mv4_finn_sieht_die_gesperrte_leitung_nicht(org):
 @pytest.mark.rechtematrix("RO-18", "RO-22", "PK-07", "EH-04")
 def test_mv5_tom_sieht_keine_mails_keine_gesperrten_und_nur_den_eigenen_knopf(org):
     viktor = test_organisation.lead("viktor.verband", R.FEDERATION_LEAD, org.dpv)
+    tina = test_organisation.lead("tina.team", R.EVENT_TEAM, org.dpv)
     lock(viktor)
     lock(org.mosaik_leitung)
     response = client_for(org.team).get(ADDRESS)
@@ -282,7 +283,8 @@ def test_mv5_tom_sieht_keine_mails_keine_gesperrten_und_nur_den_eigenen_knopf(or
                     f"/organisation/verband/bund/{org.boreas.key}/benennen/",
                     remove_address(role_of(org.verbandsleitung, R.FEDERATION_LEAD)),
                     remove_address(role_of(org.bundesleitung, R.ASSOCIATION_LEAD)),
-                    remove_address(role_of(viktor, R.FEDERATION_LEAD))):
+                    remove_address(role_of(viktor, R.FEDERATION_LEAD)),
+                    remove_address(role_of(tina, R.EVENT_TEAM))):
         assert_like_missing(org.team, address)
         assert client_for(org.team).post(address, {"person": org.ohne.key}).status_code == 404
     assert set(Role.objects.values_list("user__username", "kind", "unit__name")) == before

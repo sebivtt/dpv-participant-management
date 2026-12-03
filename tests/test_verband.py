@@ -317,6 +317,11 @@ def test_v10_ohne_rolle_im_team_gibt_es_weder_knopf_noch_rueckfrage(org):
     assert not [e for e in _by_tag(page_tree(org.bundesleitung, "/profil/"), "a") if "Rolle abgeben" in _visible_text(e)]
     for method in ("get", "post"):
         assert getattr(client_for(org.bundesleitung), method)("/profil/team-abgeben/").status_code == 404
+    # Seit #134 gibt das Team seine Rolle auf „Verband“ ab; wer nicht im Team ist, gibt dort keine fremde Teamrolle ab.
+    team_role = Role.objects.get(user=org.team, kind=R.EVENT_TEAM)
+    assert_like_missing(org.bundesleitung, remove_address(team_role))
+    assert client_for(org.bundesleitung).post(remove_address(team_role)).status_code == 404
+    assert Role.objects.filter(pk=team_role.pk).exists()
     assert (R.ASSOCIATION_LEAD, "Pfadfinderbund Boreas") in roles_of(org.bundesleitung)
 
 
