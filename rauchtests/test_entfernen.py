@@ -113,6 +113,8 @@ def test_am_handy_gibt_erika_ihre_rolle_ab(handy):
     _all_visible(stations)
     handy.keyboard.press("Enter")
 
-    handy.wait_for_url(f"{BASE}/profil/")
+    # Seit #134 bleibt Erika als Mitglied auf Walhall, nur noch lesend (EH-28).
+    handy.wait_for_url(lambda url: url.split("#")[0] == f"{BASE}/organisation/{units['walhall'].key}/")
     expect(handy.locator(".a-kurz")).to_contain_text("Du bist nicht mehr Stammesleitung von Walhall.")
+    expect(handy.locator(".a-orga-kopf")).to_contain_text("nur lesen")
     _no_side_scroll(handy)

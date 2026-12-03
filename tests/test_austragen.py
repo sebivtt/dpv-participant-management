@@ -456,7 +456,9 @@ def test_p9_fiete_tritt_aus_und_verliert_den_zugriff(org):
     leave(org.falken_leitung, org.falken, client=client)
 
     assert roles_of(org.falken_leitung) == {(R.MEMBER, "Walhall")}
-    assert client.get("/organisation/").status_code == 403
+    # Seit #134 bleibt „Organisation“ für Mitglieder, nur lesend; die Falken liegen nicht mehr auf seiner Kette.
+    assert client.get("/organisation/").status_code == 200
+    assert client.get(unit_address(org.falken)).status_code == 404
 
 
 @pytest.mark.rechtematrix("EP-06")
@@ -641,12 +643,12 @@ def test_u1_leitung_entfernen_laesst_die_mitgliedschaft_stehen(org):
     assert roles_of(org.falken_leitung) == {(R.MEMBER, "Sippe Falken")}
 
 
-def test_u2_mein_profil_behaelt_fahrtenname_und_rolle_abgeben(org):
+def test_u2_mein_profil_behaelt_den_fahrtennamen(org):
+    """Seit #134 steht „Rolle abgeben“ des Teams auf „Verband“; ohne Mitgliedschaft hat Tom keinen Knopf auf „Mein Profil“."""
     root = page_tree(org.team, PROFILE)
 
     assert _by_tag(root, "form", action="/profil/fahrtenname/")
-    assert [_attr(link, "href") for link in _all(root, lambda e: "a-kachel-knopf" in _classes(e))] == [
-        to_section("/profil/team-abgeben/", "rollen")]
+    assert _all(root, lambda e: "a-kachel-knopf" in _classes(e)) == []
 
 
 def test_u3_der_wechsel_der_mitgliedschaft_lehnt_mit_leitungsrolle_weiter_ab(org):

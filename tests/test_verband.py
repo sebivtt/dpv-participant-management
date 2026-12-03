@@ -308,19 +308,8 @@ def test_v9_beim_eigenen_eintrag_steht_rolle_abgeben_sonst_entfernen(org):
                        "Entfernen": to_section(remove_address(role_of(org.viktor, R.FEDERATION_LEAD)), "verbandsleitung")}
 
 
-@pytest.mark.rechtematrix("RO-20")
-def test_v10_tom_gibt_seine_rolle_auf_mein_profil_ab(org):
-    profile = page_tree(org.team, "/profil/")
-    link = _one([e for e in _by_tag(profile, "a") if _visible_text(e).startswith("Rolle abgeben")])
-    assert _attr(link, "href") == to_section("/profil/team-abgeben/", "rollen")
-
-    dialog = dialog_of(page_tree(org.team, "/profil/team-abgeben/"))
-    assert _visible_text(_one(_by_tag(dialog, "h2"))) == "Deine Rolle im DPV-Veranstaltungsteam abgeben?"
-    response = client_for(org.team).post("/profil/team-abgeben/", follow=True)
-
-    assert short_notices(response) == ["Du bist nicht mehr im DPV-Veranstaltungsteam."]
-    assert roles_of(org.team) == set()
-    assert RoleChange.objects.filter(person_id=org.team.pk, action="removed", actor_id=org.team.pk).exists()
+# „Tom gibt seine Rolle auf Mein Profil ab“ (V10) ist seit #134 entfallen: Das Team gibt seine Rolle auf „Verband“
+# ab (tests/test_organisation_mitglieder.py, M7 und MV7).
 
 
 @pytest.mark.rechtematrix("RO-20")
@@ -328,6 +317,11 @@ def test_v10_ohne_rolle_im_team_gibt_es_weder_knopf_noch_rueckfrage(org):
     assert not [e for e in _by_tag(page_tree(org.bundesleitung, "/profil/"), "a") if "Rolle abgeben" in _visible_text(e)]
     for method in ("get", "post"):
         assert getattr(client_for(org.bundesleitung), method)("/profil/team-abgeben/").status_code == 404
+    # Seit #134 gibt das Team seine Rolle auf „Verband“ ab; wer nicht im Team ist, gibt dort keine fremde Teamrolle ab.
+    team_role = Role.objects.get(user=org.team, kind=R.EVENT_TEAM)
+    assert_like_missing(org.bundesleitung, remove_address(team_role))
+    assert client_for(org.bundesleitung).post(remove_address(team_role)).status_code == 404
+    assert Role.objects.filter(pk=team_role.pk).exists()
     assert (R.ASSOCIATION_LEAD, "Pfadfinderbund Boreas") in roles_of(org.bundesleitung)
 
 
@@ -364,7 +358,9 @@ def test_vg2_viktor_entfernt_vera_als_bundesleitung_und_das_mosaik_ist_nicht_meh
     client_for(org.viktor).post(remove_address(role_of(org.verbandsleitung, R.ASSOCIATION_LEAD)))
 
     shown = bunds(page_tree(org.verbandsleitung))
-    assert shown["DPBM Mosaik"]["href"] is None and shown["DPBM Mosaik"]["mark"] == ""
+    # Die Mitgliedschaft im Mosaik bleibt (#89); seit #134 öffnet Vera es darüber nur lesend, ohne Marke.
+    assert shown["DPBM Mosaik"]["href"] == unit_address(org.mosaik) and shown["DPBM Mosaik"]["mark"] == ""
+    assert header(page_tree(org.verbandsleitung, unit_address(org.mosaik)))["mark"] == "nur lesen"
     assert client_for(org.verbandsleitung).get(ADDRESS).status_code == 200
 
 
@@ -490,7 +486,9 @@ def test_vv7_bruno_tom_und_max_benennen_und_entfernen_niemanden_im_verband(org):
             assert_like_missing(user, address)
             assert_like_missing(user, f"{address}suchen/")
         assert_like_missing(user, remove_address(role_of(org.viktor, R.FEDERATION_LEAD)))
-        assert_like_missing(user, remove_address(role_of(org.team, R.EVENT_TEAM)))
+        if user != org.team:
+            # Seine eigene Rolle gibt Tom seit #134 hier ab (RO-20); geprüft in tests/test_organisation_mitglieder.py.
+            assert_like_missing(user, remove_address(role_of(org.team, R.EVENT_TEAM)))
 
     assert RoleChange.objects.count() == before
     assert roles_of(org.ohne) == set()
@@ -503,14 +501,12 @@ def test_vv7_unbekannte_rolle_in_der_adresse(org):
     assert roles_of(org.ohne) == set()
 
 
-@pytest.mark.rechtematrix("EH-09", "PK-14", "EH-04", "PK-07", "RO-07")
-def test_vv8_tom_sieht_keinen_menuepunkt_keine_personen_und_benennt_niemanden(org):
-    assert "Organisation" not in nav_labels(page_tree(org.team, "/"))
-    response = client_for(org.team).get(ADDRESS)
-    assert response.status_code == 403 and NO_ACCESS_TEXT in response.content.decode()
+@pytest.mark.rechtematrix("PK-14", "PK-07", "RO-07")
+def test_vv8_tom_sieht_keine_personen_und_benennt_niemanden(org):
+    """Seit #134 hat Tom den Menüpunkt und sieht „Verband“ nur lesend (tests/test_organisation_mitglieder.py)."""
     assert set(Rights(org.team).persons().values_list("username", flat=True)) == {"tom.team"}
     assert Rights(org.team).find_accounts("otto.ohne") == []
-    assert list(Rights(org.team).leads()) == []
+    assert {lead["kind"] for lead in Rights(org.team).leads()} <= {R.ASSOCIATION_LEAD, R.FEDERATION_LEAD, R.EVENT_TEAM}
 
 
 @pytest.mark.rechtematrix("RO-19")
@@ -660,11 +656,12 @@ def test_vera_und_viktor_benennen_otto_gleichzeitig_ins_team():
 
 
 @pytest.mark.bausteinkatalog
-def test_der_bausteinkatalog_zeigt_die_rollenkachel_mit_rolle_abgeben(org):
+def test_der_bausteinkatalog_zeigt_die_rollenkachel_ohne_rolle_abgeben(org):
+    """Den Knopf unten auf der Kachel gibt es seit #134 nicht mehr."""
     root = page_tree(org.verbandsleitung, "/bausteine/")
     block = section_of(root, "h-rollenkachel")
 
-    assert [_visible_text(e) for e in _all(block, lambda e: "a-kachel-knopf" in _classes(e))] == ["Rolle abgeben"]
+    assert [_visible_text(e) for e in _all(block, lambda e: "a-kachel-knopf" in _classes(e))] == []
 
 
 # ---------- Anmerkungen von Sebastian nach dem lokalen Test (30.10.2026) ----------

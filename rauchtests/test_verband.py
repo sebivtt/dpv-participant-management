@@ -1,7 +1,8 @@
-"""Rauchtest der Seite „Verband“ und von „Rolle abgeben“ des Teams im Browser (#94): am PC und am Handy, nur mit der Tastatur.
+"""Rauchtest der Seite „Verband“ und von „Rolle abgeben“ des Teams im Browser (#94, #134): am PC und am Handy, nur mit der Tastatur.
 
 Erika meldet sich wirklich bei der Keycloak-Testumgebung an und ist danach Verbandsleitung wie Vera
-in den Szenarien, auf „Mein Profil“ zusätzlich im DPV-Veranstaltungsteam. Geprüft wird, was nur
+in den Szenarien, zusätzlich im DPV-Veranstaltungsteam; seit #134 gibt sie als Teammitglied ohne weitere
+Rolle ihre Rolle auf „Verband“ ab. Geprüft wird, was nur
 ein Browser zeigt: Knöpfe sind mit der Tastatur erreichbar, Dialoge sind modal und halten den
 Fokus, die kurze Meldung erscheint, nichts steht seitlich über, und die Seiten bestehen die Prüfung
 auf Barrierefreiheit. Die Regeln selbst prüft tests/test_verband.py. Alle Namen sind erfunden.
@@ -141,17 +142,33 @@ def test_am_handy_nur_mit_der_tastatur_bundesleitung_entfernen(handy):
     _no_side_scroll(handy)
 
 
+def _team_for_erika() -> Role:
+    """Erika ist nur im DPV-Veranstaltungsteam und sieht „Verband“ nur lesend (#134); Bruno leitet Boreas."""
+    erika = get_user_model().objects.get(username="erika.testfrau")
+    dpv = unit(U.FEDERATION, "DPV")
+    boreas = unit(U.ASSOCIATION, "Pfadfinderbund Boreas", dpv)
+    bruno = person("bruno.bund", "Bruno", "Bund")
+    bruno.scout_name = "Brummbär"
+    bruno.save()
+    give(bruno, R.ASSOCIATION_LEAD, boreas)
+    return give(erika, R.EVENT_TEAM, dpv)
+
+
+# Seit #134 gibt das Team seine Rolle auf „Verband“ ab, nicht mehr auf „Mein Profil“ (M7).
 def test_am_handy_nur_mit_der_tastatur_die_rolle_im_team_abgeben(handy):
     login(handy)
-    _verband_for_erika()
-    handy.goto(f"{BASE}/profil/")
+    role = _team_for_erika()
+    handy.goto(ADDRESS)
+    expect(handy.locator("h1")).to_have_text("Verband")
+    expect(handy.locator(".a-leitung-knopf")).to_have_count(1)
     _no_side_scroll(handy)
+    assert run_axe(handy) == []
 
-    stations = _stations_to_element(handy, ".a-kachel-knopf", steps=40)
+    stations = _stations_to_element(handy, '[aria-labelledby="h-team"] .a-leitung-knopf', steps=40)
     _all_visible(stations)
     handy.keyboard.press("Enter")
 
-    handy.wait_for_url(f"{BASE}/profil/team-abgeben/")
+    handy.wait_for_url(f"{BASE}/organisation/verband/entfernen/{role.key}/")
     dialog = _dialog(handy)
     expect(dialog.locator("h2")).to_have_text("Deine Rolle im DPV-Veranstaltungsteam abgeben?")
     assert run_axe(handy) == []
@@ -161,18 +178,17 @@ def test_am_handy_nur_mit_der_tastatur_die_rolle_im_team_abgeben(handy):
 
     handy.wait_for_url(f"{BASE}/profil/")
     expect(handy.locator(".a-kurz")).to_contain_text("Du bist nicht mehr im DPV-Veranstaltungsteam.")
-    expect(handy.locator(".a-kachel-knopf")).to_have_count(0)
     _settled(handy)
     assert run_axe(handy) == []
 
 
 def test_am_pc_die_rolle_im_team_abgeben(pc):
     login(pc)
-    _verband_for_erika()
-    pc.goto(f"{BASE}/profil/")
+    _team_for_erika()
+    pc.goto(ADDRESS)
     assert run_axe(pc) == []
 
-    pc.locator(".a-kachel-knopf").click()
+    pc.locator('[aria-labelledby="h-team"] .a-leitung-knopf').click()
     _dialog(pc).get_by_role("button", name="Rolle abgeben").click()
 
     pc.wait_for_url(f"{BASE}/profil/")

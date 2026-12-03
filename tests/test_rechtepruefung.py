@@ -346,8 +346,12 @@ def test_verbandsleitung_sieht_leitungen_von_ringen_staemmen_und_gruppen_nicht(o
 
 
 @pytest.mark.rechtematrix("RO-07")
-def test_veranstaltungsteam_sieht_keine_leitungen(org):
-    assert leads_seen(org.team) == set()
+def test_veranstaltungsteam_sieht_nur_leitungen_der_verbandsebene(org):
+    """Seit #134 sieht das Team auf „Verband“ Bundesleitungen, Verbandsleitungen und Teammitglieder (RO-07)."""
+    seen = leads_seen(org.team)
+    assert ("Bruno", R.ASSOCIATION_LEAD) in seen
+    assert {kind for _name, kind in seen} <= {R.ASSOCIATION_LEAD, R.FEDERATION_LEAD, R.EVENT_TEAM}
+    assert not {("Kai", R.RING_LEAD), ("Wanda", R.TROOP_LEAD), ("Fiete", R.GROUP_LEAD)} & seen
 
 
 @pytest.mark.rechtematrix("RO-07")

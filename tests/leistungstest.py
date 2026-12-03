@@ -87,7 +87,6 @@ NOT_MEASURED = {
     "start": "zeigt nur die angemeldete Person selbst",
     "profile": "zeigt nur die angemeldete Person selbst",
     "profile_scout_name": "ändert nur den eigenen Fahrtennamen",
-    "profile_leave_team": "ändert nur die eigene Rolle",
     "profile_leave": "ändert nur das eigene Konto",
     "openid_connect_callback": "Login: legt nur das eigene Konto an",
     # Seit dem Ende von P2 (#369). Diese Dialoge zeigen die Seite der Organisation, gemessen als „Seite mit 500

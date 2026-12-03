@@ -60,6 +60,8 @@ LIST_WITHOUT_RINGS = gettext_lazy("  %(name)s (ohne Ringe)")
 MARK_COVERS = gettext_lazy("Du springst ein")
 MARK_READ = gettext_lazy("nur lesen")
 MARK_LOCKED = gettext_lazy("gesperrt")
+# Hinter dem Namen in der Gliederung, für Leitungen und Mitglieder gleich; ohne Namen der Leitungen (EH-02, #134).
+MARK_WITHOUT_LEAD = gettext_lazy("ohne Leitung")
 # Der Knopf oben am Handy: zurück zur Gliederung, für die Verbandsleitung zur Seite „Verband“ (#218).
 BACK_TO_OUTLINE = gettext_lazy("Gliederung")
 BACK_TO_FEDERATION = gettext_lazy("Verband")

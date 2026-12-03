@@ -151,42 +151,40 @@ def _flink_entfernen(page: Page):
     return page.locator(f"{LEADS} .a-leitung", has_text="Flink").locator(".a-leitung-knopf")
 
 
-def _erika_im_team_mit_vielen_rollen() -> None:
-    """Erika ist im DPV-Veranstaltungsteam und leitet viele Gruppen; „Mein Profil“ ist lang."""
-    erika = _erika()
+def _erika_im_team_auf_langer_seite() -> Role:
+    """Erika ist im DPV-Veranstaltungsteam; über ihr stehen viele Verbandsleitungen, „Verband“ ist lang (#134)."""
     dpv = unit(U.FEDERATION, "DPV")
-    boreas = unit(U.ASSOCIATION, "Pfadfinderbund Boreas", dpv)
-    walhall = unit(U.TROOP, "Walhall", boreas)
     for number in range(30):
-        give(erika, R.GROUP_LEAD, unit(U.GROUP, f"Sippe {number:02d}", walhall))
-    give(erika, R.EVENT_TEAM, dpv)
+        give(person(f"vl{number:02d}.verband", "Vera", f"Verband {number:02d}"), R.FEDERATION_LEAD, dpv)
+    return give(_erika(), R.EVENT_TEAM, dpv)
 
 
-# S1, S2, S6: „Rolle abgeben“ auf „Mein Profil“ öffnen und auf jedem Weg schließen, am PC und am Handy.
+# S1, S2, S6: „Rolle abgeben“ öffnen und auf jedem Weg schließen, am PC und am Handy; seit #134 auf „Verband“.
 @pytest.mark.parametrize("device", ["pc", "handy"])
 def test_rolle_abgeben_oeffnen_und_schliessen_laesst_die_seite_stehen(device, request, browser_name):
     page = request.getfixturevalue(device)
     login(page)
-    _erika_im_team_mit_vielen_rollen()
-    profile = f"{BASE}/profil/"
-    page.goto(profile)
-    give_up = page.locator(".a-kachel-knopf", has_text="Rolle abgeben")
+    role = _erika_im_team_auf_langer_seite()
+    federation = f"{BASE}/organisation/"
+    dialog_address = f"{BASE}/organisation/verband/entfernen/{role.key}/"
+    page.goto(federation)
+    give_up = page.locator('[aria-labelledby="h-team"] .a-leitung-knopf', has_text="Rolle abgeben")
     spot = _at_bottom_of_window(page, give_up)
     assert spot > 100, "Die Seite muss lang genug sein, damit ein Sprung auffällt."
 
     give_up.click()
-    page.wait_for_url(f"{profile}team-abgeben/")
+    page.wait_for_url(dialog_address)
     expect(_dialog(page)).to_be_visible()
     _steht_bei(page, spot)
 
     _dialog(page).get_by_role("link", name="Abbrechen").click()
-    page.wait_for_url(profile)
+    page.wait_for_url(federation)
     expect(_dialog(page)).to_have_count(0)
     _steht_bei(page, spot)
 
     for close in ("×", "Escape", "daneben"):
         give_up.click()
-        page.wait_for_url(f"{profile}team-abgeben/")
+        page.wait_for_url(dialog_address)
         expect(_dialog(page)).to_be_visible()
         _steht_bei(page, spot)
         if close == "×":
@@ -195,7 +193,7 @@ def test_rolle_abgeben_oeffnen_und_schliessen_laesst_die_seite_stehen(device, re
             page.keyboard.press("Escape")
         else:
             page.mouse.click(5, 450)
-        page.wait_for_url(profile)
+        page.wait_for_url(federation)
         expect(_dialog(page)).to_have_count(0)
         _steht_bei(page, spot)
 

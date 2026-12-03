@@ -378,7 +378,9 @@ def test_mw1_die_entfernte_gruppenleitung_speichert_im_offenen_dialog_nichts(org
     lena.refresh_from_db()
     assert lena.first_name == "Lena"
     assert fiete.get(edit_address(org.falken, lena)).status_code == 404
-    assert fiete.get(unit_address(org.falken)).status_code == 404
+    # Seit #134 öffnet er die Falken als Mitglied nur lesend, ohne Personen (EH-28).
+    page = fiete.get(unit_address(org.falken))
+    assert page.status_code == 200 and "Lena" not in page.content.decode()
     assert_like_missing(org.falken_leitung, edit_address(org.falken, lena))
     # Fiete bleibt Mitglied der Falken.
     assert Role.objects.filter(user=org.falken_leitung, kind=R.MEMBER, unit=org.falken).exists()
@@ -503,8 +505,8 @@ def test_mv3_finn_otto_vera_tom_und_max_sehen_keine_verwalteten_personen(org, le
     for user in (org.falke, org.ohne, org.verbandsleitung, org.team, org.max):
         assert_like_missing(user, edit_address(org.falken, lena))
         assert_like_missing(user, add_address(org.falken))
-        # Admins öffnen die Seite seit #92 nur mit dem Kopf (S1); alle anderen gar nicht.
-        expected = 200 if user == org.max else 404
+        # Admins öffnen die Seite seit #92 nur mit dem Kopf (S1), Finn als Mitglied seit #134 nur lesend; alle anderen gar nicht.
+        expected = 200 if user in (org.max, org.falke) else 404
         assert client_for(user).get(unit_address(org.falken)).status_code == expected, user.username
         for address in ("/", "/profil/", "/organisation/"):
             content = client_for(user).get(address).content.decode()

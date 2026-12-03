@@ -116,6 +116,8 @@ MANAGE = "manage"  # im eigenen Bereich: Seite mit Mails, wo sie die Person sieh
 READ = "read"  # auf der Kette nach oben: Seite nur lesen
 NAME_ONLY = "name"  # sonst im eigenen Bund: nur der Name in der Gliederung
 HEAD = "head"  # Admins (#92): jede Organisation außer dem Verband, ihre Seite nur mit dem Kopf zum Starten
+# Wie viel eine Stufe zeigt, für das Protokoll im Support-Zugang (`record_view()`); Name und Kopf zeigen keine Personen.
+_DEPTH = {MANAGE: 2, READ: 1}
 # Die Anlässe eines Support-Zugangs, in der Reihenfolge des Dialogs; freien Text gibt es nicht (#92, Frage 4).
 SUPPORT_REASONS = (AdminAccess.Detail.LEAD_REQUEST, AdminAccess.Detail.DEBUGGING, AdminAccess.Detail.DATA_SUBJECT,
                    AdminAccess.Detail.OTHER)
@@ -315,16 +317,26 @@ class Rights:
     # Seite „Organisation“ (#189)
 
     def sees_organisation(self) -> bool:
-        """Gliederung und Seiten der Einheiten unter „Organisation“: jede Leitung von Gruppe bis Bund (EH-08).
+        """Hat die Person als Leitung von Gruppe bis Bund einen Bereich unter „Organisation“ (EH-08)?
 
-        Mitglieder ohne Leitungsrolle, Konten ohne Zuordnung, das DPV-Veranstaltungsteam und die
-        Verbandsleitung ohne weitere Rolle öffnen keine Einheit (EH-09; Mitglieder mit #134). Den
-        Menüpunkt haben zusätzlich die Verbandsleitung (`sees_menu()`, #94) und Admins; Admins
+        Nur dann verwaltet sie dort etwas. Mitglieder ohne Leitungsrolle lesen nur (`reads_organisation()`,
+        #134); Konten ohne Zuordnung, das DPV-Veranstaltungsteam und die Verbandsleitung ohne weitere Rolle
+        öffnen keine Einheit (EH-09, EH-05). Den Menüpunkt haben zusätzlich Mitglieder, Verbandsleitung und
+        Team (`sees_menu()`, #94, #134) und Admins; Admins
         öffnen ohne Support-Zugang jede Seite nur mit dem Kopf (`unit_access()`, #92), im Zugang
         zählt seine Organisation wie eine geleitete (`_led`). Endet die letzte Leitungsrolle oder der
         Zugang, fehlt das beim nächsten Klick.
         """
         return bool(self._led)
+
+    def reads_organisation(self) -> bool:
+        """Gliederung des eigenen Bundes und Seiten auf der Kette nach oben, nur lesend: Leitungen und Mitglieder (EH-02, #134).
+
+        Mitglieder ohne Leitungsrolle öffnen die Seiten ihrer Kette nach oben nur lesend, wie die
+        Leseseite der Leitungen (EH-28, RO-02, #134 Frage 1); einen Bereich haben sie nicht. Endet die
+        Mitgliedschaft, fehlt das beim nächsten Klick (#134 MG1).
+        """
+        return self.sees_organisation() or self._membership is not None
 
     @cached_property
     def associations(self) -> frozenset[int]:
@@ -339,23 +351,23 @@ class Rights:
     def unit_access(self, unit: Unit | None) -> str | None:
         """Wie weit die Person eine Einheit auf der Seite „Organisation“ sieht, oder None (#189).
 
-        `MANAGE` im eigenen Bereich (RO-03), `READ` auf der Kette nach oben (RO-01, Frage C),
-        `NAME_ONLY` für den Rest des eigenen Bundes (EH-01, RO-04), sonst nichts: andere Bünde
-        und der Verband (EH-03, N7). Ohne Leitungsrolle immer nichts, auch auf der eigenen Kette
-        (EH-09, AV9). Admins haben überall sonst `HEAD`, außer im Verband: die Seite nur mit dem
+        `MANAGE` im eigenen Bereich (RO-03), `READ` auf der Kette nach oben (RO-01, RO-02, Frage C),
+        `NAME_ONLY` für den Rest des eigenen Bundes (EH-01, EH-02, RO-04), sonst nichts: andere Bünde
+        und der Verband (EH-03, N7). Mitglieder ohne Leitungsrolle haben keinen Bereich, sehen ihre
+        Kette also nur lesend (#134); ohne Leitungsrolle und Mitgliedschaft immer nichts (EH-09). Admins haben überall sonst `HEAD`, außer im Verband: die Seite nur mit dem
         Kopf und dem Knopf „Support-Zugang starten“ (#92, S1, SV5); im Support-Zugang und mit eigener
         Leitungsrolle zählen Bereich und Kette wie bei jeder Leitung.
         """
         if unit is None or unit.pk not in self._tree:
             return None
-        leads = self.sees_organisation()
-        if leads and unit.pk in self.area:
+        reads = self.reads_organisation()
+        if self.sees_organisation() and unit.pk in self.area:
             return MANAGE
-        if leads and unit.pk in self.chain:
+        if reads and unit.pk in self.chain:
             return READ
         if self.is_admin():
             return HEAD if self._tree[unit.pk][1] != UnitKind.FEDERATION else None
-        if leads and self._association_of(unit.pk) in self.associations:
+        if reads and self._association_of(unit.pk) in self.associations:
             return NAME_ONLY
         return None
 
@@ -366,6 +378,19 @@ class Rights:
     def leads_itself(self, unit: Unit | None) -> bool:
         """Leitet die Person diese Einheit selbst? Die Übersicht zeigt am PC die oberste solche Einheit (#189)."""
         return unit is not None and unit.pk in self._led
+
+    def sees_lead_status(self, unit: Unit | None) -> bool:
+        """Steht in der Gliederung „ohne Leitung“ an dieser Einheit? Für Leitungen und Mitglieder im eigenen Bund (EH-01, EH-02, #134).
+
+        Admins ohne eigene Rolle dort sehen nur Namen (EH-06); im Support-Zugang zählt sein Bund wie ein eigener.
+        """
+        return (unit is not None and self.reads_organisation() and unit.pk in self._tree
+                and self._association_of(unit.pk) in self._own_associations)
+
+    @cached_property
+    def _own_associations(self) -> frozenset[int]:
+        """Die Bünde auf der eigenen Kette nach oben, auch für Admins nur diese (anders als `associations`)."""
+        return frozenset(unit for unit in self.chain if self._tree[unit][1] == UnitKind.ASSOCIATION)
 
     def has_lead(self, unit: Unit | None) -> bool:
         """Hat die Einheit eine Leitung mit Konto? Gesperrte Konten zählen nicht (EH-18, #189, A16)."""
@@ -420,9 +445,21 @@ class Rights:
         """Ist die Person Verbandsleitung? Dann öffnet „Organisation“ die Seite „Verband“ (EH-08, #94)."""
         return any(kind == R.FEDERATION_LEAD for kind, _unit in self._own_roles)
 
+    def is_event_team(self) -> bool:
+        """Ist die Person im DPV-Veranstaltungsteam? Dann öffnet „Organisation“ die Seite „Verband“ nur lesend (EH-04, #134)."""
+        return any(kind == R.EVENT_TEAM for kind, _unit in self._own_roles)
+
+    def sees_federation(self) -> bool:
+        """Öffnet „Organisation“ die Seite „Verband“? Für Verbandsleitung und DPV-Veranstaltungsteam (#94, #134).
+
+        Auch wenn die Person zusätzlich Leitung oder Mitglied ist; ihren Bund öffnet sie von dort (#94, Nr. 5; #134 MG3).
+        Ändern darf dort nur die Verbandsleitung, das Team gibt nur die eigene Rolle ab (RO-18, RO-20).
+        """
+        return self.is_federation_lead() or self.is_event_team()
+
     def sees_menu(self) -> bool:
-        """Menüpunkt und Bereich „Organisation“: Leitungen von Gruppe bis Bund, die Verbandsleitung (EH-08, EH-09) und Admins (#92)."""
-        return self.sees_organisation() or self.is_federation_lead() or self.is_admin()
+        """Menüpunkt und Bereich „Organisation“: Leitungen, Mitglieder, Verbandsleitung, DPV-Veranstaltungsteam (EH-08) und Admins (#92)."""
+        return self.reads_organisation() or self.sees_federation() or self.is_admin()
 
     def is_admin(self) -> bool:
         """Hat die Person die Rolle Admin? Nur Admins starten einen Support-Zugang (SZ-01, SZ-02)."""
@@ -1685,14 +1722,14 @@ class Rights:
 
         Wer die Leitungen einer Organisation sieht, sieht auch ihre angezeigten (wie `leads()`): die
         Organisationen auf der Kette nach oben und im eigenen Bereich, die Verbandsleitung außerdem
-        angezeigte Bundesleitungen. Jeder Eintrag enthält nur Name, Fahrtenname, Rolle, Organisation und die
+        angezeigte Bundesleitungen, ebenso das DPV-Veranstaltungsteam (#134). Jeder Eintrag enthält nur Name, Fahrtenname, Rolle, Organisation und die
         Kennungen von Organisation und Rolle, nie Geburtsdatum oder interne Nummern; mehr gibt die
         Einwilligung nicht her (#149, Frage 5).
         """
         if self.user is None:
             return []
         seen = Q(unit_id__in=self.chain | self.area)
-        if self.is_federation_lead():
+        if self.sees_federation():
             seen |= Q(kind=R.ASSOCIATION_LEAD)
         found = DisplayedLead.objects.filter(seen, kind__in=LEADS_IN_UNITS).order_by(
             "unit__name", "kind", "person__last_name", "person__first_name", "pk")
@@ -2011,11 +2048,14 @@ class Rights:
     def may_remove_in_federation(self, role: Role) -> bool:
         """Darf die Person diese Rolle auf der Seite „Verband“ entfernen oder, wenn es ihre ist, abgeben (RO-15, RO-20)?
 
-        Nur als Verbandsleitung und nur Bundesleitungen, Verbandsleitungen und Mitglieder des
-        DPV-Veranstaltungsteams, auch mit gesperrtem Konto. Leitungen von Ringen, Stämmen und
-        Gruppen, Mitgliedschaften und Admin nie (RO-17, RO-19).
+        Als Verbandsleitung Bundesleitungen, Verbandsleitungen und Mitglieder des
+        DPV-Veranstaltungsteams, auch mit gesperrtem Konto; als Teammitglied nur die eigene Rolle im Team
+        (RO-20, #134). Leitungen von Ringen, Stämmen und Gruppen, Mitgliedschaften und Admin nie (RO-17, RO-19).
         """
-        return role.kind in SEEN_BY_FEDERATION_LEAD and self.is_federation_lead()
+        if role.kind in SEEN_BY_FEDERATION_LEAD and self.is_federation_lead():
+            return True
+        # Das Team gibt auf „Verband“ nur die eigene Rolle ab (#134, Frage 5).
+        return role.kind == R.EVENT_TEAM and self.user is not None and role.user_id == self.user.pk
 
     def _removable_in_federation(self, role_key) -> Role:
         roles = Role.objects.filter(kind__in=SEEN_BY_FEDERATION_LEAD).select_related("user", "unit")
@@ -2045,24 +2085,6 @@ class Rights:
             shown = fresh._describe(role)
             role.delete(by=me)
         return role, shown
-
-    def own_team_role(self) -> Role | None:
-        """Die eigene Rolle im DPV-Veranstaltungsteam, frisch gelesen; sonst None (RO-20, „Mein Profil“)."""
-        if self.user is None:
-            return None
-        return Role.objects.filter(user_id=self.user.pk, kind=R.EVENT_TEAM).first()
-
-    def leave_team(self) -> bool:
-        """Gibt die eigene Rolle im DPV-Veranstaltungsteam ab; False, wenn es keine (mehr) gibt (RO-20)."""
-        if self.user is None:
-            return False
-        with transaction.atomic():
-            me = self._lock_with(self.user.pk)
-            role = Rights(me).own_team_role()
-            if role is None:
-                return False
-            role.delete(by=me)
-        return True
 
     # Kreise (#381, GRP-01, GRP-02; Rechtematrix, Abschnitt „Kreise“)
     #
@@ -2406,7 +2428,12 @@ class Rights:
 
         Höchstens einmal je Anfrage. Gelingt der Eintrag nicht, scheitert die Seite (SG1).
         """
-        if self._viewed or not self._only_via_support(lambda rights: rights.unit_access(unit) in (MANAGE, READ)):
+        # Gezählt wird die Stufe: Wer die Seite als Mitglied oder Leitung schon lesend sieht, bekommt Personen und
+        # Mails erst über den Zugang (#134, unabhängige Prüfung B1).
+        if self._viewed or self.support is None:
+            return
+        with_support, own = self.unit_access(unit), self._without_support.unit_access(unit)
+        if with_support not in (MANAGE, READ) or _DEPTH.get(with_support, 0) <= _DEPTH.get(own, 0):
             return
         AdminAccess.record(self.user, AdminAccess.Action.VIEWED, self.support.unit)
         self._viewed = True
@@ -2439,23 +2466,26 @@ class Rights:
         """Name und Rolle der Leitungen, die die Person sieht, ohne Mail (RO-01 bis RO-03, RO-05).
 
         Das sind die Leitungen der Einheiten auf ihrer Kette nach oben und in ihrem Bereich, für
-        die Verbandsleitung außerdem Bundesleitungen, Verbandsleitungen und das
-        DPV-Veranstaltungsteam. Jeder Eintrag enthält nur die Felder aus `LEAD_FIELDS` und `LEAD_NAMES`.
+        die Verbandsleitung und das DPV-Veranstaltungsteam (#134) außerdem Bundesleitungen,
+        Verbandsleitungen und das DPV-Veranstaltungsteam. Jeder Eintrag enthält nur die Felder aus `LEAD_FIELDS` und `LEAD_NAMES`.
 
         Leitungen mit im Tool gesperrtem Konto stehen nur dabei, wo die Person Leitungen entfernen
         darf, also in ihrem Bereich (RO-10, RO-11), gekennzeichnet mit `locked`; alle anderen
         erfahren nichts von der Sperre (#189, Frage B). Die Verbandsleitung sieht außerdem
         gesperrte Bundesleitungen, Verbandsleitungen und Mitglieder des DPV-Veranstaltungsteams,
         wie vor #189; gesperrte Leitungen von Ringen, Stämmen und Gruppen außerhalb ihres Bereichs
-        nicht mehr. Was sie davon zeigt, regelt die Seite „Verband“ (#94).
+        nicht mehr. Das Team sieht keine gesperrten (#134). Was sie davon zeigt, regelt die Seite „Verband“ (#94).
         """
         if self.user is None:
             return Role.objects.none().values(*LEAD_FIELDS, **LEAD_NAMES)
         seen = Q(kind__in=LEADS_IN_UNITS, unit_id__in=self.chain | self.area)
         locked_seen = Q(unit_id__in=self.area)
-        if any(kind == R.FEDERATION_LEAD for kind, _unit in self._own_roles):
+        if self.is_federation_lead():
             seen |= Q(kind__in=SEEN_BY_FEDERATION_LEAD)
             locked_seen |= Q(kind__in=SEEN_BY_FEDERATION_LEAD)
+        elif self.is_event_team():
+            # Das Team sieht dieselben Personen, aber keine gesperrten Konten (#134, Frage 6).
+            seen |= Q(kind__in=SEEN_BY_FEDERATION_LEAD)
         leads = Role.objects.filter(seen).exclude(Q(user__is_active=False) & ~locked_seen)
         order = ("unit__name", "kind", "user__last_name", "user__first_name", "user__username")
         return leads.order_by(*order).values(*LEAD_FIELDS, **LEAD_NAMES)

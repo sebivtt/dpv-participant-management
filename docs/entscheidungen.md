@@ -30,6 +30,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Auswahl im schnellen Lauf | 13.11.2026, #304, Nr. 1, 2 und 4 | 03.11.2026, #235, Nr. 1 (nur dass der schnelle Lauf nur die genannten Dateien ausführt) |
 | Wechsel der Sessions | 15.11.2026, #353, Nr. 1 und 2; 03.11.2026, #240, Nr. 3 (ohne den ersten Satz) | 03.11.2026, #240, Nr. 3 (nur der erste Satz: Wechsel nach jedem Issue mit übernommenem und eingetragenem Pull Request); 26.10.2026, #169, Nr. 3 und 4 (Prozentangaben); 26.10.2026, #169, Nr. 3 (nur der Halbsatz „nie mitten in einer Umsetzung“) |
 | Länge des Fahrtennamens | 31.10.2026, #214, Nr. 1 | 26.10.2026, #111, Nr. 5 (nur die Länge); 26.10.2026, #180, Nr. 4 |
+| „Rolle abgeben“ des DPV-Veranstaltungsteams | 02.12.2026, #134, Nr. 3 | 30.10.2026, #94, Nr. 3, Nr. 4 (nur der Satz zur „Rollenkachel“) und „Technische Wahl“ (nur die Adresse `/profil/team-abgeben/`) |
 | Zweite Zeile der Rollenkacheln | 30.10.2026, #219, Nr. 1 | 25.10.2026, #161, Nr. 3 (Nachklärung Kacheln) |
 | Marke am eigenen Bund, Seite „Verband“ | 30.10.2026, #218, Nr. 2 | 30.10.2026, #94, Nr. 1 und 4 |
 | Felder der Liste der Leitungen | 28.10.2026, #189, „Alle Rechte aus der zentralen Prüfung“; 27.10.2026, #156, Nr. 4 | 25.10.2026, #90, „Leitungen nur mit Name und Rolle“ |
@@ -69,6 +70,21 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
 
 ---
+
+## 2026-12-02 · Organisation für Mitglieder und das DPV-Veranstaltungsteam (#134)
+
+**Entscheidung** (Sebastian; [Klärung vom 27.11.2026](https://github.com/sebivtt/dpv-participant-management/issues/134#issuecomment-7212519588), Fragen 1 bis 7, Zusammenfassung bestätigt mit „Ja, stimmt so“; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/134#issuecomment-7212519928) mit „Alle passen“; bei der Umsetzung am 02.12.2026 die [Frage zur Marke](https://github.com/sebivtt/dpv-participant-management/issues/134#issuecomment-7347362061)). Ersetzt den Eintrag vom 30.10.2026 (#94), Nr. 3, Nr. 4 (nur der Satz zur „Rollenkachel“) und „Technische Wahl“ (nur die Adresse `/profil/team-abgeben/`):
+
+1. **Mitglieder** sehen unter „Organisation“ die Gliederung des eigenen Bundes wie Leitungen und öffnen die Seiten ihrer Kette nach oben nur lesend, wie die Leseseite der Leitungen (Frage 1).
+2. **Marke „ohne Leitung“** hinter dem Namen jeder Organisation ohne Leitung mit Konto, für Mitglieder und Leitungen gleich (Frage 2). Der Baustein „Marke“ wird dafür erweitert, grau wie „verwaltet“, ohne Symbol (Antwort „Marke erweitern (Empfohlen)“ bei der Umsetzung).
+3. **DPV-Veranstaltungsteam** sieht die Seite „Verband“ nur lesend, mit Namen, Fahrtennamen und Rollen, ohne gesperrte Konten, Zahlen, Mails und Knöpfe außer dem eigenen „Rolle abgeben“ (Fragen 4 und 6). Seine Rolle gibt es nur dort ab; der Knopf auf „Mein Profil“ und dessen Adresse fallen weg, ebenso die Möglichkeit der „Rollenkachel“, unten einen Knopf „Rolle abgeben“ zu zeigen (Frage 5).
+4. **Namen fremder Bünde** erscheinen weiter nicht in der Gliederung, nur später bei der Beitrittsanfrage (Frage 3, #140). Der Vorschlag aus #136, Grundsatz 3b, ist vorgemerkt, nicht gebaut (Frage 7).
+
+**Begründung:** Die vorhandene Leseseite wird wiederverwendet; so entsteht wenig neuer Code. Ob eine Organisation eine Leitung hat, ist keine Angabe über eine Person.
+
+**Technische Wahl** (KI): `Rights.reads_organisation()` öffnet die Gliederung für Leitungen und Mitglieder; die Marke „ohne Leitung“ steht nur in den Bünden der eigenen Kette (`sees_lead_status()`), Admins sehen sie also nur im Support-Zugang, wie die Leitung dort (BER-02). Weil Mitglieder ihre Kette nun lesend sehen, schreibt der Support-Zugang „ansehen“ ins Protokoll, sobald er mehr zeigt als die eigenen Rollen, nicht erst, wenn diese gar nichts zeigen (`record_view()`, SZ-03); `sees_organisation()` bleibt die Prüfung für Leitungen mit Bereich, damit kein Recht zum Verwalten an Mitglieder geht. `Rights.sees_federation()` führt Verbandsleitung und Team zur Seite „Verband“; benennen und entfernen bleibt `is_federation_lead()`, das Team gibt seine Rolle über dieselbe Adresse ab wie die Verbandsleitung (`/organisation/verband/entfernen/<Kennung>/`).
+
+**Umsetzung:** `access/rights.py` (`reads_organisation()`, `is_event_team()`, `sees_federation()`, `sees_menu()`, `unit_access()`, `sees_lead_status()`, `leads()`, `displayed_leads()`, `may_remove_in_federation()`, `record_view()`), `units/organisation.py` (`Node.status`, `Federation`), `units/texts.py`, `core/views.py`, `config/urls.py`, `core/templates/core/_knoten.html`, `_kennmarke.html`, `_rollenkachel.html`, `core/static/core/app.css`, `docs/rechtematrix.md`, `docs/gestaltung.md`, `tests/test_organisation_mitglieder.py`.
 
 ## 2026-12-02 · 20 Pixel zwischen Flächen untereinander, als Baustein (#434)
 

@@ -66,7 +66,6 @@ from core.views import (
     organisation_unit,
     profile,
     profile_leave,
-    profile_leave_team,
     profile_scout_name,
     registration_page,
     start,
@@ -83,7 +82,6 @@ urlpatterns = [
     path("", start, name="start"),
     path("profil/", profile, name="profile"),
     path("profil/fahrtenname/", profile_scout_name, name="profile_scout_name"),
-    path("profil/team-abgeben/", profile_leave_team, name="profile_leave_team"),
     path("profil/austreten/", profile_leave, name="profile_leave"),
     path("organisation/", organisation, name="organisation"),
     # Seite „Verband“ der Verbandsleitung (#94): der Verband mit seiner Kennung, die Rolle im Verband fest in der

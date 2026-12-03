@@ -537,12 +537,15 @@ def test_o4_vera_sieht_keine_personen_nur_die_bundesleitungen(data):
 @pytest.mark.rechtematrix("PK-07")
 @pytest.mark.rechtematrix("VP-06")
 @pytest.mark.rechtematrix("RO-07")
-def test_o5_tom_sieht_keine_personen_und_keine_leitungen(data):
+def test_o5_tom_sieht_keine_personen_und_nur_leitungen_der_verbandsebene(data):
+    """Seit #134 sieht das Team auf „Verband“ die Leitungen der Verbandsebene (RO-07)."""
     tom = data.veranstaltungsteam
 
     assert accounts_seen(tom) == set()
     assert managed_seen(tom) == set()
-    assert leads_seen(tom) == set()
+    seen = leads_seen(tom)
+    assert seen
+    assert {kind for _name, kind in seen} <= {Role.Kind.ASSOCIATION_LEAD, Role.Kind.FEDERATION_LEAD, Role.Kind.EVENT_TEAM}
 
 
 @pytest.mark.rechtematrix("PK-06")

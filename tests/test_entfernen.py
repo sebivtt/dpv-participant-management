@@ -20,7 +20,7 @@ from tests import test_benennen, test_organisation
 from tests.test_benennen import _one_after_the_other, appoint, dialog_of, roles_of, short_notices
 from tests.test_gestaltung import _all, _attr, _by_tag, _classes, _one, _text, _tree, _visible_text
 from tests.test_nicht_gefunden import assert_like_missing
-from tests.test_organisation import client_for, leads_on_page, lock, nav_labels, page_tree, unit_address, unlock
+from tests.test_organisation import client_for, header, leads_on_page, lock, nav_labels, page_tree, unit_address, unlock
 from tests.test_rechtepruefung import remove as remove_by_command
 from tests.test_rollen import build_org, give, person
 
@@ -304,32 +304,33 @@ def test_c13_danach_steht_die_kurze_meldung(org):
 
 
 @pytest.mark.rechtematrix("RO-20", "EH-08")
-def test_c13_wanda_gibt_ihre_letzte_rolle_ab_und_der_naechste_klick_zeigt_kein_zugriff(org):
+def test_c13_wanda_gibt_ihre_letzte_rolle_ab_und_sieht_walhall_danach_nur_lesend(org):
+    """Seit #134 bleibt Wanda als Mitglied in „Organisation“; Walhall sieht sie nur noch lesend (EH-28)."""
     client = client_for(org.walhall_leitung)
 
     response = remove(org.walhall_leitung, org.walhall, role_of(org.walhall_leitung, R.TROOP_LEAD, org.walhall), client)
 
     assert roles_of(org.walhall_leitung) == {(R.MEMBER, "Walhall")}
     assert response.status_code == 302
-    assert response["Location"] == "/profil/"
-    profile = client.get(response["Location"])
-    assert short_notices(profile) == ["Du bist nicht mehr Stammesleitung von Walhall."]
-    assert "Organisation" not in nav_labels(_tree(profile))
-    assert client.get("/organisation/").status_code == 403
+    assert response["Location"] == unit_address(org.walhall)
+    page = client.get(response["Location"])
+    assert short_notices(page) == ["Du bist nicht mehr Stammesleitung von Walhall."]
+    assert header(_tree(page))["mark"] == "nur lesen"
+    assert client.get(f"{unit_address(org.walhall)}benennen/").status_code == 404
     change = RoleChange.objects.get(kind=R.TROOP_LEAD, person_id=org.walhall_leitung.pk, action="removed")
     assert (change.actor_id, change.action) == (org.walhall_leitung.pk, "removed")
 
 
 @pytest.mark.rechtematrix("RO-20")
 def test_c3_nach_dem_abgeben_sieht_fiete_die_falken_hoechstens_lesend(org):
-    """Fiete bleibt Mitglied der Falken; ohne Leitungsrolle hat er weder Menüpunkt noch Seite (AV9)."""
+    """Fiete bleibt Mitglied der Falken; seit #134 sieht er sie danach nur lesend (EH-28)."""
     client = client_for(org.falken_leitung)
 
     response = remove(org.falken_leitung, org.falken, role_of(org.falken_leitung, R.GROUP_LEAD, org.falken), client)
 
-    assert response["Location"] == "/profil/"
+    assert response["Location"] == unit_address(org.falken)
     assert roles_of(org.falken_leitung) == {(R.MEMBER, "Sippe Falken")}
-    assert client.get(unit_address(org.falken)).status_code == 404
+    assert header(_tree(client.get(unit_address(org.falken))))["mark"] == "nur lesen"
 
 
 @pytest.mark.rechtematrix("RO-20")
@@ -358,15 +359,15 @@ def test_c7_otto_bleibt_nach_dem_entfernen_mitglied_von_walhall(org):
     assert roles_of(org.ohne) == {(R.MEMBER, "Walhall")}
 
 
-def test_c10_fietes_offene_seite_zeigt_beim_naechsten_klick_nicht_gefunden(org):
+def test_c10_fietes_offene_seite_zeigt_beim_naechsten_klick_nur_noch_lesend(org):
+    """Seit #134 bleibt Fiete als Mitglied in „Organisation“; die Falken sieht er nur noch lesend (EH-28)."""
     fiete = client_for(org.falken_leitung)
-    assert fiete.get(unit_address(org.falken)).status_code == 200
+    assert header(_tree(fiete.get(unit_address(org.falken))))["mark"] == ""
 
     remove(org.walhall_leitung, org.falken, role_of(org.falken_leitung, R.GROUP_LEAD, org.falken))
 
-    assert fiete.get(unit_address(org.falken)).status_code == 404
-    assert fiete.get("/organisation/").status_code == 403
-    assert "Organisation" not in nav_labels(_tree(fiete.get("/profil/")))
+    assert header(_tree(fiete.get(unit_address(org.falken))))["mark"] == "nur lesen"
+    assert fiete.get(f"{unit_address(org.falken)}benennen/").status_code == 404
 
 
 @pytest.mark.rechtematrix("RO-21")
@@ -378,7 +379,8 @@ def test_c11_die_entfernte_rolle_kommt_nach_der_sperre_nicht_zurueck(org):
 
     assert response.status_code == 302
     assert roles_of(org.falken_leitung) == {(R.MEMBER, "Sippe Falken")}
-    assert client_for(org.falken_leitung).get("/organisation/").status_code == 403
+    # Seit #134 sieht er die Falken als Mitglied nur noch lesend.
+    assert header(_tree(client_for(org.falken_leitung).get(unit_address(org.falken))))["mark"] == "nur lesen"
 
 
 def test_c12_frida_entfernt_den_gesperrten_fiete(org):

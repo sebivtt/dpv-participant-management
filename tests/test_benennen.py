@@ -24,7 +24,7 @@ from roles.models import Role, RoleChange
 from tests import test_organisation
 from tests.test_gestaltung import _all, _attr, _by_tag, _classes, _one, _text, _tree, _visible_text
 from tests.test_nicht_gefunden import assert_like_missing
-from tests.test_organisation import client_for, leads_notice, leads_on_page, lock, nav_labels, page_tree, unit_address
+from tests.test_organisation import client_for, header, leads_notice, leads_on_page, lock, nav_labels, page_tree, unit_address
 from tests.test_rechtepruefung import remove
 from tests.test_rollen import build_org, give, person
 
@@ -582,16 +582,17 @@ def test_b15_danach_steht_die_kurze_meldung(org):
     assert short_notices(client.get(response["Location"])) == []
 
 
-def test_b2_finn_sieht_die_rolle_und_ab_dem_naechsten_klick_den_menuepunkt(org):
+def test_b2_finn_sieht_die_rolle_und_ab_dem_naechsten_klick_die_falken_zum_verwalten(org):
+    """Seit #134 hat Finn als Mitglied den Menüpunkt schon vorher und sieht die Falken nur lesend."""
     finn = client_for(org.falke)
-    assert "Organisation" not in nav_labels(_tree(finn.get("/profil/")))
+    assert header(_tree(finn.get(unit_address(org.falken))))["mark"] == "nur lesen"
 
     appoint(org.walhall_leitung, org.falken, org.falke)
 
     profile = _tree(finn.get("/profil/"))
     assert "Organisation" in nav_labels(profile)
     assert "Gruppenleitung" in _text(profile)
-    assert finn.get("/organisation/").status_code == 200
+    assert header(_tree(finn.get(unit_address(org.falken))))["mark"] == ""
 
 
 @pytest.mark.rechtematrix("RO-11")

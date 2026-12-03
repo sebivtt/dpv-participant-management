@@ -376,6 +376,64 @@ def test_s8_alma_eigene_rolle_kommt_nicht_ins_protokoll(org):
     ]
 
 
+@pytest.mark.rechtematrix("SZ-03")
+def test_s8_max_als_mitglied_der_falken_kommt_beim_ansehen_von_walhall_ins_protokoll(org):
+    # Seit #134 liest ein Mitglied Walhall auf seiner Kette; Personen und Mails zeigt dort erst der Zugang (unabhängige Prüfung von #134, B1).
+    give(org.max, R.MEMBER, org.falken)
+    client = client_for(org.max)
+    start(org.max, org.walhall, client=client)
+
+    walhall = page_text(org.max, org.walhall, client=client)
+
+    assert "wilma.walhall@example.org" in walhall
+    assert log() == [
+        (A.STARTED, D.LEAD_REQUEST, "Max Admin", "Walhall"),
+        (A.VIEWED, "", "Max Admin", "Walhall"),
+    ]
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_s8_max_als_mitglied_der_falken_sieht_walhall_im_zugang_der_zugvoegel_ohne_eintrag(org):
+    # Gegenprobe (zweite unabhängige Prüfung von #134, B3): Walhall sieht Max als Mitglied mit und ohne Zugang lesend.
+    give(org.max, R.MEMBER, org.falken)
+    client = client_for(org.max)
+    start(org.max, org.zugvoegel, client=client)
+
+    page_text(org.max, org.walhall, client=client)
+
+    assert log() == [(A.STARTED, D.LEAD_REQUEST, "Max Admin", "Zugvögel")]
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_s8_alma_als_leitung_der_adler_kommt_beim_ansehen_der_zugvoegel_ins_protokoll(org):
+    # Alma sieht die Zugvögel auf ihrer Kette ohnehin lesend; Personen und Mails zeigt erst der Zugang. Die Lücke gab es
+    # schon vor #134; dieselbe Korrektur schließt sie (unabhängige Prüfung von #134, B1).
+    client = client_for(org.alma)
+    start(org.alma, org.zugvoegel, client=client)
+
+    page_text(org.alma, org.zugvoegel, client=client)
+
+    assert log() == [
+        (A.STARTED, D.LEAD_REQUEST, "Alma Admin", "Zugvögel"),
+        (A.VIEWED, "", "Alma Admin", "Zugvögel"),
+    ]
+
+
+@pytest.mark.rechtematrix("EH-06", "EH-02")
+def test_s1_max_sieht_ohne_zugang_nirgends_ohne_leitung_im_zugang_wie_wanda(org):
+    # Die Marke „ohne Leitung“ ist für Mitglieder und Leitungen des eigenen Bundes (#134, Frage 2), nicht für Admins ohne Zugang (unabhängige Prüfung von #134, B2).
+    shown = nodes(page_tree(org.max, "/organisation/"))
+    assert not [name for name, node in shown.items() if "status" in node]
+
+    client = client_for(org.max)
+    start(org.max, org.walhall, client=client)
+    in_support = nodes(_tree(client.get(unit_address(org.walhall))))
+    wanda = nodes(page_tree(org.walhall_leitung, unit_address(org.walhall)))
+    assert in_support["Meute Wölfe"].get("status") == "ohne Leitung"
+    assert ({name for name, node in in_support.items() if "status" in node}
+            == {name for name, node in wanda.items() if "status" in node})
+
+
 # ---------- Ablauf ----------
 
 

@@ -102,17 +102,21 @@ def outline_of(root):
 
 
 def nodes(root) -> dict[str, dict]:
-    """Jede Organisation der Gliederung: Adresse (oder None), Marke, Zeile der Leitungen, ob zugeklappt."""
+    """Jede Organisation der Gliederung: Adresse (oder None), Marke, Marke „ohne Leitung“ (#134), Zeile der Leitungen, ob zugeklappt."""
     found = {}
     for node in _all(outline_of(root), lambda e: "a-knoten" in _classes(e)):
         name = _text(_one(_all(node, lambda e: "a-knoten-name" in _classes(e))))
-        marks = _all(node, lambda e: "a-kennmarke" in _classes(e))
+        marks = _all(node, lambda e: "a-kennmarke" in _classes(e) and "ist-ohne-leitung" not in _classes(e))
+        status = _all(node, lambda e: "a-kennmarke" in _classes(e) and "ist-ohne-leitung" in _classes(e))
         leads = _all(node, lambda e: "a-knoten-leitung" in _classes(e))
         found[name] = {
             "href": _attr(node, "href") if node.name == "a" else None,
             "mark": _visible_text(marks[0]) if marks else "",
             "leads": _text(leads[0]) if leads else "",
         }
+        if status:
+            # Nur, wo die Marke „ohne Leitung“ steht (#134); so bleiben die Vergleiche der übrigen Tests gleich.
+            found[name]["status"] = _visible_text(status[0])
     for details in _all(outline_of(root), lambda e: e.name == "details"):
         for node in _all(details, lambda e: "a-knoten" in _classes(e)):
             found[_text(_one(_all(node, lambda e: "a-knoten-name" in _classes(e))))]["folded"] = True
@@ -217,17 +221,14 @@ def test_a1_der_menuepunkt_fuehrt_zur_gliederung_und_ist_dort_hervorgehoben(org)
 
 
 @pytest.mark.rechtematrix("EH-09", "EH-07", "EH-08")
-def test_av1_mitglieder_konten_ohne_zuordnung_und_team_sehen_keinen_menuepunkt(org):
+def test_av1_konten_ohne_zuordnung_sehen_keinen_menuepunkt(org):
     """Die Verbandsleitung hat den Menüpunkt seit #94 (EH-08, Seite „Verband“); geprüft in tests/test_verband.py.
 
     Admins haben ihn seit #92, um einen Support-Zugang zu starten (EH-06, EH-08); geprüft in
-    tests/test_support_zugang.py.
+    tests/test_support_zugang.py. Mitglieder und das DPV-Veranstaltungsteam haben ihn seit #134; geprüft in
+    tests/test_organisation_mitglieder.py.
     """
-    others = [
-        org.falke, org.walhall_mitglied, org.boreas_mitglied, org.moewe, org.sturmvogel_mitglied,
-        org.ohne, org.team,
-    ]
-    for user in others:
+    for user in (org.ohne,):
         assert "Organisation" not in nav_labels(page_tree(user, "/")), user.username
         for method in ("get", "post"):
             response = getattr(client_for(user), method)(ADDRESS)
@@ -237,9 +238,7 @@ def test_av1_mitglieder_konten_ohne_zuordnung_und_team_sehen_keinen_menuepunkt(o
 
 @pytest.mark.rechtematrix("EH-09", "EH-07")
 def test_av1_ohne_menuepunkt_auch_keine_seite_einer_organisation(org):
-    """Mitglieder haben eine Kette nach oben, sehen die Seiten darauf aber noch nicht (#134)."""
-    assert_like_missing(org.falke, unit_address(org.falken))
-    assert_like_missing(org.boreas_mitglied, unit_address(org.boreas))
+    """Seit #134 öffnen Mitglieder die Seiten ihrer Kette nach oben lesend (tests/test_organisation_mitglieder.py)."""
     assert_like_missing(org.ohne, unit_address(org.boreas))
     assert_like_missing(org.verbandsleitung, unit_address(org.boreas))
     assert_like_missing(org.team, unit_address(org.walhall))
@@ -322,8 +321,9 @@ def test_a5_kai_sieht_mosaik_mit_ringen(org):
     assert shown["Küste"]["href"] == unit_address(org.kueste)
     assert shown["Leuchtturm"]["leads"] == "Stammesleitung: Laterne"
     assert shown["Meute Möwen"]["href"] == unit_address(org.moewen)
-    for name in ("Nord", "Sturmvogel"):
-        assert shown[name] == {"href": None, "mark": "", "leads": "", "folded": True}
+    assert shown["Nord"] == {"href": None, "mark": "", "leads": "", "folded": True}
+    # Sturmvogel hat keine Leitung mit Konto; seit #134 steht dort die Marke „ohne Leitung“ (EH-01).
+    assert shown["Sturmvogel"] == {"href": None, "mark": "", "leads": "", "folded": True, "status": "ohne Leitung"}
     assert "Nele" not in _text(root)
 
 
@@ -868,14 +868,16 @@ def test_av8_die_gliederung_zeigt_nie_mails(org):
 
 @pytest.mark.rechtematrix("EH-09", "EH-08")
 def test_av9_wanda_verliert_ihre_rolle_beim_naechsten_klick(org):
+    """Seit #134 bleibt Wanda als Mitglied in der Gliederung, sieht Walhall aber nur noch lesend (EH-28)."""
     client = client_for(org.walhall_leitung)
-    assert client.get(ADDRESS).status_code == 200
+    assert header(_tree(client.get(unit_address(org.walhall))))["mark"] == ""
 
     remove(org.walhall_leitung, R.TROOP_LEAD, org.walhall)
 
-    assert "Organisation" not in nav_labels(_tree(client.get("/")))
-    assert client.get(ADDRESS).status_code == 403
-    assert_like_missing(org.walhall_leitung, unit_address(org.walhall))
+    root = _tree(client.get(unit_address(org.walhall)))
+    assert header(root)["mark"] == "nur lesen"
+    assert section(root, "h-personen") is None
+    assert_like_missing(org.walhall_leitung, f"{unit_address(org.walhall)}benennen/")
 
 
 # ---------- Technik ----------

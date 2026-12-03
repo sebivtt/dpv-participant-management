@@ -279,6 +279,14 @@ Zielbild als `docs/zielbilder/veranstaltung.html` (aus #356; gebaut Ansicht 4 mi
 - **Schritt 3 „Anmeldung“** beim Anlegen: eine Fläche „Fristen“ mit drei Datumsfeldern nebeneinander, am Handy untereinander, alle ohne Zusatz, weil freiwillig. Die Zusammenfassung zeigt die Fläche „Anmeldung“ mit Stift zu Schritt 3 genau wie die Kachel der Leitungsseite, mit der Zeitleiste, neben „Grunddaten“; darunter den Einladungstext (Vorschau, Sebastian, 27.11.2026: Leitungsseite und Zusammenfassung sehen gleich aus, wie bei den Kalenderblättern).
 - **Leitungsseite:** die Kachel „Anmeldung“ neben „Grunddaten“ mit der Zeitleiste und dem Stift zum Dialog „Anmeldung bearbeiten“ (dieselben Felder wie Schritt 3). Unter der Zustandsmarke folgt auf „Die Veranstaltung ist veröffentlicht.“ der Satz zur Anmeldung, etwa „Die Anmeldung läuft bis 30.04.2028.“; die Rückfrage „… veröffentlichen?“ nennt darunter, wann sie öffnet und bis wann sie läuft.
 
+### Organisation für Mitglieder und das Veranstaltungsteam (#134, 02.12.2026)
+
+Kein Zielbild: reine Erweiterung der Seiten „Organisation“ und „Verband“. Entscheidung in `docs/entscheidungen.md`, Eintrag vom 02.12.2026 zu #134. Ein Baustein erweitert, einer verkleinert:
+
+- **Marke** (erweitert; Frage bei der Umsetzung, Antwort „Marke erweitern“): grau „ohne Leitung“ wie „verwaltet“, ohne Symbol, in der Gliederung hinter dem Namen einer Organisation ohne Leitung mit Konto. Mitglieder und Leitungen sehen sie gleich.
+- **Rollenkachel** (verkleinert): Den Knopf „Rolle abgeben“ unten gibt es nicht mehr; das DPV-Veranstaltungsteam gibt seine Rolle auf der Seite „Verband“ beim eigenen Eintrag ab, mit dem Knopf aus „Leitung in einer Liste“.
+- Mitglieder sehen Gliederung und Leseseite wie Leitungen, das Team die Seite „Verband“ ohne Knöpfe zum Benennen und Entfernen.
+
 ### Flächen untereinander (#434, 02.12.2026)
 
 Klärung und Szenarien in #434, Entscheidung in `docs/entscheidungen.md`, Eintrag vom 02.12.2026 zu #434. Zwischen Flächen, die auf einer Seite untereinander stehen, sind 20 Pixel Abstand, am PC und am Handy, so viel wie zwischen den Kacheln einer Veranstaltung. Jede Seite mit mehreren Flächen untereinander bindet dafür den Baustein „Flächen untereinander“ ein (`core/templates/core/_flaechen_auf.html` und `core/templates/core/_flaechen_zu.html`), statt einen eigenen Abstand zu setzen. Ihn nutzen die Seite einer Anmeldung, „Kreise“, die Seite eines Kreises und seit #438 (Klärung und Szenarien dort) „Mein Profil“, „Organisation“ mit dem Kopf der Seite, „Verband“ und Schritt 1 von „Veranstaltung anlegen“. Auf „Verband“ steht die Überschrift „Bünde“ zwischen zwei solchen Bausteinen und behält ihre Abstände, 40 Pixel darüber und 20 darunter (#438, Frage 3).
