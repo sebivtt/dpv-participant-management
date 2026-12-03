@@ -2599,22 +2599,23 @@ BUILDING_BLOCKS = {
         "pages": [_("Mein Profil"), _("Organisation"), _("Veranstaltungen"), _("Kreise")],
     },
     "rollenkachel": {
-        "name": _("Rollenkachel"), "template": "core/_rollenkachel.html", "issues": [161, 189, 94, 219],
+        "name": _("Rollenkachel"), "template": "core/_rollenkachel.html", "issues": [161, 189, 94, 219, 134],
         "purpose": _("Zeigt eine Rolle mit ihrer Organisation; die Mitgliedschaft als eigene Fläche mit dem Weg "
                      "darüber, die übrigen Rollen als Kacheln ohne zweite Zeile. Unter „Organisationen darunter“ "
                      "ist die Kachel anklickbar und zeigt ihre Leitungen, ohne Zugriff grau ohne blauen Streifen."),
         "pages": [_("Mein Profil"), _("Organisation")],
     },
     "gliederungsbaum": {
-        "name": _("Gliederung"), "template": "core/_gliederung.html", "issues": [189],
+        "name": _("Gliederung"), "template": "core/_gliederung.html", "issues": [189, 134],
         "purpose": _("Zeigt einen Bund als Baum: je Organisation Art, Name, Marke und Leitungen; anklickbar nur mit "
-                     "Zugriff, alle ohne Zugriff zugeklappt unter „… weitere ohne Zugriff“."),
+                     "Zugriff, alle ohne Zugriff zugeklappt unter „… weitere ohne Zugriff“. Hinter dem Namen einer "
+                     "Organisation ohne Leitung mit Konto steht die Marke „ohne Leitung“."),
         "pages": [_("Organisation")],
     },
     "kennmarke": {
-        "name": _("Marke"), "template": "core/_kennmarke.html", "issues": [189, 94, 218, 117, 359, 360],
+        "name": _("Marke"), "template": "core/_kennmarke.html", "issues": [189, 94, 218, 117, 359, 360, 134],
         "purpose": _("Kleine runde Pille mit Wort an einer Organisation oder Person: „Du springst ein“, „nur "
-                     "lesen“, „gesperrt“ oder „verwaltet“. An einer Veranstaltung zeigt sie ihren Zustand, je mit "
+                     "lesen“, „gesperrt“, „verwaltet“ oder „ohne Leitung“. An einer Veranstaltung zeigt sie ihren Zustand, je mit "
                      "eigenem Symbol: „Entwurf“ weiß und gestrichelt, „Angekündigt“ zart blau, „Anmeldung offen“ zart "
                      "grün, „Geschlossen“ zart gelblich, „Läuft“ dunkelblau, „Beendet“ grau (zweite Reihe)."),
         "pages": [_("Organisation"), _("Veranstaltungen")],

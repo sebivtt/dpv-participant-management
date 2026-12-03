@@ -116,6 +116,8 @@ MANAGE = "manage"  # im eigenen Bereich: Seite mit Mails, wo sie die Person sieh
 READ = "read"  # auf der Kette nach oben: Seite nur lesen
 NAME_ONLY = "name"  # sonst im eigenen Bund: nur der Name in der Gliederung
 HEAD = "head"  # Admins (#92): jede Organisation außer dem Verband, ihre Seite nur mit dem Kopf zum Starten
+# Wie viel eine Stufe zeigt, für das Protokoll im Support-Zugang (`record_view()`); Name und Kopf zeigen keine Personen.
+_DEPTH = {MANAGE: 2, READ: 1}
 # Die Anlässe eines Support-Zugangs, in der Reihenfolge des Dialogs; freien Text gibt es nicht (#92, Frage 4).
 SUPPORT_REASONS = (AdminAccess.Detail.LEAD_REQUEST, AdminAccess.Detail.DEBUGGING, AdminAccess.Detail.DATA_SUBJECT,
                    AdminAccess.Detail.OTHER)
@@ -376,6 +378,19 @@ class Rights:
     def leads_itself(self, unit: Unit | None) -> bool:
         """Leitet die Person diese Einheit selbst? Die Übersicht zeigt am PC die oberste solche Einheit (#189)."""
         return unit is not None and unit.pk in self._led
+
+    def sees_lead_status(self, unit: Unit | None) -> bool:
+        """Steht in der Gliederung „ohne Leitung“ an dieser Einheit? Für Leitungen und Mitglieder im eigenen Bund (EH-01, EH-02, #134).
+
+        Admins ohne eigene Rolle dort sehen nur Namen (EH-06); im Support-Zugang zählt sein Bund wie ein eigener.
+        """
+        return (unit is not None and self.reads_organisation() and unit.pk in self._tree
+                and self._association_of(unit.pk) in self._own_associations)
+
+    @cached_property
+    def _own_associations(self) -> frozenset[int]:
+        """Die Bünde auf der eigenen Kette nach oben, auch für Admins nur diese (anders als `associations`)."""
+        return frozenset(unit for unit in self.chain if self._tree[unit][1] == UnitKind.ASSOCIATION)
 
     def has_lead(self, unit: Unit | None) -> bool:
         """Hat die Einheit eine Leitung mit Konto? Gesperrte Konten zählen nicht (EH-18, #189, A16)."""
@@ -2413,7 +2428,12 @@ class Rights:
 
         Höchstens einmal je Anfrage. Gelingt der Eintrag nicht, scheitert die Seite (SG1).
         """
-        if self._viewed or not self._only_via_support(lambda rights: rights.unit_access(unit) in (MANAGE, READ)):
+        # Gezählt wird die Stufe: Wer die Seite als Mitglied oder Leitung schon lesend sieht, bekommt Personen und
+        # Mails erst über den Zugang (#134, unabhängige Prüfung B1).
+        if self._viewed or self.support is None:
+            return
+        with_support, own = self.unit_access(unit), self._without_support.unit_access(unit)
+        if with_support not in (MANAGE, READ) or _DEPTH.get(with_support, 0) <= _DEPTH.get(own, 0):
             return
         AdminAccess.record(self.user, AdminAccess.Action.VIEWED, self.support.unit)
         self._viewed = True

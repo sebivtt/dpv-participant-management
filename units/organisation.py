@@ -361,7 +361,7 @@ class Organisation:
             mark=self.mark(unit),
             leads=self.leads_line(unit),
             current=unit.pk == current.pk,
-            status=None if self.rights.has_lead(unit) else Mark(texts.MARK_WITHOUT_LEAD, WITHOUT_LEAD_KIND),
+            status=None if self.rights.has_lead(unit) or not self.rights.sees_lead_status(unit) else Mark(texts.MARK_WITHOUT_LEAD, WITHOUT_LEAD_KIND),
         )
         for child in self.children.get(unit.pk, []):
             target = node.folded if self.access(child) == NAME_ONLY and self.access(unit) != NAME_ONLY else node.children
