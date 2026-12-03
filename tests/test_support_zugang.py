@@ -392,6 +392,21 @@ def test_s8_max_als_mitglied_der_falken_kommt_beim_ansehen_von_walhall_ins_proto
     ]
 
 
+@pytest.mark.rechtematrix("SZ-03")
+def test_s8_alma_als_leitung_der_adler_kommt_beim_ansehen_der_zugvoegel_ins_protokoll(org):
+    # Alma sieht die Zugvögel auf ihrer Kette ohnehin lesend; Personen und Mails zeigt erst der Zugang. Die Lücke gab es
+    # schon vor #134; dieselbe Korrektur schließt sie (unabhängige Prüfung von #134, B1).
+    client = client_for(org.alma)
+    start(org.alma, org.zugvoegel, client=client)
+
+    page_text(org.alma, org.zugvoegel, client=client)
+
+    assert log() == [
+        (A.STARTED, D.LEAD_REQUEST, "Alma Admin", "Zugvögel"),
+        (A.VIEWED, "", "Alma Admin", "Zugvögel"),
+    ]
+
+
 @pytest.mark.rechtematrix("EH-06", "EH-02")
 def test_s1_max_sieht_ohne_zugang_nirgends_ohne_leitung_im_zugang_wie_wanda(org):
     # Die Marke „ohne Leitung“ ist für Mitglieder und Leitungen des eigenen Bundes (#134, Frage 2), nicht für Admins ohne Zugang (unabhängige Prüfung von #134, B2).
