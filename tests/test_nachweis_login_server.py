@@ -41,6 +41,16 @@ def test_die_checkliste_nennt_jeden_punkt_aus_dem_issue():
     assert "#106" in checkliste and "`main`" in checkliste
 
 
+def test_n5_ist_auf_spaeter_verschoben_und_n8_traegt_nur_den_teilnachweis_ein():
+    # Nachklärung vom 03.12.2026 in #63: Auf dem Server legt niemand Testdaten an. N5 (Kontosuche über
+    # die Mail) bleibt in der Checkliste, markiert als später (#442); N8 trägt nur N1 bis N4, N6 und N7 ein.
+    punkte = {m.group(1): m.group(2) for m in re.finditer(r"^(N\d)\. (.*?)(?=^N\d\. |\Z)", _checkliste(), re.MULTILINE | re.DOTALL)}
+
+    assert "#442" in punkte["N5"] and "S12" in punkte["N5"] and "S13" in punkte["N5"]
+    assert "N1 bis N4, N6 und N7" in punkte["N8"]
+    assert "N1 bis N7" not in punkte["N8"]
+
+
 def test_die_checkliste_laeuft_ohne_ki_und_nennt_die_anzeige_von_keycloak():
     checkliste = _checkliste()
 
