@@ -393,6 +393,18 @@ def test_s8_max_als_mitglied_der_falken_kommt_beim_ansehen_von_walhall_ins_proto
 
 
 @pytest.mark.rechtematrix("SZ-03")
+def test_s8_max_als_mitglied_der_falken_sieht_walhall_im_zugang_der_zugvoegel_ohne_eintrag(org):
+    # Gegenprobe (zweite unabhängige Prüfung von #134, B3): Walhall sieht Max als Mitglied mit und ohne Zugang lesend.
+    give(org.max, R.MEMBER, org.falken)
+    client = client_for(org.max)
+    start(org.max, org.zugvoegel, client=client)
+
+    page_text(org.max, org.walhall, client=client)
+
+    assert log() == [(A.STARTED, D.LEAD_REQUEST, "Max Admin", "Zugvögel")]
+
+
+@pytest.mark.rechtematrix("SZ-03")
 def test_s8_alma_als_leitung_der_adler_kommt_beim_ansehen_der_zugvoegel_ins_protokoll(org):
     # Alma sieht die Zugvögel auf ihrer Kette ohnehin lesend; Personen und Mails zeigt erst der Zugang. Die Lücke gab es
     # schon vor #134; dieselbe Korrektur schließt sie (unabhängige Prüfung von #134, B1).
