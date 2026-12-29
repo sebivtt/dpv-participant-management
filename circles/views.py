@@ -18,6 +18,7 @@ from access.rights import WILDCARDS
 from accounts.models import display_name
 from circles import texts
 from core.forms import CircleForm, FederationSearchForm
+from core.notices import saved_once
 from units import texts as unit_texts
 from units.organisation import Hit
 
@@ -115,7 +116,7 @@ def circle_create(request: HttpRequest) -> HttpResponse:
         form = CircleForm(request.POST)
         if form.is_valid():
             created = rights.create_circle(form.cleaned_data, creation_key)
-            messages.success(request, texts.CREATED % {"circle": created.name})
+            saved_once(request, texts.CREATED % {"circle": created.name})
             return redirect("circle_page", circle=created.key)
     elif request.method in READING:
         form, creation_key = CircleForm(), new_key()

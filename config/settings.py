@@ -260,6 +260,11 @@ SESSION_MAX_HOURS = 12
 SESSION_COOKIE_AGE = SESSION_IDLE_MINUTES * 60
 SESSION_SAVE_EVERY_REQUEST = True
 
+# Meldungen nach einer Handlung liegen nur in der Sitzung und enden mit ihr (#448). In der Grundeinstellung
+# von Django lägen sie in einem Cookie, das Ablauf und Abmelden überdauert: Die öffentliche Login-Seite zeigte
+# dann noch „… wurde gelöscht.“ mit dem Namen einer Person.
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+
 # allauth: nur der Login über Keycloak, keine eigene Anmeldung mit Passwort und keine
 # eigene Registrierung. Konten werden nie über die Mail gefunden oder verknüpft; zwei
 # Konten mit derselben Mail sind deshalb möglich (Entscheidung zu #5, Umgang damit in #8).
