@@ -8,8 +8,10 @@ abmeldet, und dass dabei keine Adresse das Kennungs-Token enthält. Alle Konten 
 import pytest
 from playwright.sync_api import Page, expect
 
+from persons.models import ManagedPerson
 from rauchtests.conftest import BASE, login
 from rauchtests.test_rauchtest import _all_visible, _on_login_page, _password_requested_again, _tab_to
+from rauchtests.test_verwaltete_personen_verschieben import _managed_address, _with_managed
 
 pytestmark = pytest.mark.django_db(transaction=True)
 
@@ -103,3 +105,24 @@ def test_zurueck_nach_dem_abmelden_meldet_nicht_wieder_an(pc):
 
     _on_login_page(pc)
     _password_requested_again(pc)
+
+
+# M2 aus den Szenarien vom 03.12.2026 in #448: Eine Meldung mit Namen, deren Seite nicht mehr lud, steht nach dem
+# Abmelden nicht auf der öffentlichen Login-Seite. Das Löschen geht mit den Cookies des Browsers an das Tool, ohne
+# dass der Browser die Seite danach lädt, wie bei abgebrochener Verbindung.
+def test_nach_dem_abmelden_keine_wartende_meldung_mit_namen_auf_der_login_seite(pc):
+    login(pc)
+    units = _with_managed()
+    pc.goto(f"{BASE}/")
+    token = pc.locator("input[name=csrfmiddlewaretoken]").first.input_value()
+    answer = pc.context.request.post(_managed_address(units["falken"], units["lena"], "loeschen"),
+                                     form={"csrfmiddlewaretoken": token}, max_redirects=0)
+    assert answer.status == 302
+    assert not ManagedPerson.objects.filter(pk=units["lena"].pk).exists()
+
+    pc.get_by_role("complementary", name="Seitenleiste").get_by_role("button", name="Abmelden").click()
+
+    _on_login_page(pc)
+    expect(_logged_out_hint(pc)).to_be_visible()
+    expect(pc.locator("main .a-meldung")).to_have_count(1)
+    expect(pc.locator("body")).not_to_contain_text("Lena Probe")
