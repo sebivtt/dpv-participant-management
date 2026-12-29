@@ -22,6 +22,7 @@ from types import SimpleNamespace
 import pytest
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.urls import get_resolver
 
 from access.rights import Rights
 from events.models import Event, RegisteredPerson, Registration
@@ -280,6 +281,25 @@ def test_s2_ohne_anmeldungen_steht_der_satz(org):
 
     assert NONE_YET in _visible_text(section)
     assert _by_tag(section, "li") == []
+
+
+def test_jede_adresse_die_die_anmeldungen_zeigt_nennt_an_01(org, sammelanmeldung):
+    """Die Markierung der Leitungsseite nennt AN-01, auch wenn ein Dialog darüber offen ist (#450)."""
+    client = client_for(org.bea)
+    start = event_address(org.probelager)
+    showing = {}
+    for entry in get_resolver().url_patterns:
+        if not str(entry.pattern).startswith("veranstaltungen/<key:event>/"):
+            continue
+        address = "/" + str(entry.pattern).replace("<key:event>", org.probelager.key)
+        # „Adresse suchen“ zeigt die Seite nur beim Abschicken; ohne Eingabe fragt es den Suchdienst nicht.
+        response = client.post(address) if entry.name == "event_edit_address" else client.get(address)
+        if f'aria-labelledby="{SECTION}"' in response.content.decode():
+            showing[address.removeprefix(start)] = entry.callback.rights_rows
+
+    assert set(showing) == {"", "bearbeiten/", "bearbeiten/adresse-suchen/", "einladungstext/", "anmeldung/",
+                            "teilnahmekreis/", "veroeffentlichen/", "zuruecknehmen/"}
+    assert [address for address, rows in showing.items() if "AN-01" not in rows] == []
 
 
 @pytest.mark.rechtematrix("AN-01", "AN-02")

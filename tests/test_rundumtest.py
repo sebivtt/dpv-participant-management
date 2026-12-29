@@ -413,6 +413,8 @@ def test_ausnahmen_gibt_es_noch():
         "get_user_model().objects.all()",
         "Role._default_manager.all()",
         "RoleChange.objects.all()",
+        # Das Protokoll der Admin-Zugriffe mit den Namen der Admins (#92, #450).
+        "AdminAccess.objects.all()",
         "request.user.roles.all()",
         "Unit.objects.filter(roles__user=1)",
         "Unit.objects.values('roles__user__email')",
