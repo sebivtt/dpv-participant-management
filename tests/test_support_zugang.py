@@ -9,7 +9,9 @@ Wortlaute auf den Text von #92 und die Nachklärung N1 bis N4b. Personen wie in 
 Rolle, Alma Admin und Gruppenleitung der Sippe Adler. Namen, Fahrtennamen und Mails sind erfunden.
 
 Die Tests mit `447` im Namen gehören zu den Szenarien vom 03.12.2026 in #447
-(https://github.com/sebivtt/dpv-participant-management/issues/447#issuecomment-7376674497).
+(https://github.com/sebivtt/dpv-participant-management/issues/447#issuecomment-7376674497), die mit `446` zu denen vom 03.12.2026 in #446
+(https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-7376851596), O2 in der Fassung vom
+29.12.2026 (https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-8186083906).
 """
 
 import io
@@ -28,7 +30,7 @@ from django.utils import timezone
 from access.rights import Rights
 from persons.models import ManagedPerson
 from roles.models import AdminAccess, Role, RoleChange
-from tests import test_personen
+from tests import test_benennen, test_personen, test_verband
 from tests.test_benennen import appoint, dialog_of, notices, short_notices
 from tests.test_gestaltung import _all, _attr, _by_tag, _classes, _one, _tree, _visible_text
 from tests.test_nicht_gefunden import assert_like_missing
@@ -365,6 +367,7 @@ def test_s7_ein_neuer_start_beendet_den_alten(org):
 
 
 def test_s8_alma_eigene_rolle_kommt_nicht_ins_protokoll(org):
+    # Seit #446 (P1) kommt die eigene Sippe ins Protokoll, solange ihre Gliederung Leitungen aus dem Zugang zeigt.
     client = client_for(org.alma)
     page_text(org.alma, org.adler, client=client)
     assert AdminAccess.objects.count() == 0
@@ -375,6 +378,7 @@ def test_s8_alma_eigene_rolle_kommt_nicht_ins_protokoll(org):
 
     assert log() == [
         (A.STARTED, D.LEAD_REQUEST, "Alma Admin", "Walhall"),
+        (A.VIEWED, "", "Alma Admin", "Walhall"),
         (A.VIEWED, "", "Alma Admin", "Walhall"),
     ]
 
@@ -396,15 +400,16 @@ def test_s8_max_als_mitglied_der_falken_kommt_beim_ansehen_von_walhall_ins_proto
 
 
 @pytest.mark.rechtematrix("SZ-03")
-def test_s8_max_als_mitglied_der_falken_sieht_walhall_im_zugang_der_zugvoegel_ohne_eintrag(org):
-    # Gegenprobe (zweite unabhängige Prüfung von #134, B3): Walhall sieht Max als Mitglied mit und ohne Zugang lesend.
+def test_s8_max_als_mitglied_der_falken_sieht_walhall_im_zugang_der_zugvoegel_mit_eintrag_wegen_der_gliederung(org):
+    # Walhall selbst sieht Max als Mitglied mit und ohne Zugang lesend (zweite unabhängige Prüfung von #134, B3); seit
+    # #446 zählt auch die Gliederung daneben, und die zeigt Zora („Zimt“) nur über den Zugang.
     give(org.max, R.MEMBER, org.falken)
     client = client_for(org.max)
     start(org.max, org.zugvoegel, client=client)
 
-    page_text(org.max, org.walhall, client=client)
+    assert "Zimt" in page_text(org.max, org.walhall, client=client)
 
-    assert log() == [(A.STARTED, D.LEAD_REQUEST, "Max Admin", "Zugvögel")]
+    assert log() == [(A.STARTED, D.LEAD_REQUEST, "Max Admin", "Zugvögel"), (A.VIEWED, "", "Max Admin", "Zugvögel")]
 
 
 @pytest.mark.rechtematrix("SZ-03")
@@ -913,6 +918,178 @@ def test_447_u2_fiete_sieht_die_leitungen_ueber_sich_ohne_eintrag(org):
     assert AdminAccess.objects.count() == 0
 
 
+# ---------- Was nur der Zugang zeigt, bei eigener Leitungsrolle (#446) ----------
+
+
+def in_support(user, where) -> Client:
+    """Ein Browser, in dem der Zugang für `where` schon läuft."""
+    client = client_for(user)
+    start(user, where, client=client)
+    return client
+
+
+def new_entries(action) -> tuple:
+    """Das Ergebnis von `action` und die Einträge (Art, Zusatz, Bereich), die dabei entstanden."""
+    before = len(log())
+    result = action()
+    return result, [(kind, detail, unit) for kind, detail, _actor, unit in log()[before:]]
+
+
+def type_name(user, where, text, client) -> str:
+    """Was die Vorschläge im Dialog „… benennen“ beim Tippen zeigen."""
+    response = client.post(test_benennen.suggestions_address(where), {"suche": text})
+    assert response.status_code == 200
+    return _visible_text(_tree(response))
+
+
+VIEWED_WALHALL = (A.VIEWED, "", "Walhall")
+SEARCHED_WALHALL = (A.VIEWED, D.ACCOUNT_SEARCH, "Walhall")
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_446_p1_almas_eigene_sippe_mit_wanda_in_der_gliederung_kommt_ins_protokoll(org):
+    client = in_support(org.alma, org.walhall)
+
+    page, entries = new_entries(lambda: page_text(org.alma, org.adler, client=client))
+
+    assert "Wirbelwind" in page
+    assert entries == [VIEWED_WALHALL]
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-09")
+def test_446_p2_wilma_in_den_vorschlaegen_der_eigenen_sippe_kommt_ins_protokoll(org):
+    client = in_support(org.alma, org.walhall)
+
+    shown, entries = new_entries(lambda: type_name(org.alma, org.adler, "Wil", client))
+
+    assert "Wilma" in shown
+    assert entries == [VIEWED_WALHALL]
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-13")
+def test_446_p3_die_kontosuche_nach_wilma_beim_benennen_kommt_ins_protokoll(org):
+    client = in_support(org.alma, org.walhall)
+
+    dialog, entries = new_entries(lambda: test_benennen.search(org.alma, org.adler, org.walhall_mitglied.username,
+                                                               client=client))
+
+    hit = _one(list(test_benennen.hits(dialog).values()))
+    assert "Walhall" in str(hit) and "Benennen" in _visible_text(dialog)
+    assert entries == [SEARCHED_WALHALL]
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-13")
+def test_446_p4_die_kontosuche_nach_wilma_beim_aufnehmen_kommt_ins_protokoll(org):
+    client = in_support(org.alma, org.walhall)
+
+    dialog, entries = new_entries(lambda: find(org.alma, org.adler, org.walhall_mitglied.username, client=client))
+
+    assert "ist schon Mitglied in Stamm Walhall" in _visible_text(dialog)
+    assert entries == [SEARCHED_WALHALL]
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-09")
+def test_446_o1_vorschlaege_nur_mit_ole_ohne_eintrag(org):
+    client = in_support(org.alma, org.walhall)
+
+    shown, entries = new_entries(lambda: type_name(org.alma, org.adler, "Ole", client))
+
+    assert "Ole Probe" in shown
+    assert entries == []
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-13")
+@pytest.mark.parametrize("ask", [test_benennen.search, find], ids=["benennen", "aufnehmen"])
+def test_446_o2_gleicher_treffer_wie_ohne_zugang_zaehlt_nur_als_seite(org, ask):
+    """O2 in der Fassung vom 29.12.2026: keine „Kontosuche“, aber „ansehen“, weil die Seite dahinter Wanda zeigt."""
+    client = in_support(org.alma, org.walhall)
+
+    dialog, entries = new_entries(lambda: ask(org.alma, org.adler, "otto.ohne@example.org", client=client))
+
+    assert "Otto" in _visible_text(dialog)
+    assert entries == [VIEWED_WALHALL]
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_446_o3_ohne_zugang_arbeitet_alma_wie_jede_gruppenleitung_ohne_eintrag(org):
+    client = client_for(org.alma)
+
+    page_text(org.alma, org.adler, client=client)
+    type_name(org.alma, org.adler, "Ole", client)
+    test_benennen.search(org.alma, org.adler, org.walhall_mitglied.username, client=client)
+    find(org.alma, org.adler, org.walhall_mitglied.username, client=client)
+
+    assert log() == []
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_446_g1_wilma_laesst_sich_nicht_fuer_die_adler_benennen_und_nichts_ist_geaendert(org):
+    client = in_support(org.alma, org.walhall)
+
+    response, entries = new_entries(lambda: appoint(org.alma, org.adler, org.walhall_mitglied, client=client))
+
+    assert response.status_code == 200
+    assert notices(dialog_of(_tree(response)))
+    assert test_benennen.roles_of(org.walhall_mitglied) == {(R.MEMBER, "Walhall")}
+    assert A.CHANGED not in [kind for kind, _detail, _unit in entries]
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_446_eine_mail_die_nur_der_zugang_zeigt_kommt_ins_protokoll(org):
+    """Risiko neben P1: Die Gliederung ist mit und ohne Zugang gleich, auf der Seite steht nur Zoras Mail zusätzlich."""
+    give(org.zugvoegel_leitung, R.GROUP_LEAD, org.adler)
+    mail = org.zugvoegel_leitung.email
+    client = client_for(org.alma)
+    assert mail and mail not in page_text(org.alma, org.adler, client=client)
+    start(org.alma, org.zugvoegel, client=client)
+
+    page, entries = new_entries(lambda: page_text(org.alma, org.adler, client=client))
+
+    assert mail in page
+    assert entries == [(A.VIEWED, "", "Zugvögel")]
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_446_u1_max_bekommt_auch_ohne_treffer_einen_eintrag_wie_bisher(org):
+    client = in_support(org.max, org.walhall)
+
+    _shown, entries = new_entries(lambda: type_name(org.max, org.walhall, "xyz", client))
+    _dialog, searched = new_entries(lambda: find(org.max, org.walhall, "niemand@example.org", client=client))
+
+    assert entries == [VIEWED_WALHALL]
+    assert searched == [SEARCHED_WALHALL]
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-13")
+def test_446_kontosuche_der_verbandsleitung_zeigt_walhall_nur_im_zugang_und_kommt_ins_protokoll(org):
+    """Dieselbe Kontosuche auf der Seite „Verband“, wenn ein Admin zugleich Verbandsleitung ist."""
+    give(org.max, R.FEDERATION_LEAD, org.dpv)
+    client = in_support(org.max, org.walhall)
+    address = test_verband.federation_lead_address(org)
+
+    dialog, entries = new_entries(lambda: test_verband.search(org.max, address, org.walhall_mitglied.username, client=client))
+    _dialog, unchanged = new_entries(lambda: test_verband.search(org.max, address, "otto.ohne@example.org", client=client))
+
+    assert "Walhall" in _visible_text(dialog)
+    assert entries == [SEARCHED_WALHALL]
+    assert unchanged == []
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_446_gesperrte_bundesleitung_auf_der_seite_verband_nur_im_zugang_kommt_ins_protokoll(org):
+    """Das Team sieht dort keine gesperrten Konten (#134); im Zugang für den Bund stehen sie da."""
+    give(org.max, R.EVENT_TEAM, org.dpv)
+    client = in_support(org.max, org.boreas)
+
+    _page, unchanged = new_entries(lambda: client.get("/organisation/"))
+    User.objects.filter(pk=org.bundesleitung.pk).update(is_active=False)
+    page, entries = new_entries(lambda: client.get("/organisation/"))
+
+    assert "Brummbär" in page.content.decode()
+    assert unchanged == []
+    assert entries == [(A.VIEWED, "", "Pfadfinderbund Boreas")]
+
+
 # ---------- Was bleibt unverändert ----------
 
 
@@ -988,9 +1165,13 @@ def test_befund1_kopfseite_mit_gliederung_aus_dem_zugang_kommt_ins_protokoll(org
 
 
 def test_befund1_gegenprobe_alma_auf_der_eigenen_sippe_ohne_eintrag(org):
-    """S8 bleibt: Was Alma über die eigene Rolle sieht, kommt nicht ins Protokoll."""
+    """S8 bleibt: Was Alma über die eigene Rolle sieht, kommt nicht ins Protokoll.
+
+    Seit #446 (P1) mit einem Zugang für die Sippe Adler selbst: Er zeigt dort nichts, was Alma nicht ohnehin sieht;
+    ein Zugang für Walhall zeigt in der Gliederung dessen Leitungen (`test_446_p1_…`).
+    """
     client = client_for(org.alma)
-    start(org.alma, org.walhall, client=client)
+    start(org.alma, org.adler, client=client)
     before = AdminAccess.objects.count()
 
     page_text(org.alma, org.adler, client=client)
