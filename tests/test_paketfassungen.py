@@ -28,3 +28,13 @@ def test_django_mindestens_in_fassung_ohne_bekannte_luecken():
     # (Meldungen von djangoproject.com vom 03.11. und 02.12.2026); die Lückendatenbank von
     # pip-audit führte sie für 6.1.2 nicht (#449).
     assert _fassung("django") >= (6, 1, 4)
+
+
+def test_sqlparse_mindestens_in_fassung_ohne_bekannte_luecke():
+    # CVE-2026-112307 betrifft sqlparse bis 0.6.0, behoben in 0.6.1; kommt mit Django (#449).
+    assert _fassung("sqlparse") >= (0, 6, 1)
+
+
+def test_filelock_mindestens_in_fassung_ohne_bekannte_luecken():
+    # Mehrere Lücken (etwa CVE-2026-144352), alle behoben ab 4.3.0; kommt nur mit pip-audit (#449).
+    assert _fassung("filelock") >= (4, 3, 0)
