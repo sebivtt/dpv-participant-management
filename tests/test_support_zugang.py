@@ -7,6 +7,9 @@ Wortlaute auf den Text von #92 und die Nachklärung N1 bis N4b. Personen wie in 
 #117 (`tests/test_personen.py`, `tests/test_verwaltete_personen.py`): Wanda heißt „Wirbelwind“, Fiete
 „Funke“, Finn „Flink“; die Meute Wölfe hat hier keine Leitung mit Konto. Max ist Admin ohne andere
 Rolle, Alma Admin und Gruppenleitung der Sippe Adler. Namen, Fahrtennamen und Mails sind erfunden.
+
+Die Tests mit `447` im Namen gehören zu den Szenarien vom 03.12.2026 in #447
+(https://github.com/sebivtt/dpv-participant-management/issues/447#issuecomment-7376674497).
 """
 
 import io
@@ -29,7 +32,7 @@ from tests import test_personen
 from tests.test_benennen import appoint, dialog_of, notices, short_notices
 from tests.test_gestaltung import _all, _attr, _by_tag, _classes, _one, _tree, _visible_text
 from tests.test_nicht_gefunden import assert_like_missing
-from tests.test_organisation import client_for, nodes, page_tree, unit_address
+from tests.test_organisation import children_on_page, client_for, header, leads_on_page, nodes, page_tree, unit_address, unit_page
 from tests.test_personen import admit, find, membership_of
 from tests.test_rollen import BY, give, person
 from tests.test_verwaltete_personen import edit_address, managed, open_edit, save
@@ -810,6 +813,104 @@ def test_sg6_ein_zugang_fuer_die_falken_gilt_nur_fuer_die_falken(org):
     assert "Wilma" not in _visible_text(walhall)
     assert start_button(walhall) is not None
     assert client.get(f"{unit_address(org.walhall)}austragen/{org.walhall_mitglied.key}/").status_code == 404
+
+
+# ---------- Die Kette nach oben im Zugang (#447) ----------
+
+
+CHAIN_OF_FALKEN = ("Pfadfinderbund Boreas", "Walhall", "Sippe Falken")
+
+
+@pytest.mark.rechtematrix("SZ-03", "RO-01")
+def test_447_r1_im_zugang_fuer_die_falken_sieht_max_die_leitungen_darueber_wie_fiete(org):
+    client = client_for(org.max)
+    start(org.max, org.falken, client=client)
+
+    shown = nodes(_tree(client.get("/organisation/")))
+    as_fiete = nodes(page_tree(org.falken_leitung))
+
+    assert "Stammesleitung: Wirbelwind" in shown["Walhall"]["leads"]
+    assert shown["Pfadfinderbund Boreas"]["leads"] == "Bundesleitung: Brummbär"
+    assert {name: shown[name] for name in CHAIN_OF_FALKEN} == {name: as_fiete[name] for name in CHAIN_OF_FALKEN}
+    # Name, Fahrtenname und Rolle wie bei Fiete; die Gliederung selbst zeigt nur den Fahrtennamen.
+    assert list(Rights(org.max).leads()) == list(Rights(org.falken_leitung).leads())
+
+
+@pytest.mark.rechtematrix("SZ-03", "EH-28")
+def test_447_r2_im_zugang_fuer_die_falken_ist_walhall_eine_leseseite_mit_eintrag_ansehen(org):
+    client = client_for(org.max)
+    start(org.max, org.falken, client=client)
+
+    walhall = _tree(client.get(unit_address(org.walhall)))
+
+    as_fiete = page_tree(org.falken_leitung, unit_address(org.walhall))
+    assert header(walhall)["mark"] == "nur lesen"
+    assert leads_on_page(walhall) == leads_on_page(as_fiete)
+    wanda = leads_on_page(walhall)[0]
+    assert "Wanda Walhall" in wanda["text"] and "Stammesleitung" in wanda["text"] and wanda["mail"] is None
+    # Dieselben Namen darunter; anklickbar ist für Admins jede Organisation, dort nur mit dem Kopf (SZ-01, #92 S1).
+    assert set(children_on_page(walhall)) == set(children_on_page(as_fiete)) == {"Meute Wölfe", "Sippe Falken"}
+    assert sections(walhall) == sections(as_fiete)
+    # Kein Knopf und kein Formular einer Leitung; „Support-Zugang starten“ ist ein Link und gehört zur Rolle Admin (N4b).
+    assert _by_tag(unit_page(walhall), "button") == [] and _by_tag(unit_page(walhall), "form") == []
+    # Die Knöpfe einer Leitung sind Links im Aussehen eines Knopfs, dazu der Stift „bearbeiten“.
+    links = [link for link in _by_tag(unit_page(walhall), "a") if {"btn", "a-stift"} & set(_classes(link))]
+    assert [_visible_text(link) for link in links if "a-orga-zurueck" not in _classes(link)] == [START_LABEL]
+    assert log() == [
+        (A.STARTED, D.LEAD_REQUEST, "Max Admin", "Sippe Falken (Walhall)"),
+        (A.VIEWED, "", "Max Admin", "Sippe Falken (Walhall)"),
+    ]
+
+
+@pytest.mark.rechtematrix("SZ-04", "EH-28")
+def test_447_v1_im_zugang_fuer_die_falken_keine_personen_und_mails_von_walhall(org):
+    client = client_for(org.max)
+    start(org.max, org.falken, client=client)
+
+    walhall = client.get(unit_address(org.walhall)).content.decode()
+
+    assert "Wilma" not in walhall
+    assert org.walhall_leitung.email and org.walhall_leitung.email not in walhall
+    assert_like_missing(org.max, f"{unit_address(org.walhall)}austragen/{org.walhall_mitglied.key}/")
+    assert membership_of(org.walhall_mitglied) == "Walhall"
+
+
+@pytest.mark.rechtematrix("SZ-04", "RO-01")
+def test_447_v2_im_zugang_fuer_die_falken_von_den_zugvoegeln_nur_der_name(org):
+    client = client_for(org.max)
+    start(org.max, org.falken, client=client)
+
+    outline = nodes(_tree(client.get("/organisation/")))
+    zugvoegel = _tree(client.get(unit_address(org.zugvoegel)))
+
+    assert outline["Zugvögel"]["leads"] == nodes(page_tree(org.falken_leitung))["Zugvögel"]["leads"] == ""
+    assert header(zugvoegel)["name"] == "Zugvögel"
+    assert sections(zugvoegel) == []
+    assert "Zora" not in _visible_text(zugvoegel) and "Zimt" not in _visible_text(zugvoegel)
+
+
+@pytest.mark.rechtematrix("SZ-04", "RO-01")
+def test_447_v3_nach_dem_beenden_keine_leitungen_ueber_den_falken_mehr(org):
+    client = client_for(org.max)
+    start(org.max, org.falken, client=client)
+    assert "Wirbelwind" in page_text(org.max, org.walhall, client=client)
+
+    end(org.max, client=client)
+
+    for address in ("/organisation/", unit_address(org.walhall), unit_address(org.boreas)):
+        shown = _visible_text(_tree(client.get(address)))
+        for name in ("Wanda", "Wirbelwind", "Bruno", "Brummbär"):
+            assert name not in shown, (address, name)
+
+
+@pytest.mark.rechtematrix("RO-01", "EH-28")
+def test_447_u2_fiete_sieht_die_leitungen_ueber_sich_ohne_eintrag(org):
+    client = client_for(org.falken_leitung)
+
+    assert "Brummbär" in _visible_text(_tree(client.get("/organisation/")))
+    assert "Wirbelwind" in page_text(org.falken_leitung, org.walhall, client=client)
+
+    assert AdminAccess.objects.count() == 0
 
 
 # ---------- Was bleibt unverändert ----------

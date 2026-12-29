@@ -71,6 +71,19 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-12-29 · Support-Zugang: Leitungen auf der Kette nach oben wie für die Leitung (#447)
+
+**Entscheidung** (Sebastian; Klärung von #447 am 03.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/447#issuecomment-7376673635), Frage 5: „A: wie die Leitung“; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/447#issuecomment-7376674497) mit „Alle passen“). Stellt klar, wie SZ-03 und SZ-04 zu lesen sind; der Eintrag vom 12.11.2026 (#92), Nr. 2 und „Technische Wahl“, Nr. 2, gilt unverändert:
+
+1. **Erlaubt (SZ-03):** Ein Admin im Support-Zugang sieht wie die Leitung der gewählten Organisation auch Name, Fahrtenname und Rolle der Leitungen auf ihrer Kette nach oben (RO-01) und öffnet die Seiten dort nur lesend (EH-28). Jede solche Seite, die erst der Zugang öffnet, steht als „ansehen“ im Protokoll der Admin-Zugriffe (12.11.2026, #92, Nr. 3); was bei einer eigenen Rolle des Admins gilt, regelt #446.
+2. **Verboten (SZ-04):** Personen, Mails und Knöpfe einer Leitung gibt es nur in der gewählten Organisation und darunter. Abgelehnt: auch die Leitungen darüber sperren.
+
+**Begründung:** Der Zugang soll zeigen, was die Leitung sieht, damit der Admin ihr helfen kann. Die zusätzlichen Angaben sind gering und protokolliert. Rechtematrix und Tool gaben bisher verschiedene Auskunft; das Tool verhielt sich schon so, geändert ist nur die Rechtematrix.
+
+**Umsetzung:** `docs/rechtematrix.md` (SZ-03, SZ-04 und die Rasterzeile dazu), `tests/test_support_zugang.py`.
+
+---
+
 ## 2026-12-29 · Eine Meldung nach einer Handlung gehört zur Sitzung (#448)
 
 **Entscheidung** (Sebastian; Klärung von #448 am 03.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/448#issuecomment-7376673254), [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/448#issuecomment-7376674060) mit „Alle passen“): Endet die Sitzung durch Ablauf oder Abmelden, ist eine noch nicht gezeigte Meldung weg. Die Login-Seite zeigt nur ihre eigenen Hinweise.
