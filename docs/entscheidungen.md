@@ -71,6 +71,22 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-12-29 · Eine Meldung nach einer Handlung gehört zur Sitzung (#448)
+
+**Entscheidung** (Sebastian; Klärung von #448 am 03.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/448#issuecomment-7376673254), [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/448#issuecomment-7376674060) mit „Alle passen“): Endet die Sitzung durch Ablauf oder Abmelden, ist eine noch nicht gezeigte Meldung weg. Die Login-Seite zeigt nur ihre eigenen Hinweise.
+
+**Begründung:** Meldungen wie „Ole Probe wurde gelöscht.“ lagen in einem Cookie, das die Sitzung überdauert. Lud die Seite nach der Handlung nicht mehr, sah die nächste Person am selben Gerät Namen und Vorgang auf der öffentlichen Login-Seite.
+
+**Technische Wahl** (KI):
+
+1. **Meldungen nur in der Sitzung** (`MESSAGE_STORAGE` mit `SessionStorage` von Django), auch die Hinweise beim Login.
+2. **Kein Doppel beim Doppelklick:** In der Sitzung wartet die Meldung der ersten Anfrage auch dann, wenn der Browser deren Antwort verwirft. Der Schutz aus #391 (`saved_once()`) gilt deshalb auch für „Fahrtenname speichern“ und „Kreis anlegen“, die beim zweiten Abschicken ebenfalls gelingen; er liegt jetzt in `core/notices.py`, damit beide Seiten ihn nutzen.
+3. **Bekannte Grenze:** Laufen zwei Anfragen derselben Sitzung genau gleichzeitig, speichert die spätere ihren Stand der Sitzung; eine Meldung der anderen kann dann ausbleiben. Gespeichert ist die Handlung trotzdem.
+
+**Umsetzung:** `config/settings.py`, `core/notices.py`, `core/views.py`, `circles/views.py`, `docs/aufbau.md`, `tests/test_meldungen_sitzung.py`, `rauchtests/test_abmelden.py`.
+
+---
+
 ## 2026-12-02 · Organisation für Mitglieder und das DPV-Veranstaltungsteam (#134)
 
 **Entscheidung** (Sebastian; [Klärung vom 27.11.2026](https://github.com/sebivtt/dpv-participant-management/issues/134#issuecomment-7212519588), Fragen 1 bis 7, Zusammenfassung bestätigt mit „Ja, stimmt so“; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/134#issuecomment-7212519928) mit „Alle passen“; bei der Umsetzung am 02.12.2026 die [Frage zur Marke](https://github.com/sebivtt/dpv-participant-management/issues/134#issuecomment-7347362061)). Ersetzt den Eintrag vom 30.10.2026 (#94), Nr. 3, Nr. 4 (nur der Satz zur „Rollenkachel“) und „Technische Wahl“ (nur die Adresse `/profil/team-abgeben/`):
