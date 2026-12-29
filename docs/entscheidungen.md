@@ -81,7 +81,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 1. **Meldungen nur in der Sitzung** (`MESSAGE_STORAGE` mit `SessionStorage` von Django), auch die Hinweise beim Login.
 2. **Kein Doppel beim Doppelklick:** In der Sitzung wartet die Meldung der ersten Anfrage auch dann, wenn der Browser deren Antwort verwirft. Der Schutz aus #391 (`saved_once()`) gilt deshalb auch für „Fahrtenname speichern“ und „Kreis anlegen“, die beim zweiten Abschicken ebenfalls gelingen; er liegt jetzt in `core/notices.py`, damit beide Seiten ihn nutzen.
-3. **Bekannte Grenze:** Laufen zwei Anfragen derselben Sitzung genau gleichzeitig, speichert die spätere ihren Stand der Sitzung; eine Meldung der anderen kann dann ausbleiben. Gespeichert ist die Handlung trotzdem.
+3. **Bekannte Grenze:** Laufen zwei Anfragen derselben Sitzung genau gleichzeitig, speichert die spätere ihren Stand der Sitzung; eine Meldung der anderen kann dann ausbleiben oder ein zweites Mal erscheinen, immer nur in derselben Sitzung. Gespeichert ist die Handlung trotzdem.
 
 **Umsetzung:** `config/settings.py`, `core/notices.py`, `core/views.py`, `circles/views.py`, `docs/aufbau.md`, `tests/test_meldungen_sitzung.py`, `rauchtests/test_abmelden.py`.
 
