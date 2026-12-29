@@ -432,7 +432,7 @@ class Organisation:
     def _shown_persons(self, unit: Unit) -> list[tuple]:
         """Was die Seite an Leitungen und ihren Mails zeigt, je Zeile der Gliederung und je Mail, zum Vergleich fürs Protokoll.
 
-        Alles andere auf der Seite hängt allein an der Stufe, die `Rights.record_view()` vergleicht.
+        Alle anderen Personendaten auf der Seite hängen allein an der Stufe, die `Rights.record_view()` vergleicht.
         """
         lines = [(entry.pk, line) for entry in self.units.values() if (line := self.leads_line(entry))]
         return lines + [(lead.name, lead.mail) for lead in self._leads_of(unit, self.access(unit)) if lead.mail]

@@ -726,6 +726,9 @@ class Rights:
             membership = Role.objects.filter(user_id=target.pk, kind=R.MEMBER).select_related("unit").first()
             if membership is not None:
                 if membership.unit_id in fresh.area or target.pk == me.pk:
+                    if target.pk != me.pk:
+                        # Nennt erst der Support-Zugang die Organisation, zählt die Meldung als „ansehen“ (#446).
+                        self.record_shown([membership.unit_id], lambda own: list(own.area))
                     return False, str(unit_texts.ALREADY_MEMBER % {"person": name, "unit": unit_label(membership.unit)})
                 return False, str(unit_texts.OTHER_ORGANISATION)
             if target.pk == me.pk:

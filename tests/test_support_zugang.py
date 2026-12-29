@@ -1049,6 +1049,24 @@ def test_446_eine_mail_die_nur_der_zugang_zeigt_kommt_ins_protokoll(org):
     assert entries == [(A.VIEWED, "", "Zugvögel")]
 
 
+@pytest.mark.rechtematrix("SZ-03", "PK-18")
+def test_446_ablehnung_beim_aufnehmen_nennt_die_organisation_nur_im_zugang_mit_einem_eintrag(org):
+    """Unabhängige Prüfung, B2: Die Gliederung ist mit und ohne Zugang gleich, nur die Meldung nennt die Zugvögel."""
+    zilly = person("zilly.zusatz", "Zilly", "Zusatz")
+    give(zilly, R.MEMBER, org.zugvoegel)
+    zilly.last_login = timezone.now()
+    zilly.save()
+    client = client_for(org.alma)
+    without = _visible_text(_tree(admit(org.alma, org.adler, zilly, client=client)))
+    start(org.alma, org.zugvoegel, client=client)
+
+    response, entries = new_entries(lambda: admit(org.alma, org.adler, zilly, client=client))
+
+    named = "Zilly Zusatz ist schon Mitglied in Stamm Zugvögel."
+    assert named not in without and named in _visible_text(_tree(response))
+    assert entries == [(A.VIEWED, "", "Zugvögel")]
+
+
 @pytest.mark.rechtematrix("SZ-03")
 def test_446_u1_max_bekommt_auch_ohne_treffer_einen_eintrag_wie_bisher(org):
     client = in_support(org.max, org.walhall)
