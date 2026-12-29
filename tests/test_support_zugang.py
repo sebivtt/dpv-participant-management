@@ -853,6 +853,9 @@ def test_447_r2_im_zugang_fuer_die_falken_ist_walhall_eine_leseseite_mit_eintrag
     assert sections(walhall) == sections(as_fiete)
     # Kein Knopf und kein Formular einer Leitung; „Support-Zugang starten“ ist ein Link und gehört zur Rolle Admin (N4b).
     assert _by_tag(unit_page(walhall), "button") == [] and _by_tag(unit_page(walhall), "form") == []
+    # Die Knöpfe einer Leitung sind Links im Aussehen eines Knopfs, dazu der Stift „bearbeiten“.
+    links = [link for link in _by_tag(unit_page(walhall), "a") if {"btn", "a-stift"} & set(_classes(link))]
+    assert [_visible_text(link) for link in links if "a-orga-zurueck" not in _classes(link)] == [START_LABEL]
     assert log() == [
         (A.STARTED, D.LEAD_REQUEST, "Max Admin", "Sippe Falken (Walhall)"),
         (A.VIEWED, "", "Max Admin", "Sippe Falken (Walhall)"),
@@ -881,6 +884,7 @@ def test_447_v2_im_zugang_fuer_die_falken_von_den_zugvoegeln_nur_der_name(org):
     zugvoegel = _tree(client.get(unit_address(org.zugvoegel)))
 
     assert outline["Zugvögel"]["leads"] == nodes(page_tree(org.falken_leitung))["Zugvögel"]["leads"] == ""
+    assert header(zugvoegel)["name"] == "Zugvögel"
     assert sections(zugvoegel) == []
     assert "Zora" not in _visible_text(zugvoegel) and "Zimt" not in _visible_text(zugvoegel)
 
