@@ -143,7 +143,8 @@ class Rights:
     erlaubt (#90). Die Rolle Admin gibt keine Rechte einer Leitung (#89); ihr Weg ist der
     Support-Zugang (#92): Solange er läuft, zählt seine Organisation wie eine selbst geleitete,
     mit allen Rechten ihrer Leitung über dieselben Prüfungen. Was ein Admin allein dadurch sieht
-    oder ändert, kommt ins Protokoll der Admin-Zugriffe (`record_view()`, `_record_change()`).
+    oder ändert, kommt ins Protokoll der Admin-Zugriffe (`record_view()`, `record_shown()`,
+    `record_search()`, `_record_change()`).
     """
 
     def __init__(self, user, support: bool = True) -> None:
@@ -2435,24 +2436,36 @@ class Rights:
         with_support, own = self.unit_access(unit), self._without_support.unit_access(unit)
         if with_support not in (MANAGE, READ) or _DEPTH.get(with_support, 0) <= _DEPTH.get(own, 0):
             return
-        AdminAccess.record(self.user, AdminAccess.Action.VIEWED, self.support.unit)
-        self._viewed = True
+        self._record_viewed()
 
-    def record_outline(self) -> None:
-        """Schreibt „ansehen“ für eine Seite nur mit dem Kopf, solange ein Zugang läuft: Ihre Gliederung zeigt seine Leitungen.
+    def record_shown(self, shown: list, own: Callable[["Rights"], list]) -> None:
+        """Schreibt „ansehen“, wenn `shown` etwas enthält, das ohne den Support-Zugang nicht da stünde (#446).
 
-        Was die eigenen Rollen ohnehin zeigen, zählt nicht (S8); höchstens ein Eintrag je Anfrage.
+        `own` liefert dasselbe wie `shown`, aber mit den Rechten allein aus den eigenen Rollen. So zählt auch auf
+        der Seite und in den Dialogen einer selbst geleiteten Organisation, was dort nur der Zugang zeigt.
+        Ohne laufenden Zugang wird `own` nicht gefragt; höchstens ein Eintrag je Anfrage.
         """
-        if self._viewed or self.support is None:
-            return
-        self.record_view(self.support.unit)
+        if not self._viewed and self._shows_more(shown, own):
+            self._record_viewed()
 
-    def record_search(self, allowed: Callable[["Rights"], bool]) -> None:
-        """Schreibt „ansehen · Kontosuche“, ohne Suchbegriff, wenn erst der Zugang die Suche erlaubt (#92, Frage 1)."""
-        if not self._only_via_support(allowed):
-            return
-        AdminAccess.record(self.user, AdminAccess.Action.VIEWED, self.support.unit,
-                           detail=AdminAccess.Detail.ACCOUNT_SEARCH)
+    def record_search(self, hits: list[dict], own: Callable[["Rights"], list],
+                      allowed: Callable[["Rights"], bool]) -> None:
+        """Schreibt „ansehen · Kontosuche“, ohne Suchbegriff, wenn erst der Zugang die Suche oder ihren Treffer so erlaubt.
+
+        Erlaubt erst er die Suche, zählt auch eine ohne Treffer (#92, Frage 1); darf die Person dort ohnehin
+        suchen, zählt sie nur, wenn der Treffer mehr zeigt als ohne Zugang (#446, P3, P4, O2).
+        """
+        if self._only_via_support(allowed) or self._shows_more(hits, own):
+            self._record_viewed(AdminAccess.Detail.ACCOUNT_SEARCH)
+
+    def _shows_more(self, shown: list, own: Callable[["Rights"], list]) -> bool:
+        if self.support is None:
+            return False
+        without_support = own(self._without_support)
+        return any(entry not in without_support for entry in shown)
+
+    def _record_viewed(self, detail: str = "") -> None:
+        AdminAccess.record(self.user, AdminAccess.Action.VIEWED, self.support.unit, detail=detail)
         self._viewed = True
 
     def _record_change(self, allowed: Callable[["Rights"], bool]) -> None:

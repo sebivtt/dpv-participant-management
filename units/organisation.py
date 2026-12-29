@@ -387,11 +387,11 @@ class Organisation:
         gibt es die Seite nicht (S3, SG1).
         """
         access = self.access(unit)
-        if access in (MANAGE, READ):
-            self.rights.record_view(unit)
-        elif access == HEAD:
-            # Auch neben einer Seite nur mit dem Kopf zeigt die Gliederung die Leitungen aus dem Zugang (Befund 1).
-            self.rights.record_outline()
+        self.rights.record_view(unit)
+        if self.rights.support is not None:
+            # Auch neben der eigenen Seite oder einer nur mit dem Kopf zeigt die Gliederung Leitungen aus dem Zugang (#446).
+            self.rights.record_shown(self._shown_persons(unit),
+                                     lambda own: Organisation(own, self.user)._shown_persons(unit))
         support_href = reverse("organisation_support", args=[unit.key]) if self.rights.shows_support_button(unit) else None
         if access == HEAD:
             return self._head_only(unit, support_href)
@@ -428,6 +428,14 @@ class Organisation:
             **self._structure_buttons(unit),
             **self._persons_section(unit, access),
         )
+
+    def _shown_persons(self, unit: Unit) -> list[tuple]:
+        """Was die Seite an Leitungen und ihren Mails zeigt, je Zeile der Gliederung und je Mail, zum Vergleich fürs Protokoll.
+
+        Alles andere auf der Seite hängt allein an der Stufe, die `Rights.record_view()` vergleicht.
+        """
+        lines = [(entry.pk, line) for entry in self.units.values() if (line := self.leads_line(entry))]
+        return lines + [(lead.name, lead.mail) for lead in self._leads_of(unit, self.access(unit)) if lead.mail]
 
     def _head_only(self, unit: Unit, support_href: str | None) -> Page:
         """Die Seite für Admins ohne Support-Zugang: Pfad, Name und Art, sonst nichts (#92, S1, SV1)."""
@@ -1072,6 +1080,11 @@ class Federation:
                       for entry in self.displayed.get(unit.key, [])]
         return [lead for _order, lead in sorted(found, key=lambda pair: pair[0])]
 
+    def _lead_keys(self) -> list[str]:
+        """Die Kennungen der Bundesleitungen, die die Seite zeigt, zum Vergleich fürs Protokoll."""
+        return [entry["role_key"] for (kind, _unit), entries in self.leads.items()
+                if kind == RoleKind.ASSOCIATION_LEAD for entry in entries]
+
     def federation_leads(self) -> list[Lead]:
         return self._people(RoleKind.FEDERATION_LEAD, self.federation)
 
@@ -1079,7 +1092,11 @@ class Federation:
         return self._people(RoleKind.EVENT_TEAM, self.federation)
 
     def associations(self) -> list[Association]:
-        """Alle Bünde nach dem Alphabet, je mit ihren Bundesleitungen; ohne Bundesleitung mit Konto ein Satz (VG3)."""
+        """Alle Bünde nach dem Alphabet, je mit ihren Bundesleitungen; ohne Bundesleitung mit Konto ein Satz (VG3).
+
+        Zeigt erst ein Support-Zugang eine davon, etwa dem Team eine gesperrte, kommt das vorher ins Protokoll (#446).
+        """
+        self.rights.record_shown(self._lead_keys(), lambda own: Federation(own, self.user)._lead_keys())
         bunds = sorted(Unit.objects.filter(kind=Kind.ASSOCIATION), key=lambda entry: alphabetical(entry.name))
         role = RoleKind.ASSOCIATION_LEAD.label
         return [Association(

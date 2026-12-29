@@ -374,8 +374,8 @@ def organisation_search(request: HttpRequest, unit: str) -> HttpResponse:
     wait = rights.count_search()
     if wait:
         return _appoint_page(request, found, form=form, notice=("error", texts.SEARCH_LIMIT % {"minutes": wait}))
-    rights.record_search(lambda checked: checked.may_appoint(found))
     entries = rights.find_accounts(text)
+    rights.record_search(entries, lambda own: own.find_accounts(text), allowed=lambda checked: checked.may_appoint(found))
     if not entries:
         return _appoint_page(request, found, form=form, notice=("warning", texts.NO_ACCOUNT))
     return _appoint_page(request, found, form=form, hits=hits(entries, found), hits_title=texts.HITS_TITLE)
@@ -398,6 +398,8 @@ def organisation_suggestions(request: HttpRequest, unit: str) -> HttpResponse:
         request.rights.record_view(found)
     # Mit der Organisation des Dialogs kommen verwaltete Personen auf ihrem Leitungspfad dazu (#99).
     entries = request.rights.suggestions(text, unit=found)
+    # In der eigenen Organisation zählt nur, was erst der Zugang vorschlägt (#446).
+    request.rights.record_shown(entries, lambda own: own.suggestions(text, unit=found))
     context = {"hits": hits(entries, found), "hits_title": texts.SUGGESTIONS_TITLE,
                "empty": texts.NO_SUGGESTIONS if len(text) >= SUGGESTION_MIN else "",
                "appoint_action": to_section(reverse("organisation_appoint", args=[found.key]), sections.LEADS)}
@@ -551,8 +553,8 @@ def organisation_admit_search(request: HttpRequest, unit: str) -> HttpResponse:
     wait = rights.count_search()
     if wait:
         return _admit_page(request, found, form=form, notice=("error", texts.SEARCH_LIMIT % {"minutes": wait}))
-    rights.record_search(lambda checked: checked.may_admit(found))
     entries = rights.find_accounts(text)
+    rights.record_search(entries, lambda own: own.find_accounts(text), allowed=lambda checked: checked.may_admit(found))
     if not entries:
         return _admit_page(request, found, form=form, notice=("warning", texts.NO_ACCOUNT))
     hits_found, notice = admission(entries, found)
@@ -2390,6 +2392,8 @@ def _federation_search(request: HttpRequest, kind: str, found: Unit, again: str)
     if wait:
         return _federation_dialog(request, kind, found, form=form, notice=("error", texts.SEARCH_LIMIT % {"minutes": wait}))
     entries = rights.find_accounts(text)
+    # Wer hier sucht, darf es als Verbandsleitung; mehr zeigen kann im Support-Zugang nur der Treffer (#446).
+    rights.record_search(entries, lambda own: own.find_accounts(text), allowed=Rights.is_federation_lead)
     if not entries:
         return _federation_dialog(request, kind, found, form=form, notice=("warning", texts.NO_ACCOUNT))
     return _federation_dialog(request, kind, found, form=form, hits_found=hits(entries, found, kind=kind))

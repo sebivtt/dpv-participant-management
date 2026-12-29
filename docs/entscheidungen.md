@@ -10,6 +10,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 | Thema | Gilt | Ersetzt |
 |---|---|---|
+| Protokoll im Support-Zugang bei eigener Leitungsrolle | 29.12.2026, #446, Nr. 1 und 2 | 12.11.2026, #92, „Technische Wahl“, Nr. 2 (nur der letzte Satz, woran das Protokoll erkennt, was nur der Zugang erlaubt) |
 | Prüfer an E1 | 17.11.2026, #375, Nr. 1 bis 4 | F3 aus der Bestandsaufnahme in #106 („Prüfer für E1“), das bisher nur dort stand |
 | Messung von Hand beim Leistungstest | 16.11.2026, #369, Nr. 1 | 14.11.2026, #145, Nr. 9 (nur der Satz „Die Messung von Hand am Ende von P2 (Server- und Browserzeit) beschreibt das `README.md` (L3, L4).“) |
 | Gesundheitsblock (Probe von FRM-04, #102) in P4 statt P2 | 16.11.2026, #368, Nr. 1 bis 5 | W2 und F1 (nur der Teil zu FRM-04) aus der Bestandsaufnahme in #106, die bisher nur dort standen; 21.10.2026, „P1 beginnt früher, Restpunkte von P0 laufen parallel“, „Begründung“ (nur der Satzteil zum Gesundheitsblock in P2) |
@@ -68,6 +69,21 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Keycloak-Fassung des DPV | 23.11.2026, #63, Nr. 2 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 7 (nur dass jede Abweichung von 26.7.5 eine Angleichung braucht) |
 | Eingebettete Gestaltung auf Seiten mit Editor | 26.11.2026, #358, Nr. 2 | 14.11.2026, #278, Nr. 1 (nur für die Gestaltung, die Trix beim Start auf Seiten mit dem Baustein „Editor“ in die Seite legt, mit Schlüssel je Aufruf) |
 | Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
+
+---
+
+## 2026-12-29 · Protokoll der Admin-Zugriffe: was nur der Support-Zugang zeigt (#446)
+
+**Entscheidung** (Sebastian; Klärung von #446 am 03.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-7376851219), Frage 2: „Genau: was zusätzlich gezeigt wird“; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-7376851596) mit „Alle passen“, O2 in der [Fassung vom 29.12.2026](https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-8186083906)). Fasst den Eintrag vom 12.11.2026 (#92), Nr. 3 (Frage 5), genauer und ersetzt dort „Technische Wahl“, Nr. 2, nur den letzten Satz (Vergleich mit den Rechten ohne Zugang):
+
+1. **Verglichen wird, was gezeigt wird, nicht nur, ob es erlaubt ist:** „ansehen“ kommt ins Protokoll, sobald eine Seite, eine Vorschlagsliste oder eine Kontosuche etwas zeigt, was der Admin allein mit seinen eigenen Rollen nicht sähe, auch in einer selbst geleiteten Organisation. Was er ohne Zugang genauso sähe, schreibt nichts.
+2. **Kontosuche mit unverändertem Treffer** (Sebastian, 29.12.2026: „Ja, mit Eintrag“): kein Eintrag „ansehen · Kontosuche“, aber „ansehen“, wenn die Seite hinter dem Dialog etwas aus dem Zugang zeigt.
+
+**Technische Wahl** (KI): `Rights.record_shown()` und `Rights.record_search()` vergleichen das Gezeigte mit demselben aus den Rechten ohne Zugang. Auf der Seite einer Organisation sind das die Zeilen der Gliederung und die Mails der Leitungen; alles andere dort hängt an der Stufe, die `Rights.record_view()` weiter vergleicht. Dieselbe Regel gilt auf der Seite „Verband“ (Kontosuche der Verbandsleitung, gesperrte Bundesleitungen beim Team). Abgelehnt: jede Seite während eines Zugangs protokollieren; das widerspräche #92, Frage 5.
+
+**Begründung:** Das Abschlusskriterium von P2 verlangt jeden Admin-Zugriff im Protokoll. Bisher fehlte, was ein Admin mit eigener Leitungsrolle auf den eigenen Seiten zusätzlich sah.
+
+**Umsetzung:** `access/rights.py`, `units/organisation.py`, `core/views.py`, `docs/rechtematrix.md` (SZ-03), `tests/test_support_zugang.py`.
 
 ---
 
