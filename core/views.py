@@ -2301,6 +2301,7 @@ def _managed_values(entry) -> dict:
 # Verbandsleitung sind alle diese Adressen „nicht gefunden“, auch per Skript (RO-18, VV7).
 FEDERATION_ROWS = ("PK-12", "PK-13", "PK-14", "PK-15", "PK-16", "PK-24", "RO-12", "RO-14", "RO-15", "RO-16",
                    "RO-17", "RO-18", "RO-19", "RO-20", "EH-27")
+ASSOCIATION_ROWS = ("EH-14", "EH-15", "EH-20", "EH-22", "EH-24")
 
 
 def _federation_page(request: HttpRequest, dialog=None, removal=None, status=200) -> HttpResponse:
@@ -2447,6 +2448,18 @@ def federation_remove(request: HttpRequest, role: str) -> HttpResponse:
     found, shown = rights.removal_in_federation(role)
     removal = Federation(rights, request.user).removal(found, shown, action=request.path)
     return _federation_page(request, removal=removal)
+
+
+@checks_rights(*ASSOCIATION_ROWS)
+def federation_create_association(request: HttpRequest, unit: str) -> HttpResponse:
+    """Dialog „Bund anlegen“ auf der Seite „Verband“ (EH-22)."""
+    raise Http404
+
+
+@checks_rights(*ASSOCIATION_ROWS)
+def federation_edit_association(request: HttpRequest, unit: str) -> HttpResponse:
+    """Dialog „… bearbeiten“ für einen Bund auf der Seite „Verband“ (EH-22)."""
+    raise Http404
 
 
 # Support-Zugang der Admins (#92, BER-02). Der Dialog hat wie die übrigen eine eigene Adresse unter der Seite der

@@ -2067,6 +2067,14 @@ class Rights:
             return unit.kind == UnitKind.ASSOCIATION
         return kind in (R.FEDERATION_LEAD, R.EVENT_TEAM) and unit.kind == UnitKind.FEDERATION
 
+    def create_association(self, name: str, has_rings: bool = False) -> tuple[bool, str]:
+        """Legt als Verbandsleitung einen Bund an (EH-22)."""
+        raise Http404
+
+    def rename_association(self, unit: Unit, name: str | None) -> tuple[bool, str]:
+        """Benennt als Verbandsleitung einen Bund um (EH-22)."""
+        raise Http404
+
     def may_remove_in_federation(self, role: Role) -> bool:
         """Darf die Person diese Rolle auf der Seite „Verband“ entfernen oder, wenn es ihre ist, abgeben (RO-15, RO-20)?
 
