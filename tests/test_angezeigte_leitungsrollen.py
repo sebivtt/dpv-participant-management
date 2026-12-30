@@ -339,7 +339,7 @@ def test_lv4_vera_tom_otto_und_max_ohne_support_zugang_tragen_nichts_ein(org):
     for user in (org.verbandsleitung, org.team, org.ohne, org.max):
         refused(user, appoint_address(org.woelfe), {"person": org.tim.key, "verwaltet": "ja"})
         refused(user, remove_address(org.woelfe, entry), {})
-    # Die Verbandsleitung findet verwaltete Personen weder über Vorschläge noch über den Dialog „Bundesleitung benennen“.
+    # Die Verbandsleitung findet verwaltete Personen weder über Vorschläge noch über „Bundesleitung benennen“ im Stift eines Bundes.
     assert Rights(org.verbandsleitung).suggestions("Berta") == []
     vera = client_for(org.verbandsleitung)
     assert vera.post(f"/organisation/verband/bund/{org.boreas.key}/benennen/",

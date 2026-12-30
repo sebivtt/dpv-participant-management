@@ -322,10 +322,11 @@ Zielbild als `docs/zielbilder/einladungstext.html`, Abweichungen in `docs/zielbi
 
 ### Bünde auf der Seite „Verband“ (#431, 30.12.2026)
 
-Kein Zielbild: Erweiterung der Seite „Verband“ mit vorhandenen Bausteinen (Klärung in #431). Entscheidung in `docs/entscheidungen.md`, Eintrag vom 30.12.2026 zu #431. Ein Baustein erweitert:
+Kein Zielbild: Erweiterung der Seite „Verband“ mit vorhandenen Bausteinen (Klärung in #431). Entscheidung in `docs/entscheidungen.md`, Eintrag vom 30.12.2026 zu #431. Ein Baustein sichtbar erweitert:
 
 - **Überschrift einer Fläche** (erweitert): eine große Form ohne Symbol, so groß wie die Seitenüberschrift, über mehreren Flächen. „Bünde“ hat damit rechts den Knopf „Bund anlegen“, am Handy nur das Plus; die Abstände bleiben (40 Pixel darüber, 20 darunter).
-- **Bearbeiten-Symbol:** oben rechts in der Fläche jedes Bundes, rechts neben „Bundesleitung benennen“; nur für die Verbandsleitung.
+- **Bearbeiten-Symbol:** oben rechts in der Fläche jedes Bundes; nur für die Verbandsleitung. Der Stift enthält alles, was sie am Bund ändern kann; einen eigenen Knopf „Bundesleitung benennen“ gibt es dort nicht.
+- **Dialog „… bearbeiten“:** oben das Feld „Name“ als Suchfeld-Form des Textfelds, mit „Speichern“ daneben; darunter, unter einer Linie, „Bundesleitung benennen“ als Überschrift einer Fläche mit Suchfeld und Trefferliste; unten nur „Schließen“. „Speichern“ gilt nur für den Namen, „Benennen“ wirkt sofort. Enter wirkt wie der Knopf neben dem Feld. Ein getippter, nicht gespeicherter Name bleibt beim Suchen stehen; nach dem Benennen sagt die kurze Meldung (#186) dazu „Der neue Name ist nicht gespeichert.“
 
 ### Textfelder (#111, 26.10.2026)
 

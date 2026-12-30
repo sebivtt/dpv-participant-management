@@ -24,7 +24,7 @@
     {% for bund in associations %}
       {% with heading_id="h-bund-"|add:bund.unit.key %}<section class="a-flaeche a-kachel a-orga-flaeche a-bund" id="abschnitt-bund-{{ bund.unit.key }}" aria-labelledby="{{ heading_id }}">
         {% if bund.edit_href %}{% include "core/_stift.html" with href=bund.edit_href label=bund.edit_label %}{% endif %}
-        {% include "core/_flaechenkopf.html" with symbol="organisation" title=bund.unit.name title_href=bund.href heading_id=heading_id level=3 action_href=bund.appoint_href action_label=labels.association_lead %}
+        {% include "core/_flaechenkopf.html" with symbol="organisation" title=bund.unit.name title_href=bund.href heading_id=heading_id level=3 %}
         {% if bund.notice %}{% meldung "info" text=bund.notice %}{% endif %}
         {% if bund.leads %}<ul class="a-leitungen">{% for lead in bund.leads %}{% include "core/_leitung.html" %}{% endfor %}</ul>{% endif %}
       </section>{% endwith %}
@@ -33,7 +33,22 @@
     {% endfor %}
     {% if associations %}{% include "core/_flaechen_zu.html" %}{% endif %}
   </section>
-  {% if dialog %}
+  {% if dialog.name_form %}
+    {# „… bearbeiten“ eines Bundes (#431, Sebastian, 30.12.2026: der Stift enthält alle Optionen): oben der Name mit „Speichern“ daneben, darunter „Bundesleitung benennen“. Alles ist ein Formular, damit ein getippter Name beim Suchen und Benennen auch ohne Skript mitgeht; „Suchen“ und „Benennen“ haben ihr eigenes Ziel. Enter nimmt im Browser immer den ersten Knopf: Der unsichtbare sucht, wenn ein Suchtext dasteht, und speichert sonst; mit Skript wirkt Enter wie der Knopf neben dem Feld (app.js, „Enter je Feld“). #}
+    {% include "core/_dialog_auf.html" %}
+    <form method="post" action="{{ dialog.save_action }}" id="{{ dialog.form_id }}" data-enter-je-feld novalidate>
+      {% csrf_token %}{% for name, value in dialog.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      <button type="submit" class="a-standardknopf" name="enter" value="ja" tabindex="-1" aria-hidden="true"></button>
+      {% translate "Speichern" as save_button %}{% translate "Suchen" as search_button %}{% translate "Du findest Personen über die genaue Mail oder den genauen Benutzernamen." as search_help %}
+      {% textfeld dialog.name_form.name button=save_button %}
+      <section class="a-dialog-teil" aria-labelledby="h-dialog-leitung">
+        {% include "core/_flaechenkopf.html" with symbol="person" title=dialog.appoint_title heading_id="h-dialog-leitung" level=3 %}
+        {% textfeld dialog.form.suche button=search_button help_text=search_help action=dialog.search_action %}
+      </section>
+    </form>
+    <div class="a-treffer-bereich">{% include "core/_treffer.html" with hits=dialog.hits hits_title=dialog.hits_title appoint_action=dialog.appoint_action form_id=dialog.form_id notice=dialog.notice %}</div>
+    {% include "core/_dialog_zu.html" %}
+  {% elif dialog %}
     {# Dialog „… benennen“ der Verbandsleitung (#94, Frage 4): nur „Suchen“ über die genaue Mail oder den Benutzernamen, ohne Vorschläge beim Tippen (PK-12). #}
     {% include "core/_dialog_auf.html" %}
     <form class="a-suche" method="post" action="{{ dialog.search_action }}" novalidate>
@@ -47,7 +62,7 @@
   {% if removal %}
     {% include "core/_dialog_auf.html" with dialog=removal %}
     {% for line in removal.lines %}<p>{{ line }}</p>{% endfor %}
-    {# „Bund anlegen“ mit Name und Schalter „Hat Ringe“, „… bearbeiten“ nur mit dem Namen (#431). #}
+    {# „Bund anlegen“ mit Name und Schalter „Hat Ringe“ (#431). #}
     {% if removal.form %}{% textfeld removal.form.name %}{% endif %}
     {% if removal.switch %}{% include "core/_schalter.html" with switch=removal.switch form_id=removal.form_id %}{% endif %}
     {% include "core/_dialog_zu.html" with dialog=removal %}

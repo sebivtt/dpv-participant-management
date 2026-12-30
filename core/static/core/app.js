@@ -812,7 +812,27 @@
       if (action) {
         form.setAttribute("action", withoutJump(action));
       }
+      // Ein Knopf mit eigenem Ziel, etwa „Suchen“ im Dialog „… bearbeiten“ eines Bundes (#431).
+      var target = event.submitter && event.submitter.getAttribute("formaction");
+      if (target) {
+        event.submitter.setAttribute("formaction", withoutJump(target));
+      }
       rememberSpot();
+    });
+  });
+
+  // Enter je Feld (#431): Hat ein Dialog mehrere Felder mit eigenem Knopf in einem Formular, wirkt Enter wie der
+  // Knopf neben dem Feld, etwa „Speichern“ beim Namen und „Suchen“ darunter. Während eine Eingabe noch
+  // zusammengesetzt wird (Wortvorschläge, Akzente), schließt Enter nur sie ab. Ohne Skript entscheidet der Server.
+  part("Enter je Feld", function () {
+    document.querySelectorAll("form[data-enter-je-feld] .a-textfeld-zeile").forEach(function (row) {
+      row.querySelector("input").addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) {
+          return;
+        }
+        event.preventDefault();
+        row.querySelector("button").click();
+      });
     });
   });
 

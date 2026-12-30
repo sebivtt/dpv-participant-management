@@ -913,12 +913,23 @@ def create_association_dialog(form, action: str, rings_on: bool = False) -> dict
     }
 
 
-def edit_association_dialog(bund: Unit, form, action: str, shown_name: str | None = None) -> dict:
-    """Der Dialog „… bearbeiten“ auf der Seite „Verband“ (#431): wie `edit_dialog()`, nur mit dem Namen (EH-22, EH-24)."""
+def edit_association_dialog(bund: Unit, name_form, shown_name: str) -> dict:
+    """Der Dialog „… bearbeiten“ auf der Seite „Verband“ (#431): der Name und „Bundesleitung benennen“ (EH-22, RO-15).
+
+    „Hat Ringe“ fehlt, das entscheidet die Bundesleitung (EH-24). `shown_name` ist der Name, den der Dialog beim
+    ersten Öffnen gezeigt hat, wie `name_vorher` in `edit_dialog()`. Die Teile zum Suchen ergänzt core/views.py.
+    """
     section = sections.association(bund)
-    dialog = edit_dialog(bund, form, action=to_section(action, section), rings=None, rings_switch=False,
-                         shown_name=shown_name)
-    return {**dialog, "close_href": to_section(reverse("organisation"), section)}
+    return {
+        "title": texts.EDIT_TITLE % {"unit": bund.name},
+        "close_href": to_section(reverse("organisation"), section),
+        "cancel_label": texts.CLOSE_BUTTON,
+        "form_id": "f-dialog",
+        "save_action": to_section(reverse("federation_edit_association", args=[bund.key]), section),
+        "hidden": [("name_vorher", shown_name)],
+        "name_form": name_form,
+        "appoint_title": texts.APPOINT_TITLE % {"role": RoleKind.ASSOCIATION_LEAD.label},
+    }
 
 
 def rings_question(bund: Unit, action: str, name: str, shown_name: str | None = None) -> dict:
@@ -1042,7 +1053,6 @@ class Association:
     href: str | None
     leads: list[Lead]
     notice: str
-    appoint_href: str | None
     edit_href: str | None
     edit_label: str
 
@@ -1131,8 +1141,6 @@ class Federation:
             href=reverse("organisation_unit", args=[bund.key]) if self.rights.opens_unit(bund) else None,
             leads=self._people(RoleKind.ASSOCIATION_LEAD, bund),
             notice="" if self.rights.has_lead(bund) else str(texts.NO_LEAD % {"unit": bund.name, "role": role}),
-            appoint_href=to_section(reverse("federation_appoint_lead", args=[bund.key]), sections.association(bund))
-            if self.manages else None,
             edit_href=to_section(reverse("federation_edit_association", args=[bund.key]), sections.association(bund))
             if self.rights.may_rename_association(bund) else None,
             edit_label=str(texts.EDIT_TITLE % {"unit": bund.name}),

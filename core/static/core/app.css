@@ -766,6 +766,8 @@ a.a-schalter:focus-visible { outline: 3px solid var(--dpv); outline-offset: 3px;
 .a-treffer-ganz .a-treffer-knopf .btn { position: static; }
 .a-treffer-ganz .a-treffer-knopf .btn::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
 .a-dialog-ort { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--linie); }
+/* Zweiter Teil eines Dialogs unter einer Linie, etwa „Bundesleitung benennen“ unter dem Namen des Bundes (#431). */
+.a-dialog-teil { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--linie); }
 .a-treffer-ic { width: 32px; height: 32px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--dpv-hauch); color: var(--dpv); }
 .a-quelle { margin: 0; color: var(--text-leise); font-size: .82rem; }
 @media (max-width: 700px) {

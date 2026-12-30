@@ -288,6 +288,9 @@ ASSOCIATION_NAME_TAKEN = gettext_lazy("Es gibt schon einen Bund ‚%(name)s‘."
 EDIT_TITLE = gettext_lazy("%(unit)s bearbeiten")
 SAVE_BUTTON = gettext_lazy("Speichern")
 RENAMED_TO = gettext_lazy("%(old)s heißt jetzt %(new)s.")
+# Angehängt an die Meldung nach dem Benennen, wenn im Dialog noch ein getippter Name stand (#431, S4).
+NAME_NOT_SAVED = gettext_lazy("Der neue Name ist nicht gespeichert.")
+CLOSE_BUTTON = gettext_lazy("Schließen")
 RING_LABEL = gettext_lazy("Ring")
 NO_RING_YET = gettext_lazy("ohne Ring (bisher)")
 HAS_RINGS_TITLE = gettext_lazy("Hat Ringe")
