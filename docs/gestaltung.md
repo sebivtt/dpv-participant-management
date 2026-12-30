@@ -320,6 +320,13 @@ Zielbild als `docs/zielbilder/einladungstext.html`, Abweichungen in `docs/zielbi
 - **Schritt 2 „Einladungstext“** beim Anlegen: der Editor in einer Fläche; unten „Abbrechen“ (Dialog „Anlegen abbrechen?“), „Zurück“ zu Schritt 1 und „Weiter“, das auch leer speichert.
 - **Kachel „Einladungstext“** auf der Leitungsseite unter den übrigen Kacheln über die ganze Breite, mit Info-Symbol und Stift; der Stift öffnet den breiten Dialog „Einladungstext bearbeiten“ mit dem Namen der Veranstaltung darunter, „Abbrechen“ und dem dunkelblauen „Speichern“. Danach die kurze Meldung (#186) „Der Einladungstext von … ist gespeichert.“. Hat inzwischen jemand anderes gespeichert, steht oben im Dialog die Meldung (Art Warnung, #165) „Der Einladungstext von … wurde inzwischen von jemand anderem geändert. …“, und der eigene Text bleibt im Editor.
 
+### Bünde auf der Seite „Verband“ (#431, 30.12.2026)
+
+Kein Zielbild: Erweiterung der Seite „Verband“ mit vorhandenen Bausteinen (Klärung in #431). Entscheidung in `docs/entscheidungen.md`, Eintrag vom 30.12.2026 zu #431. Ein Baustein erweitert:
+
+- **Überschrift einer Fläche** (erweitert): eine große Form ohne Symbol, so groß wie die Seitenüberschrift, über mehreren Flächen. „Bünde“ hat damit rechts den Knopf „Bund anlegen“, am Handy nur das Plus; die Abstände bleiben (40 Pixel darüber, 20 darunter).
+- **Bearbeiten-Symbol:** oben rechts in der Fläche jedes Bundes, rechts neben „Bundesleitung benennen“; nur für die Verbandsleitung.
+
 ### Textfelder (#111, 26.10.2026)
 
 Jedes Formular bindet seine Textfelder über den gemeinsamen Baustein ein (`{% textfeld form.feld %}` in `core/templatetags/layout.py`, im Bausteinkatalog unter „Textfeld“), statt sein Feld selbst zu schreiben. Entscheidungen mit Begründung in `docs/entscheidungen.md`, Eintrag vom 26.10.2026 zu #111.
@@ -343,13 +350,6 @@ Ein einzelnes Feld, das man auf einer Seite mit Angaben ändern kann, ist ein Fe
 - **Kopfzeile** auf „Mein Profil“: der Fahrtenname groß, „(Vorname Nachname)“ kleiner und grauer dahinter.
 
 **Offener Widerspruch:** LIS-01 und das Abschlusskriterium von P5 verlangen, lebensbedrohliche Allergien in der Teilnehmendenliste hervorzuheben. Abschnitt 5 unten sagt, Gesundheitsdaten erscheinen nicht in der allgemeinen Übersicht. Geklärt wird das in #30, bevor die Liste gebaut wird.
-
-### Bünde auf der Seite „Verband“ (#431, 30.12.2026)
-
-Kein Zielbild: Erweiterung der Seite „Verband“ mit vorhandenen Bausteinen (Klärung in #431). Entscheidung in `docs/entscheidungen.md`, Eintrag vom 30.12.2026 zu #431. Ein Baustein erweitert:
-
-- **Überschrift einer Fläche** (erweitert): eine große Form ohne Symbol, so groß wie die Seitenüberschrift, über mehreren Flächen. „Bünde“ hat damit rechts den Knopf „Bund anlegen“, am Handy nur das Plus; die Abstände bleiben (40 Pixel darüber, 20 darunter).
-- **Bearbeiten-Symbol:** oben rechts in der Fläche jedes Bundes, rechts neben „Bundesleitung benennen“; nur für die Verbandsleitung.
 
 ## 2. Gestaltungskonzept: DPV Anmeldetool
 
