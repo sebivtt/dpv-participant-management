@@ -344,6 +344,13 @@ Ein einzelnes Feld, das man auf einer Seite mit Angaben ändern kann, ist ein Fe
 
 **Offener Widerspruch:** LIS-01 und das Abschlusskriterium von P5 verlangen, lebensbedrohliche Allergien in der Teilnehmendenliste hervorzuheben. Abschnitt 5 unten sagt, Gesundheitsdaten erscheinen nicht in der allgemeinen Übersicht. Geklärt wird das in #30, bevor die Liste gebaut wird.
 
+### Bünde auf der Seite „Verband“ (#431, 30.12.2026)
+
+Kein Zielbild: Erweiterung der Seite „Verband“ mit vorhandenen Bausteinen (Klärung in #431). Entscheidung in `docs/entscheidungen.md`, Eintrag vom 30.12.2026 zu #431. Ein Baustein erweitert:
+
+- **Überschrift einer Fläche** (erweitert): eine große Form ohne Symbol, so groß wie die Seitenüberschrift, über mehreren Flächen. „Bünde“ hat damit rechts den Knopf „Bund anlegen“, am Handy nur das Plus; die Abstände bleiben (40 Pixel darüber, 20 darunter).
+- **Bearbeiten-Symbol:** oben rechts in der Fläche jedes Bundes, rechts neben „Bundesleitung benennen“; nur für die Verbandsleitung.
+
 ## 2. Gestaltungskonzept: DPV Anmeldetool
 
 Von Sebastian am 21.10.2026.

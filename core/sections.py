@@ -17,6 +17,7 @@ PERSONS = "personen"
 ROLES = "rollen"
 FEDERATION_LEADS = "verbandsleitung"
 TEAM = "team"
+ASSOCIATIONS = "buende"
 
 
 def association(unit) -> str:

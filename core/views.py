@@ -83,8 +83,10 @@ from units.organisation import (
     admission,
     back_to_choice,
     choice_dialog,
+    create_association_dialog,
     create_dialog,
     delete_dialog,
+    edit_association_dialog,
     edit_dialog,
     exit_dialog,
     expulsion_dialog,
@@ -2301,11 +2303,10 @@ def _managed_values(entry) -> dict:
 # Verbandsleitung sind alle diese Adressen „nicht gefunden“, auch per Skript (RO-18, VV7).
 FEDERATION_ROWS = ("PK-12", "PK-13", "PK-14", "PK-15", "PK-16", "PK-24", "RO-12", "RO-14", "RO-15", "RO-16",
                    "RO-17", "RO-18", "RO-19", "RO-20", "EH-27")
-ASSOCIATION_ROWS = ("EH-14", "EH-15", "EH-20", "EH-22", "EH-24")
 
 
 def _federation_page(request: HttpRequest, dialog=None, removal=None, status=200) -> HttpResponse:
-    """Die Seite „Verband“, auf Wunsch mit offenem Dialog zum Benennen oder zur Bestätigung."""
+    """Die Seite „Verband“, auf Wunsch mit offenem Dialog zum Benennen (`dialog`), zur Bestätigung oder für einen Bund (`removal`)."""
     shown = Federation(request.rights, request.user)
     # Benennen nur für die Verbandsleitung; das Team sieht die Seite ohne diese Knöpfe (RO-18, #134).
     federation_key = [shown.federation.key] if shown.federation and shown.manages else None
@@ -2313,13 +2314,16 @@ def _federation_page(request: HttpRequest, dialog=None, removal=None, status=200
         "federation_leads": shown.federation_leads(),
         "team": shown.team(),
         "associations": shown.associations(),
+        "create_association": federation_key and to_section(
+            reverse("federation_create_association", args=federation_key), sections.ASSOCIATIONS),
         "appoint_federation_lead": federation_key and to_section(
             reverse(f"federation_appoint_{SLUG_OF[Role.Kind.FEDERATION_LEAD]}", args=federation_key), sections.FEDERATION_LEADS),
         "appoint_team": federation_key and to_section(
             reverse(f"federation_appoint_{SLUG_OF[Role.Kind.EVENT_TEAM]}", args=federation_key), sections.TEAM),
         # Dieselben Wortlaute wie die Titel der Dialoge, damit Knopf und Dialog gleich heißen.
         "labels": {"federation_lead": texts.APPOINT_FEDERATION_LEAD, "team": texts.APPOINT_TEAM,
-                   "association_lead": texts.APPOINT_TITLE % {"role": Role.Kind.ASSOCIATION_LEAD.label}},
+                   "association_lead": texts.APPOINT_TITLE % {"role": Role.Kind.ASSOCIATION_LEAD.label},
+                   "create_association": texts.CREATE_ASSOCIATION_TITLE},
         "dialog": dialog,
         "removal": removal,
     }
@@ -2450,16 +2454,64 @@ def federation_remove(request: HttpRequest, role: str) -> HttpResponse:
     return _federation_page(request, removal=removal)
 
 
+# Bünde anlegen und umbenennen (#431, Teil 1 von #107). Wie beim Benennen hat jeder Dialog eine eigene Adresse
+# unter „/organisation/verband/“ und geht ohne Skript. Verband und Bund kommen aus der Adresse, nie aus dem
+# Formular. Ohne Rolle Verbandsleitung „nicht gefunden“, auch per Skript und im Support-Zugang (EH-20).
+ASSOCIATION_ROWS = ("EH-15", "EH-20", "EH-22", "EH-24")
+
+
 @checks_rights(*ASSOCIATION_ROWS)
 def federation_create_association(request: HttpRequest, unit: str) -> HttpResponse:
-    """Dialog „Bund anlegen“ auf der Seite „Verband“ (EH-22)."""
-    raise Http404
+    """Dialog „Bund anlegen“ zeigen und den Bund mit Name und „Hat Ringe“ anlegen (EH-22).
+
+    Danach steht der Bund auf der Seite „Verband“, mit der kurzen Meldung; bei einer Ablehnung bleibt der
+    Dialog mit Name und Schalter offen, der Grund steht am Feld.
+    """
+    rights = request.rights
+    rights.entry(Unit.objects.filter(kind=Unit.Kind.FEDERATION), unit, allowed=lambda _found: rights.is_federation_lead())
+    rings_on = False
+    if request.method == "POST":
+        form = UnitNameForm(request.POST)
+        rings_on = request.POST.get("hat_ringe") == "an"
+        if form.is_valid():
+            done, text = rights.create_association(form.cleaned_data["name"], has_rings=rings_on)
+            if done:
+                messages.success(request, text)
+                return redirect("organisation")
+            form.add_error("name", text)
+    elif request.method in READING:
+        form = UnitNameForm()
+    else:
+        raise Http404
+    return _federation_page(request, removal=create_association_dialog(form, action=request.path, rings_on=rings_on))
 
 
 @checks_rights(*ASSOCIATION_ROWS)
 def federation_edit_association(request: HttpRequest, unit: str) -> HttpResponse:
-    """Dialog „… bearbeiten“ für einen Bund auf der Seite „Verband“ (EH-22)."""
-    raise Http404
+    """Dialog „… bearbeiten“ eines Bundes auf der Seite „Verband“ zeigen und den Namen speichern (EH-22).
+
+    Nur der Name: „Hat Ringe“ liest die Adresse nicht, das entscheidet die Bundesleitung (EH-24). Wie bei
+    `organisation_edit()` schickt der Dialog den Namen vom Öffnen mit; ein unveränderter Name gilt als
+    „bleibt“ und dreht keine gleichzeitige Änderung zurück.
+    """
+    rights = request.rights
+    found = rights.entry(Unit.objects.select_related("parent"), unit, allowed=rights.may_rename_association)
+    shown_name = None
+    if request.method == "POST":
+        form, shown_name = UnitNameForm(request.POST), request.POST.get("name_vorher")
+        if form.is_valid():
+            name = form.cleaned_data["name"]
+            done, text = rights.rename_association(found, None if name == shown_name else name)
+            if done:
+                if text:
+                    messages.success(request, text)
+                return redirect("organisation")
+            form.add_error("name", text)
+    elif request.method in READING:
+        form = UnitNameForm(initial={"name": found.name})
+    else:
+        raise Http404
+    return _federation_page(request, removal=edit_association_dialog(found, form, action=request.path, shown_name=shown_name))
 
 
 # Support-Zugang der Admins (#92, BER-02). Der Dialog hat wie die übrigen eine eigene Adresse unter der Seite der
@@ -2591,11 +2643,12 @@ BUILDING_BLOCKS = {
     },
     "flaechenkopf": {
         "name": _("Überschrift einer Fläche"), "template": "core/_flaechenkopf.html",
-        "issues": [161, 190, 94, 218, 285, 117, 298],
+        "issues": [161, 190, 94, 218, 285, 117, 298, 431],
         "purpose": _("Überschrift einer Fläche mit einem Symbol im Kästchen davor; rechts darf ein Knopf mit Plus "
                      "stehen, etwa „Gruppenleitung benennen“ oder „Person aufnehmen“; am Handy zeigt er nur das Plus. Der Titel darf ein Link sein, etwa der eigene Bund "
                      "auf der Seite „Verband“. Hinter dem Titel darf klein und grau eine Zahl stehen, etwa "
-                     "„4 Personen“."),
+                     "„4 Personen“. Groß und ohne Symbol steht sie über mehreren Flächen, etwa „Bünde“ auf der "
+                     "Seite „Verband“ mit „Bund anlegen“."),
         "pages": [_("Mein Profil"), _("Organisation"), _("Veranstaltungen"), _("Kreise")],
     },
     "flaechenuntereinander": {

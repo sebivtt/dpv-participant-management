@@ -74,6 +74,18 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-12-30 · Bünde auf der Seite „Verband“: Baustein erweitert, eigene Meldung bei doppeltem Namen (#431)
+
+**Entscheidung** (Sebastian bei der Umsetzung am 30.12.2026, Antwort „Baustein erweitern“; Klärung und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/431#issuecomment-7213306392) vom 27.11.2026): Der Baustein „Überschrift einer Fläche“ bekommt eine große Form ohne Symbol, für eine Überschrift über mehreren Flächen. „Bünde“ auf der Seite „Verband“ sieht damit aus wie vorher und hat rechts den Knopf „Bund anlegen“.
+
+**Begründung:** Den Knopf neben einer großen Überschrift hatte der Bausteinkatalog noch nicht. Abgelehnt: ein eigener neuer Baustein; „Bünde“ klein und mit Symbol, weil „Bünde“ und „Verband“ gleich groß sein sollen (Sebastian, 30.10.2026, #94).
+
+**Technische Wahl** (KI): Einen vorhandenen Bund nennt die Meldung bei doppeltem Namen nur der Verbandsleitung in seiner Schreibweise, weil sie alle Bünde sieht (EH-04). Benennt die Bundesleitung auf der Seite ihres Bundes um, nennt die Meldung wie bisher nur, was sie selbst eingegeben hat (EH-03).
+
+**Umsetzung:** `core/templates/core/_flaechenkopf.html`, `core/templates/core/verband.html`, `access/rights.py`, `docs/gestaltung.md`, `docs/rechtematrix.md` (EH-20, EH-22, EH-24, EH-25).
+
+---
+
 ## 2026-12-30 · Rückblick am Phasenende zählt die Regel- und Doku-Dateien (#269)
 
 **Entscheidung** (Sebastian in der Klärung von #269 am 15.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/269#issuecomment-6900961935)):

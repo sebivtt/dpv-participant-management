@@ -149,7 +149,7 @@ body:has(> .a-main) { display: flex; flex-direction: column; min-height: 100vh; 
 .a-kopf { display: flex; flex-direction: column; gap: 6px; margin-bottom: 28px; }
 .a-kopf h1 { margin: 0; }
 /* „Bünde“ auf der Seite „Verband“ so groß wie die Seitenüberschrift: zwei gleichrangige Teile (Sebastian, 30.10.2026, #94). */
-.a-kopf h1, .a-buende-titel { font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.25rem); letter-spacing: -.01em; text-wrap: balance; }
+.a-kopf h1, .a-flaeche-kopf.ist-gross :is(h2, h3) { font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.25rem); letter-spacing: -.01em; text-wrap: balance; }
 .a-kopf p { margin: 0; color: var(--text-leise); font-size: 1.05rem; max-width: 62ch; }
 .a-abschnitt { margin: 0 0 44px; }
 .a-abschnitt > h2 { margin: 0 0 4px; font-size: 1.25rem; }
@@ -251,8 +251,11 @@ a.a-knoten:hover { border-color: var(--dpv); color: var(--text); }
 /* Seit #360: „Anmeldung offen“ zart grün mit offenem Schloss, „Geschlossen“ zart gelblich mit Schloss (Zielbild, Ansicht 1). */
 .a-kennmarke.ist-offen { background: var(--ok-grund); color: var(--ok-text); }
 .a-kennmarke.ist-geschlossen { background: var(--warte-grund); color: var(--warte-text); }
-/* Seite „Verband“ (#94): die Überschrift „Bünde“ über den Flächen der einzelnen Bünde. */
-.a-buende-titel { margin: 40px 0 20px; }
+/* Große „Überschrift einer Fläche“ ohne Symbol über mehreren Flächen, etwa „Bünde“ auf der Seite „Verband“ (#94, #431).
+   Am Handy ist der Knopf höher als die Schrift; er gibt das ab, damit die Abstände 40 und 20 Pixel bleiben (#438). */
+.a-flaeche-kopf.ist-gross { margin: 40px 0 20px; }
+.a-flaeche-kopf.ist-gross :is(h2, h3) { line-height: 1.2; }
+.a-flaeche-kopf.ist-gross .a-flaeche-aktion { margin-top: -6px; margin-bottom: -6px; }
 /* Kopf der Seite: Pfad nach oben, Name, Art; die Marke rechts */
 .a-pfad { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 6px; color: var(--text-leise); font-size: .88rem; }
 .a-pfad a { font-weight: 700; text-decoration: none; }

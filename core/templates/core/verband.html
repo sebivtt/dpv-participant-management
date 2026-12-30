@@ -17,12 +17,13 @@
     {% if team %}<ul class="a-leitungen">{% for lead in team %}{% include "core/_leitung.html" %}{% endfor %}</ul>{% else %}<p class="a-leer-satz">{% translate "Im DPV-Veranstaltungsteam ist niemand." %}</p>{% endif %}
   </section>
   {% include "core/_flaechen_zu.html" %}
-  {# Je Bund eine eigene Fläche mit der erweiterten „Überschrift einer Fläche“ (Antwort „A: erweitern“ vom 30.10.2026). #}
-  <section class="a-buende" aria-labelledby="h-buende">
-    <h2 id="h-buende" class="a-buende-titel">{% translate "Bünde" %}</h2>
+  {# Je Bund eine eigene Fläche mit der erweiterten „Überschrift einer Fläche“ (Antwort „A: erweitern“ vom 30.10.2026). Seit #431 legt die Verbandsleitung neben „Bünde“ einen Bund an und benennt ihn mit dem Stift oben rechts in seiner Fläche um. #}
+  <section class="a-buende" id="abschnitt-buende" aria-labelledby="h-buende">
+    {% include "core/_flaechenkopf.html" with large=True title=_("Bünde") heading_id="h-buende" action_href=create_association action_label=labels.create_association %}
     {% if associations %}{% include "core/_flaechen_auf.html" %}{% endif %}
     {% for bund in associations %}
-      {% with heading_id="h-bund-"|add:bund.unit.key %}<section class="a-flaeche a-orga-flaeche a-bund" id="abschnitt-bund-{{ bund.unit.key }}" aria-labelledby="{{ heading_id }}">
+      {% with heading_id="h-bund-"|add:bund.unit.key %}<section class="a-flaeche a-kachel a-orga-flaeche a-bund" id="abschnitt-bund-{{ bund.unit.key }}" aria-labelledby="{{ heading_id }}">
+        {% if bund.edit_href %}{% include "core/_stift.html" with href=bund.edit_href label=bund.edit_label %}{% endif %}
         {% include "core/_flaechenkopf.html" with symbol="organisation" title=bund.unit.name title_href=bund.href heading_id=heading_id level=3 action_href=bund.appoint_href action_label=labels.association_lead %}
         {% if bund.notice %}{% meldung "info" text=bund.notice %}{% endif %}
         {% if bund.leads %}<ul class="a-leitungen">{% for lead in bund.leads %}{% include "core/_leitung.html" %}{% endfor %}</ul>{% endif %}
@@ -46,6 +47,9 @@
   {% if removal %}
     {% include "core/_dialog_auf.html" with dialog=removal %}
     {% for line in removal.lines %}<p>{{ line }}</p>{% endfor %}
+    {# „Bund anlegen“ mit Name und Schalter „Hat Ringe“, „… bearbeiten“ nur mit dem Namen (#431). #}
+    {% if removal.form %}{% textfeld removal.form.name %}{% endif %}
+    {% if removal.switch %}{% include "core/_schalter.html" with switch=removal.switch form_id=removal.form_id %}{% endif %}
     {% include "core/_dialog_zu.html" with dialog=removal %}
   {% endif %}
 {% endblock %}
