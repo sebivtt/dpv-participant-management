@@ -87,6 +87,7 @@ Je Schritt genau ein Befehl im Programm „Terminal“, dazu, was danach zu sehe
    </details>
    ```
    Direkt hinter `<summary>` steht genau einer dieser Namen: „Bericht A“ für Prüfauftrag A, „Bericht B“ für Prüfauftrag B, „Nachtrag B“ für die Antwort auf den Nachtrag. „Bericht C“ gibt es nur für ein drittes Modell in den Fällen aus Abschnitt 4 (Schritte 10 und 12); andere Namen, etwa „Nachtrag C“, gibt es nicht. Nur ein ungültiger Bericht heißt „Ungültig: ZIP-Datei nicht lesbar“ (unter Schritt 15).
+
    **Kontrolle nach dem Einfügen,** noch im Eingabefeld und vor dem Absenden. Zwei Dinge gehen leicht schief, beide beim Review zu P2 passiert:
    - Die Formatierung der Webseite kam mit: Der Bericht beginnt mit Text wie `<head>` oder `<h1 style=`, statt mit normalem Text oder einer Überschrift mit Rautezeichen.
    - Der Bericht steht doppelt da: Nach seinem Ende kommt seine erste Überschrift noch einmal.
@@ -122,7 +123,7 @@ Beim Review zu P2 konnte Gemini die ZIP-Datei zweimal nicht lesen, auch ungepack
 2. Beim anderen Anbieter einen neuen Chat öffnen, die ZIP-Datei hochladen und diese Frage schicken:
    ```text
    Lies nur in der ZIP-Datei, nicht im Internet: Wie lautet Zeile 100 der Datei
-   docs/fahrplan.md, und wie lautet Zeile 20 der Datei CONTRIBUTING.md? Gib beide Zeilen
+   docs/fahrplan.md, und wie lautet Zeile 60 der Datei units/models.py? Gib beide Zeilen
    wörtlich wieder. Siehst du nur Dateinamen statt ihres Inhalts, antworte nur mit
    „ZIP-Datei nicht lesbar“.
    ```
@@ -131,9 +132,9 @@ Beim Review zu P2 konnte Gemini die ZIP-Datei zweimal nicht lesen, auch ungepack
    sed -n 100p docs/fahrplan.md
    ```
    Danach: genau diese eine Zeile.
-4. Und so die zweite:
+4. Und so die zweite, aus dem Code (zu P1 fehlten Gemini Teile des Repos, obwohl es die ZIP-Datei lesen konnte):
    ```bash
-   sed -n 20p CONTRIBUTING.md
+   sed -n 60p units/models.py
    ```
    Danach: genau diese eine Zeile. Stimmen beide mit der Antwort überein, ist der Lesetest bestanden. Zeigt das Terminal bei einer der beiden nichts an, ist die Zeile leer: dann mit einer anderen Zeilennummer neu fragen.
 

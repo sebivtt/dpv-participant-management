@@ -10,7 +10,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 | Thema | Gilt | Ersetzt |
 |---|---|---|
-| Modelle im externen Review | 30.12.2026, #35, Nr. 2 und 3 | 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 4 (nur die Modelle des Pilots, „Kein Anbieter ist vorgeschrieben“ für Bericht A und B und die freie Wahl des dritten Modells beim Review nach P6) |
+| Modelle im externen Review | 30.12.2026, #35, Nr. 1 bis 3 | 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 2 (nur „zwei externe KI-Modelle“) und Nr. 4 (nur die Modelle des Pilots, „Kein Anbieter ist vorgeschrieben“ für Bericht A und B und die freie Wahl des dritten Modells beim Review nach P6) |
 | Auswertung des externen Reviews | 30.12.2026, #35, Nr. 1 | 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 9 |
 | Protokoll im Support-Zugang bei eigener Leitungsrolle | „ansehen“: 29.12.2026, #446, Nr. 1 und 2; „ändern“: 30.12.2026, #461, Nr. 1 | 12.11.2026, #92, „Technische Wahl“, Nr. 2 (nur der letzte Satz, woran das Protokoll erkennt, was nur der Zugang erlaubt) |
 | Prüfer an E1 | 17.11.2026, #375, Nr. 1 bis 4 | F3 aus der Bestandsaufnahme in #106 („Prüfer für E1“), das bisher nur dort stand |
@@ -76,7 +76,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ## 2026-12-30 · Externes Review nach P1 und P2 ausgewertet: Es bleibt, mit kleinen Änderungen (#35)
 
-**Entscheidung** (Sebastian; Klärung von #35 am 30.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/35#issuecomment-8213451463)). Ersetzt im Eintrag vom 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 9 (Auswertung zusammen mit E1) und aus Nr. 4 die Modelle des Pilots und beim Review nach P6 die freie Wahl des dritten Modells; „Kein Anbieter ist vorgeschrieben“ gilt damit nur noch für das dritte Modell bei einem strittigen Befund. Alles andere dort gilt weiter:
+**Entscheidung** (Sebastian; Klärung von #35 am 30.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/35#issuecomment-8213451463)). Ersetzt im Eintrag vom 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 9 (Auswertung zusammen mit E1) und aus Nr. 4 die Modelle des Pilots und beim Review nach P6 die freie Wahl des dritten Modells; „Kein Anbieter ist vorgeschrieben“ gilt damit nur noch für das dritte Modell bei einem strittigen Befund, und aus den „zwei externen KI-Modellen“ in Nr. 2 werden zwei Berichte. Alles andere dort gilt weiter:
 
 1. **Das Review bleibt:** nach jeder Phase, mit zwei Berichten und einer ZIP-Datei, die Sebastian selbst hochlädt. Ausgewertet ist es damit jetzt, am Ende von P2, nicht erst an E1.
 2. **Bericht A und Bericht B schreibt ChatGPT,** in zwei getrennten, frischen Chats. B bekommt Bericht A weiter erst nach dem eigenen Bericht.
