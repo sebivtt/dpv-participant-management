@@ -886,6 +886,8 @@ def organisation_delete_managed(request: HttpRequest, unit: str, person: str) ->
 # andere Anfragen als Lesen ergeben dort „nicht gefunden“.
 EVENT_ROWS = ("VA-01", "VA-02", "VA-03", "VA-04", "VA-05")
 EVENT_CREATE_ROWS = (*EVENT_ROWS, "VA-06")
+# Die Leitungsseite, auch mit offenem Dialog, zeigt zusätzlich die Anmeldungen (#101, #450).
+EVENT_PAGE_ROWS = (*EVENT_ROWS, "AN-01")
 # Das Formular eines Schritts beim Anlegen; die Felder gehören über ihr Attribut „form“ dazu (#380).
 STEP_FORM = "f-schritt"
 # Die Entwürfe, die die Person in dieser Sitzung gelöscht hat: Ein zweites „Entwurf löschen“, etwa ein Doppelklick,
@@ -1279,7 +1281,7 @@ def event_create(request: HttpRequest) -> HttpResponse:
     return _create_page(request, 1, form=form, hidden=[("creation_key", creation_key)])
 
 
-@checks_rights(*EVENT_ROWS)
+@checks_rights(*EVENT_PAGE_ROWS)
 def event_page(request: HttpRequest, event: str) -> HttpResponse:
     """Die Leitungsseite einer Veranstaltung, nur für ihre Veranstaltungsleitung (VA-02, VA-03, #379).
 
@@ -1291,7 +1293,7 @@ def event_page(request: HttpRequest, event: str) -> HttpResponse:
     return _event_page(request, entry)
 
 
-@checks_rights(*EVENT_ROWS)
+@checks_rights(*EVENT_PAGE_ROWS)
 def event_edit(request: HttpRequest, event: str) -> HttpResponse:
     """Dialog des Stifts der Kachel „Grunddaten“ zeigen und die Grunddaten speichern, mit denselben Prüfungen (VA-02).
 
@@ -1346,7 +1348,7 @@ def _invitation_dialog(entry, form: InvitationForm, version, conflict: str = "")
     }
 
 
-@checks_rights(*EVENT_ROWS)
+@checks_rights(*EVENT_PAGE_ROWS)
 @with_editor
 def event_edit_invitation(request: HttpRequest, event: str) -> HttpResponse:
     """Dialog des Stifts der Kachel „Einladungstext“ zeigen und den Einladungstext speichern (VA-02 seit #358).
@@ -1397,7 +1399,7 @@ def _deadlines_dialog(entry, form: DeadlinesForm, version, conflict: str = "") -
     }
 
 
-@checks_rights(*EVENT_ROWS)
+@checks_rights(*EVENT_PAGE_ROWS)
 def event_edit_deadlines(request: HttpRequest, event: str) -> HttpResponse:
     """Dialog des Stifts der Kachel „Anmeldung“ zeigen und die Fristen speichern (VA-02 seit #360).
 
@@ -1652,7 +1654,7 @@ def _audience_request(request: HttpRequest, event: str, entry, close_href: str, 
     return dialog(stored, stored, version, notes=[("error", outcome.text)])
 
 
-@checks_rights(*EVENT_ROWS, *AUDIENCE_ROWS)
+@checks_rights(*EVENT_PAGE_ROWS, *AUDIENCE_ROWS)
 def event_edit_audience(request: HttpRequest, event: str) -> HttpResponse:
     """Dialog des Stifts der Kachel „Teilnahmekreis“ (#387, TK-04): festlegen und ändern, auch nach dem Veröffentlichen.
 
@@ -1732,13 +1734,13 @@ def _set_published(request: HttpRequest, event: str, publish: bool) -> HttpRespo
     return _event_page(request, entry, _publish_dialog(entry, publish, error, without_audience))
 
 
-@checks_rights(*EVENT_ROWS, "VA-08")
+@checks_rights(*EVENT_PAGE_ROWS, "VA-08")
 def event_publish(request: HttpRequest, event: str) -> HttpResponse:
     """Rückfrage „… veröffentlichen?“ und Veröffentlichen einer eigenen Veranstaltung (VA-08, #359)."""
     return _set_published(request, event, publish=True)
 
 
-@checks_rights(*EVENT_ROWS, "VA-08")
+@checks_rights(*EVENT_PAGE_ROWS, "VA-08")
 def event_withdraw(request: HttpRequest, event: str) -> HttpResponse:
     """Rückfrage „Veröffentlichung von … zurücknehmen?“ und Zurücknehmen (VA-08, #359)."""
     return _set_published(request, event, publish=False)
@@ -2232,7 +2234,7 @@ def event_create_basics_address(request: HttpRequest, event: str) -> HttpRespons
     return _create_page(request, 1, entry=entry, form=form, hidden=[("version", _version(request))], found=found)
 
 
-@checks_rights(*EVENT_ROWS, *ADDRESS_SEARCH_ROWS)
+@checks_rights(*EVENT_PAGE_ROWS, *ADDRESS_SEARCH_ROWS)
 def event_edit_address(request: HttpRequest, event: str) -> HttpResponse:
     """„Adresse suchen“ im Dialog des Stifts der Kachel „Grunddaten“ (#163, A7, VA-07).
 

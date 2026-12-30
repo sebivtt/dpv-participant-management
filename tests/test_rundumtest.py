@@ -275,6 +275,8 @@ PERSONAL_MODELS = {
     "Role",
     "RoleChange",
     "UnitChange",
+    # Das Protokoll der Admin-Zugriffe mit den Namen der Admins (#92).
+    "AdminAccess",
     "Session",
     "SocialAccount",
     "SocialToken",
@@ -298,7 +300,8 @@ PERSONAL_MODELS = {
 ALLOWED_FILES = {
     # Die zentrale Rechteprüfung selbst.
     "access/rights.py",
-    # Die Regeln beim Speichern und Löschen einer Rolle; sie zeigen nichts an.
+    # Die Regeln beim Speichern und Löschen einer Rolle; sie zeigen nichts an. Dazu die Frage, welcher Support-Zugang
+    # eines Admins gerade läuft (`AdminAccess.running()`, #92): Das steht nur im Protokoll der Admin-Zugriffe.
     "roles/models.py",
     # Die Regeln beim Speichern verwalteter Personen und ihrer angezeigten Leitungsrollen, auch beim
     # Ringwechsel eines Stammes (#99). Namen stehen nur in Ablehnungen für Leitungen, die die Person ohnehin
@@ -413,6 +416,8 @@ def test_ausnahmen_gibt_es_noch():
         "get_user_model().objects.all()",
         "Role._default_manager.all()",
         "RoleChange.objects.all()",
+        # Das Protokoll der Admin-Zugriffe mit den Namen der Admins (#92, #450).
+        "AdminAccess.objects.all()",
         "request.user.roles.all()",
         "Unit.objects.filter(roles__user=1)",
         "Unit.objects.values('roles__user__email')",
