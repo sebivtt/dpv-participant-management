@@ -525,6 +525,7 @@ KENNUNGEN = {
     "R41": "Aufräumen: Sicherungstests im Test-Commit",  # #247
     "R42": "Aufräumen: bestehende Tests bleiben unverändert",  # #247
     "R43": "Aufräumen: ein Unter-Issue je Bereich",  # #247
+    "R44": "Rückblick zählt die Regel- und Doku-Dateien",  # #269
 }
 
 

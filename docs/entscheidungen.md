@@ -74,6 +74,25 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2026-12-30 · Rückblick am Phasenende zählt die Regel- und Doku-Dateien (#269)
+
+**Entscheidung** (Sebastian in der Klärung von #269 am 15.11.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/269#issuecomment-6900961935)):
+
+1. Der Rückblick am Ende jeder Phase prüft alle Dateien, die KI-Sitzungen laden oder lesen, auf Einsparungen. Das macht eine eigene, frische Session, die nur liest und ihr Ergebnis als Kommentar ins Phasen-Issue schreibt. Dateien, Tabelle, Vergleichsstand und Vorschläge stehen im Skill `phase-steuern`, Abschnitt 5 (Kennung R44).
+2. Es gehört in den Rückblick, nicht ins externe Review; `docs/review-leitfaden.md` bleibt unverändert.
+3. Beobachtungspunkte auszuwerten wird kein fester Teil jedes Rückblicks. Ein Issue mit solchen Punkten nennt selbst, wann und von wem sie ausgewertet werden.
+4. Sebastian entscheidet je Vorschlag.
+
+**Begründung:** Der Rückblick fragte bisher nur nach einzelnen Regeln; welche Dateien dazugehören und woran man Einsparungen misst, stand nirgends. Eine eigene Session belastet das Gespräch der Steuerung nicht und ist bei den Regeln nicht befangen. Zwei KI-Systeme lohnen sich nicht, weil es um Dateien geht, die Claude liest, und Sebastian ohnehin je Vorschlag entscheidet.
+
+**Technische Wahl** (KI): Ein fester Befehl im Skill zählt die Wörter, damit jeder Rückblick gleich zählt. Gibt es das Issue „Aufräumen“ der nächsten Phase beim Rückblick noch nicht, kommen die angenommenen Vorschläge beim Phasenstart hinein; dort holt die Steuerung sie schon heute aus dem letzten Rückblick (R07).
+
+**Grenzen:** Den Rückblick P2 selbst macht danach die Steuerungssession, belegt in #106; dazu gehört einmalig die Zählung aus dem Eintrag vom 15.11.2026 (#348), Nr. 5. Der Eintrag ergänzt den vom 04.11.2026 (#245), Nr. 2, und ersetzt keinen. Bestehende Einträge in dieser Datei bleiben unverändert; Vorschläge dürfen hier nur das Lesen betreffen. Ob eine Session die Regel einhält, prüft kein Test, nur dass die Regel da ist.
+
+**Umsetzung:** `.claude/skills/phase-steuern/SKILL.md`, `tests/test_arbeitsregeln.py`.
+
+---
+
 ## 2026-12-30 · Externes Review nach P1 und P2 ausgewertet: Es bleibt, mit kleinen Änderungen (#35)
 
 **Entscheidung** (Sebastian; Klärung von #35 am 30.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/35#issuecomment-8213451463)). Ersetzt im Eintrag vom 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 9 (Auswertung zusammen mit E1) und aus Nr. 4 die Modelle des Pilots und beim Review nach P6 die freie Wahl des dritten Modells; „Kein Anbieter ist vorgeschrieben“ gilt damit nur noch für das dritte Modell bei einem strittigen Befund, und aus den „zwei externen KI-Modellen“ in Nr. 2 werden zwei Berichte. Alles andere dort gilt weiter:
