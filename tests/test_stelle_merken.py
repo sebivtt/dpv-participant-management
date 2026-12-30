@@ -119,6 +119,8 @@ def _cases(o) -> list[tuple]:
         (o.vera, federation, f"/organisation/verband/entfernen/{o.tom_role.key}/", "team", None),
         (o.vera, federation, f"/organisation/verband/bund/{o.boreas.key}/benennen/", bund, None),
         (o.vera, federation, f"/organisation/verband/entfernen/{o.bruno_role.key}/", bund, None),
+        (o.vera, federation, f"/organisation/verband/{o.dpv.key}/bund-anlegen/", "buende", None),
+        (o.vera, federation, f"/organisation/verband/bund/{o.boreas.key}/bearbeiten/", bund, None),
         # „Veranstaltung erstellen“ ist seit #380 kein Dialog mehr, sondern Schritt 1 eines Ablaufs mit eigener Seite.
         (o.wanda, f"/veranstaltungen/{o.event.key}/", f"/veranstaltungen/{o.event.key}/bearbeiten/", None, None),
         (o.admin, walhall, f"{walhall}support-zugang/", None, None),
@@ -153,7 +155,7 @@ def test_die_abschnitte_tragen_ihre_sprungmarke(org):
     expected = {
         (org.wanda, unit_address(org.walhall)): ["leitungen", "darunter", "personen"],
         (org.wanda, "/profil/"): ["rollen"],
-        (org.vera, "/organisation/"): ["verbandsleitung", "team", f"bund-{org.boreas.key}"],
+        (org.vera, "/organisation/"): ["verbandsleitung", "team", "buende", f"bund-{org.boreas.key}"],
     }
     for (user, page), sections in expected.items():
         root = _tree(client_for(user).get(page))

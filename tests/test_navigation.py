@@ -144,6 +144,8 @@ def test_s3_vera_oeffnet_die_dialoge_des_verbands_und_organisation_ist_hervorgeh
         f"{federation}verbandsleitung/benennen/",
         f"{federation}team/benennen/",
         f"/organisation/verband/bund/{org.boreas.key}/benennen/",
+        f"{federation}bund-anlegen/",
+        f"/organisation/verband/bund/{org.boreas.key}/bearbeiten/",
         f"/organisation/verband/entfernen/{tom.key}/",
     ):
         assert get(org.verbandsleitung, address) == {ORGANISATION}, address
