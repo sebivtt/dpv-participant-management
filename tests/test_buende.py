@@ -134,6 +134,8 @@ def test_s1_der_stift_oeffnet_name_und_bundesleitung_benennen_ohne_eigenen_knopf
     buttons = [_visible_text(e) for e in _by_tag(dialog, "button", type="submit") if _visible_text(e)]
     assert buttons == ["Speichern", "Suchen"]
     assert "Hat Ringe" not in _visible_text(dialog)
+    # Beim Tippen kommen auch hier keine Vorschläge (PK-12, wie in den übrigen Dialogen auf „Verband“).
+    assert not _all(dialog, lambda e: _attr(e, "data-vorschlaege") is not None)
     # Unten steht nur „Schließen“; die übrigen Knöpfe stehen bei ihrem Feld.
     foot = _one(_all(dialog, lambda e: "a-dialog-fuss" in _classes(e)))
     assert _visible_text(foot) == "Schließen"

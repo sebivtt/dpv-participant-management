@@ -325,7 +325,7 @@ Fehlt einer Einheit eine Leitung mit Konto, hat die Leitung darüber dort die Re
 
 **Was niemand darf:**
 
-- EH-20 (im Tool): den Verband anlegen oder umbenennen, Bünde nur, soweit EH-14 und EH-22 es erlauben; Admins machen das nur per Befehl auf dem Server.
+- EH-20 (im Tool): den Verband anlegen oder umbenennen, Bünde nur, soweit EH-14 und EH-22 es erlauben; Admins machen das ohne Support-Zugang per Befehl auf dem Server.
 - EH-21 (bis #108): eine Einheit löschen; es gibt keinen Löschknopf.
 - EH-25 (bis #204): den Schalter „hat Ringe“ ausschalten, auch nicht per Befehl auf dem Server; danach die Bundesleitung des Bundes selbst.
 - EH-26 (solange der Bund Ringe hat): einen Stamm aus seinem Ring nehmen; außer beim Ausschalten von „hat Ringe“ (EH-25).
