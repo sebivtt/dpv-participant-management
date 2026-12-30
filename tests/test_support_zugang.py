@@ -11,7 +11,8 @@ Rolle, Alma Admin und Gruppenleitung der Sippe Adler. Namen, Fahrtennamen und Ma
 Die Tests mit `447` im Namen gehören zu den Szenarien vom 03.12.2026 in #447
 (https://github.com/sebivtt/dpv-participant-management/issues/447#issuecomment-7376674497), die mit `446` zu denen vom 03.12.2026 in #446
 (https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-7376851596), O2 in der Fassung vom
-29.12.2026 (https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-8186083906).
+29.12.2026 (https://github.com/sebivtt/dpv-participant-management/issues/446#issuecomment-8186083906), die mit `461` zu
+denen vom 29.12.2026 in #461 (https://github.com/sebivtt/dpv-participant-management/issues/461#issuecomment-8187992923).
 """
 
 import io
@@ -31,7 +32,10 @@ from access.rights import Rights
 from persons.models import ManagedPerson
 from roles.models import AdminAccess, Role, RoleChange
 from tests import test_benennen, test_personen, test_verband
+from tests.test_angezeigte_leitungsrollen import appoint_managed, displayed, show
+from tests.test_austragen import expel
 from tests.test_benennen import appoint, dialog_of, notices, short_notices
+from tests.test_einheiten_anlegen import change_ring, fresh, rename
 from tests.test_gestaltung import _all, _attr, _by_tag, _classes, _one, _tree, _visible_text
 from tests.test_nicht_gefunden import assert_like_missing
 from tests.test_organisation import children_on_page, client_for, header, leads_on_page, nodes, page_tree, unit_address, unit_page
@@ -1106,6 +1110,207 @@ def test_446_gesperrte_bundesleitung_auf_der_seite_verband_nur_im_zugang_kommt_i
     assert "Brummbär" in page.content.decode()
     assert unchanged == []
     assert entries == [(A.VIEWED, "", "Pfadfinderbund Boreas")]
+
+
+# ---------- „ändern“ genau dann, wenn erst der Zugang diese Änderung erlaubt (#461) ----------
+
+
+@pytest.fixture
+def org_461(org):
+    """Dazu Zilly, Mitglied der Zugvögel, Mia, dort eine verwaltete Person, und Anton, Admin ohne weitere Rolle."""
+    org.zilly = person("zilly.zugvogel", "Zilly", "Zugvogel")
+    give(org.zilly, R.MEMBER, org.zugvoegel)
+    User.objects.filter(pk=org.zilly.pk).update(last_login=timezone.now())
+    org.mia = managed("Mia", "Probe", org.zugvoegel)
+    org.anton = person("anton.admin", "Anton", "Admin")
+    give(org.anton, R.ADMIN)
+    return org
+
+
+def changed(where) -> list[tuple]:
+    """Genau ein Eintrag „ändern“ im Zugang für diese Organisation und sonst keiner."""
+    return [(A.CHANGED, "", where.name)]
+
+
+@pytest.mark.rechtematrix("SZ-03", "RO-11")
+def test_461_p1_alma_benennt_zilly_fuer_die_adler_nur_im_zugang_ein_eintrag(org_461):
+    org = org_461
+    client = in_support(org.alma, org.zugvoegel)
+
+    response, entries = new_entries(lambda: appoint(org.alma, org.adler, org.zilly, client=client))
+
+    assert response.status_code == 302
+    assert (R.GROUP_LEAD, "Sippe Adler") in test_benennen.roles_of(org.zilly)
+    assert entries == changed(org.zugvoegel)
+
+
+@pytest.mark.rechtematrix("SZ-03", "VP-14")
+def test_461_p2_alma_traegt_mia_als_angezeigte_leitung_der_adler_ein_ein_eintrag(org_461):
+    org = org_461
+    client = in_support(org.alma, org.zugvoegel)
+
+    response, entries = new_entries(lambda: appoint_managed(org.alma, org.adler, org.mia, client=client))
+
+    assert response.status_code == 302
+    assert displayed(org.mia) == {(R.GROUP_LEAD, "Sippe Adler")}
+    assert entries == changed(org.zugvoegel)
+
+
+@pytest.mark.rechtematrix("SZ-03", "EH-16")
+@pytest.mark.parametrize("more", [{}, {"name": "Leuchtfeuer"}], ids=["nur_ring", "ring_und_name"])
+def test_461_p3_anton_ordnet_den_eigenen_stamm_einem_anderen_ring_zu_ein_eintrag(org_461, more):
+    org = org_461
+    give(org.anton, R.TROOP_LEAD, org.leuchtturm)
+    client = in_support(org.anton, org.mosaik)
+
+    response, entries = new_entries(lambda: change_ring(org.anton, org.leuchtturm, org.nord, client=client, **more))
+
+    assert response.status_code == 302
+    assert (fresh(org.leuchtturm).parent.name, fresh(org.leuchtturm).name) == ("Nord", more.get("name", "Leuchtturm"))
+    assert entries == changed(org.mosaik)
+
+
+@pytest.mark.rechtematrix("SZ-03", "EH-16")
+def test_461_p4_anton_holt_einen_stamm_in_den_eigenen_ring_ein_eintrag(org_461):
+    org = org_461
+    give(org.anton, R.RING_LEAD, org.nord)
+    client = in_support(org.anton, org.mosaik)
+
+    response, entries = new_entries(lambda: change_ring(org.anton, org.leuchtturm, org.nord, client=client))
+
+    assert response.status_code == 302
+    assert fresh(org.leuchtturm).parent.name == "Nord"
+    assert entries == changed(org.mosaik)
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-21")
+def test_461_p5_anton_traegt_die_einzige_gruppenleitung_der_adler_aus_ein_eintrag(org_461):
+    org = org_461
+    Role.objects.filter(kind=R.GROUP_LEAD, unit=org.adler).delete()
+    lea = person("lea.adler", "Lea", "Adler")
+    give(lea, R.GROUP_LEAD, org.adler)
+    give(org.anton, R.TROOP_LEAD, org.zugvoegel)
+    client = in_support(org.anton, org.adler)
+
+    response, entries = new_entries(lambda: expel(org.anton, org.adler, lea, "ganz", client=client))
+
+    assert response.status_code == 302
+    assert test_benennen.roles_of(lea) == set()
+    assert entries == [(A.CHANGED, "", "Sippe Adler (Zugvögel)")]
+
+
+@pytest.mark.rechtematrix("SZ-03", "RO-11")
+def test_461_o1_alma_benennt_ein_konto_ohne_zuordnung_ohne_eintrag(org_461):
+    org = org_461
+    client = in_support(org.alma, org.zugvoegel)
+
+    response, entries = new_entries(lambda: appoint(org.alma, org.adler, org.ohne, client=client))
+
+    assert response.status_code == 302
+    assert (R.GROUP_LEAD, "Sippe Adler") in test_benennen.roles_of(org.ohne)
+    assert entries == []
+
+
+@pytest.mark.rechtematrix("SZ-03", "EH-14")
+def test_461_o2_anton_benennt_den_eigenen_stamm_nur_um_ohne_eintrag(org_461):
+    org = org_461
+    give(org.anton, R.TROOP_LEAD, org.leuchtturm)
+    client = in_support(org.anton, org.mosaik)
+
+    response, entries = new_entries(lambda: rename(org.anton, org.leuchtturm, "Leuchtfeuer", client=client,
+                                                   ring=org.kueste.key))
+
+    assert response.status_code == 302
+    assert fresh(org.leuchtturm).name == "Leuchtfeuer"
+    assert entries == []
+
+
+@pytest.mark.rechtematrix("SZ-03", "PK-21")
+def test_461_o3_anton_traegt_sich_aus_dem_eigenen_stamm_aus_ohne_eintrag(org_461):
+    org = org_461
+    give(org.anton, R.TROOP_LEAD, org.zugvoegel)
+    client = in_support(org.anton, org.zugvoegel)
+
+    response, entries = new_entries(lambda: expel(org.anton, org.zugvoegel, org.anton, "ganz", client=client))
+
+    assert response.status_code == 302
+    assert test_benennen.roles_of(org.anton) == {(R.ADMIN, None)}
+    assert entries == []
+
+
+@pytest.mark.rechtematrix("SZ-03", "SZ-06")
+def test_461_v1_ohne_zugang_benennt_alma_weder_zilly_noch_mia_und_anton_wechselt_keinen_ring(org_461):
+    org = org_461
+    give(org.anton, R.TROOP_LEAD, org.leuchtturm)
+
+    answers = [appoint(org.alma, org.adler, org.zilly), appoint_managed(org.alma, org.adler, org.mia),
+               change_ring(org.anton, org.leuchtturm, org.nord, name="Leuchtfeuer")]
+
+    assert [answer.status_code for answer in answers] == [200, 404, 404]
+    assert test_benennen.roles_of(org.zilly) == {(R.MEMBER, "Zugvögel")}
+    assert displayed(org.mia) == set()
+    assert (fresh(org.leuchtturm).parent.name, fresh(org.leuchtturm).name) == ("Küste", "Leuchtturm")
+    assert log() == []
+
+
+# U1: Jede Änderung, die ins Protokoll kommen kann, einmal, für einen Admin ohne eigene Leitungsrolle.
+CHANGES_461 = {
+    "aufnehmen": lambda rights, org: rights.admit(org.zugvoegel, org.ohne.key),
+    "austragen": lambda rights, org: rights.expel(org.zugvoegel, org.zilly.key, "ganz"),
+    "verschieben": lambda rights, org: rights.move(org.zugvoegel, org.zilly.key, org.adler.key),
+    "benennen": lambda rights, org: rights.appoint(org.adler, org.zilly.key),
+    "rolle entfernen": lambda rights, org: rights.remove(org.adler, Role.objects.get(
+        user=org.adler_leitung, kind=R.GROUP_LEAD).key),
+    "anzeigen": lambda rights, org: rights.appoint_displayed(org.adler, org.mia.key),
+    "anzeige entfernen": lambda rights, org: rights.remove_displayed(org.adler, show(org.mia, R.GROUP_LEAD, org.adler).key),
+    "verwaltete anlegen": lambda rights, org: rights.add_managed(org.zugvoegel, {
+        "first_name": "Nele", "last_name": "Probe", "scout_name": "", "birth_date": date(2015, 1, 1), "consent": True},
+        org.zugvoegel.key),
+    "verwaltete bearbeiten": lambda rights, org: rights.edit_managed(org.zugvoegel, org.mia.key, {
+        "first_name": "Mia", "last_name": "Probe", "scout_name": "Mücke", "birth_date": org.mia.birth_date}, org.mia.version),
+    "verwaltete verschieben": lambda rights, org: rights.move_managed(org.zugvoegel, org.mia.key, org.adler.key),
+    "verwaltete austragen": lambda rights, org: rights.expel_managed(org.zugvoegel, org.mia.key, "hoch"),
+    "verwaltete loeschen": lambda rights, org: rights.delete_managed(org.zugvoegel, org.mia.key),
+    "anlegen": lambda rights, org: rights.create(org.zugvoegel, "Sippe Milane"),
+    "umbenennen": lambda rights, org: rights.rename(org.zugvoegel, "Zugschwalben"),
+}
+
+
+@pytest.mark.rechtematrix("SZ-03")
+@pytest.mark.parametrize("change", CHANGES_461.values(), ids=CHANGES_461.keys())
+def test_461_u1_ohne_eigene_leitungsrolle_jede_aenderung_mit_genau_einem_eintrag(org_461, change):
+    org = org_461
+    assert Rights(org.max).start_support(org.zugvoegel, "lead_request")
+
+    _result, entries = new_entries(lambda: change(Rights(org.max), org))
+
+    assert entries == changed(org.zugvoegel)
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_461_u1_max_schaltet_hat_ringe_ein_mit_genau_einem_eintrag(org_461):
+    org = org_461
+    assert Rights(org.max).start_support(org.boreas, "lead_request")
+
+    result, entries = new_entries(lambda: Rights(org.max).edit(org.boreas, rings_on=True))
+
+    assert result["messages"] and fresh(org.boreas).has_rings
+    assert entries == changed(org.boreas)
+
+
+def test_461_u4_ohne_eintrag_wird_zilly_nicht_benannt(org_461, monkeypatch):
+    org = org_461
+    client = in_support(org.alma, org.zugvoegel)
+
+    def broken(self, *args, **kwargs):
+        raise DatabaseError("Protokoll nicht erreichbar")
+
+    monkeypatch.setattr(AdminAccess, "save", broken)
+    client.raise_request_exception = False
+    response = appoint(org.alma, org.adler, org.zilly, client=client)
+
+    assert response.status_code == 500
+    assert test_benennen.roles_of(org.zilly) == {(R.MEMBER, "Zugvögel")}
 
 
 # ---------- Was bleibt unverändert ----------
