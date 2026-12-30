@@ -78,6 +78,9 @@ def _rename(page: Page, units: dict) -> None:
     field.fill("dpbm mosaik")
     page.keyboard.press("Enter")
     expect(dialog.locator(".invalid-feedback")).to_have_text("Es gibt schon einen Bund ‚DPBM Mosaik‘.")
+    # Der Text muss auch zu sehen sein: Neben „Speichern“ steht das Feld in einer eigenen Zeile, und Bootstrap blendet
+    # den Fehler nur direkt neben dem Feld ein.
+    expect(dialog.locator(".invalid-feedback")).to_be_visible()
     assert run_axe(page) == []
 
     page.get_by_label("Name (Pflicht)").fill("Pfadfinderbund Nordwind")
