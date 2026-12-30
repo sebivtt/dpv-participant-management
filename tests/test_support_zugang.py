@@ -1254,6 +1254,7 @@ def test_461_v1_ohne_zugang_benennt_alma_weder_zilly_noch_mia_und_anton_wechselt
 
 
 # U1: Jede Änderung, die ins Protokoll kommen kann, einmal, für einen Admin ohne eigene Leitungsrolle.
+# „hat Ringe“ und der Ringwechsel stehen darunter einzeln.
 CHANGES_461 = {
     "aufnehmen": lambda rights, org: rights.admit(org.zugvoegel, org.ohne.key),
     "austragen": lambda rights, org: rights.expel(org.zugvoegel, org.zilly.key, "ganz"),
@@ -1296,6 +1297,17 @@ def test_461_u1_max_schaltet_hat_ringe_ein_mit_genau_einem_eintrag(org_461):
 
     assert result["messages"] and fresh(org.boreas).has_rings
     assert entries == changed(org.boreas)
+
+
+@pytest.mark.rechtematrix("SZ-03")
+def test_461_u1_max_ordnet_leuchtturm_dem_ring_nord_zu_mit_genau_einem_eintrag(org_461):
+    org = org_461
+    assert Rights(org.max).start_support(org.mosaik, "lead_request")
+
+    result, entries = new_entries(lambda: Rights(org.max).edit(org.leuchtturm, ring_key=org.nord.key))
+
+    assert result["messages"] and fresh(org.leuchtturm).parent.name == "Nord"
+    assert entries == changed(org.mosaik)
 
 
 def test_461_u4_ohne_eintrag_wird_zilly_nicht_benannt(org_461, monkeypatch):
