@@ -518,6 +518,8 @@ dialog.a-drawer::backdrop { background: rgba(15, 30, 50, .45); }
 /* Suchfeld: das Textfeld mit dem Knopf rechts daneben und einem Satz darunter */
 .a-textfeld-zeile { display: flex; gap: 8px; }
 .a-textfeld-zeile .form-control { flex: 1; min-width: 0; }
+/* Mit Knopf daneben steht das Feld in einer eigenen Zeile; Bootstrap zeigt den Fehler nur direkt neben dem Feld (#431). */
+.a-textfeld-zeile ~ .invalid-feedback { display: block; }
 .a-textfeld-hilfe { margin: 6px 0 0; color: var(--text-leise); font-size: .85rem; }
 .a-textfeld.ist-suchfeld { margin: 0; }
 /* Datumsfeld (#117): Wer mit Tab zwischen Tag, Monat und Jahr wechselt, bekommt in Chromium und WebKit kein

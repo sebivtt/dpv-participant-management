@@ -437,4 +437,5 @@ def test_u2_vera_sieht_verband_wie_bisher_mit_gesperrten_und_knoepfen(org):
     found = buttons_on(root)
     assert "Rolle abgeben: Vera Verband" in found and "Entfernen: Tom Team" in found
     assert "Entfernen: Brummbär" in found
-    assert len([text for text in found if "benennen" in text]) == 4
+    # Seit #431 (S1) benennt Vera Bundesleitungen über den Stift des Bundes, ohne eigenen Knopf je Bund.
+    assert [text for text in found if "benennen" in text] == ["Verbandsleitung benennen", "Teammitglied benennen"]
