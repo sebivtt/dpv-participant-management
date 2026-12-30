@@ -83,8 +83,10 @@ from units.organisation import (
     admission,
     back_to_choice,
     choice_dialog,
+    create_association_dialog,
     create_dialog,
     delete_dialog,
+    edit_association_dialog,
     edit_dialog,
     exit_dialog,
     expulsion_dialog,
@@ -2304,7 +2306,7 @@ FEDERATION_ROWS = ("PK-12", "PK-13", "PK-14", "PK-15", "PK-16", "PK-24", "RO-12"
 
 
 def _federation_page(request: HttpRequest, dialog=None, removal=None, status=200) -> HttpResponse:
-    """Die Seite „Verband“, auf Wunsch mit offenem Dialog zum Benennen oder zur Bestätigung."""
+    """Die Seite „Verband“, auf Wunsch mit offenem Dialog zum Benennen oder Bearbeiten (`dialog`), zur Bestätigung oder zum Anlegen (`removal`)."""
     shown = Federation(request.rights, request.user)
     # Benennen nur für die Verbandsleitung; das Team sieht die Seite ohne diese Knöpfe (RO-18, #134).
     federation_key = [shown.federation.key] if shown.federation and shown.manages else None
@@ -2312,13 +2314,15 @@ def _federation_page(request: HttpRequest, dialog=None, removal=None, status=200
         "federation_leads": shown.federation_leads(),
         "team": shown.team(),
         "associations": shown.associations(),
+        "create_association": federation_key and to_section(
+            reverse("federation_create_association", args=federation_key), sections.ASSOCIATIONS),
         "appoint_federation_lead": federation_key and to_section(
             reverse(f"federation_appoint_{SLUG_OF[Role.Kind.FEDERATION_LEAD]}", args=federation_key), sections.FEDERATION_LEADS),
         "appoint_team": federation_key and to_section(
             reverse(f"federation_appoint_{SLUG_OF[Role.Kind.EVENT_TEAM]}", args=federation_key), sections.TEAM),
         # Dieselben Wortlaute wie die Titel der Dialoge, damit Knopf und Dialog gleich heißen.
         "labels": {"federation_lead": texts.APPOINT_FEDERATION_LEAD, "team": texts.APPOINT_TEAM,
-                   "association_lead": texts.APPOINT_TITLE % {"role": Role.Kind.ASSOCIATION_LEAD.label}},
+                   "create_association": texts.CREATE_ASSOCIATION_TITLE},
         "dialog": dialog,
         "removal": removal,
     }
@@ -2339,23 +2343,55 @@ def _federation_target(request: HttpRequest, unit: str, slug: str | None = None)
     return kind, rights.entry(Unit.objects.filter(kind=Unit.Kind.FEDERATION), unit)
 
 
-def _federation_dialog(request: HttpRequest, kind: str, found: Unit, form=None, hits_found=None, notice=None):
-    """Der Dialog „… benennen“ der Verbandsleitung: nur „Suchen“ über Mail oder Benutzernamen, keine Vorschläge (PK-12)."""
+def _unsaved_name(request: HttpRequest, bund: Unit) -> str:
+    """Der getippte, nicht gespeicherte Name aus dem Dialog „… bearbeiten“ eines Bundes, sonst leer (#431, S3, S4).
+
+    Das vorbelegte Feld geht immer mit. Unverändert ist es kein neuer Name, auch wenn die Bundesleitung den Bund
+    inzwischen umbenannt hat; deshalb zählt auch der Name vom Öffnen des Dialogs.
+    """
+    typed = request.POST.get("name", "").strip()
+    return "" if typed in (request.POST.get("name_vorher"), bund.name) else typed
+
+
+def _association_dialog(request: HttpRequest, bund: Unit, name_form: UnitNameForm | None = None) -> dict:
+    """Der Dialog „… bearbeiten“ eines Bundes auf der Seite „Verband“ (#431): der Name, darunter „Bundesleitung benennen“.
+
+    `name_form` ist der abgelehnte Name nach „Speichern“. Nach „Suchen“ und „Benennen“ bleibt ein getippter,
+    nicht gespeicherter Name im Feld stehen, und der Dialog beginnt im Suchfeld statt im Namen.
+    """
+    typed = _unsaved_name(request, bund)
+    searching = request.method == "POST" and name_form is None
+    name_form = name_form or UnitNameForm(initial={"name": typed or bund.name})
+    if searching:
+        del name_form.fields["name"].widget.attrs["autofocus"]
+    shown_name = request.POST.get("name_vorher", bund.name) if typed or name_form.is_bound else bund.name
+    return {**edit_association_dialog(bund, name_form, shown_name=shown_name), "searching": searching}
+
+
+def _federation_dialog(request: HttpRequest, kind: str, found: Unit, form=None, hits_found=None, notice=None, name_form=None):
+    """Der Dialog „… benennen“ der Verbandsleitung: nur „Suchen“ über Mail oder Benutzernamen, keine Vorschläge (PK-12).
+
+    Für eine Bundesleitung ist es seit #431 der Dialog „… bearbeiten“ des Bundes, mit dem Namen darüber.
+    """
+    form = form or FederationSearchForm(initial={"suche": request.POST.get("suche", "")})
     if kind == Role.Kind.ASSOCIATION_LEAD:
-        title, subtitle = texts.APPOINT_TITLE % {"role": kind.label}, texts.APPOINT_FOR % {"unit": found.name}
+        head = _association_dialog(request, found, name_form)
+        if not head["searching"]:
+            del form.fields["suche"].widget.attrs["autofocus"]
         search_action = reverse("federation_search_lead", args=[found.key])
         appoint_action = reverse("federation_appoint_lead", args=[found.key])
     else:
-        title = texts.APPOINT_FEDERATION_LEAD if kind == Role.Kind.FEDERATION_LEAD else texts.APPOINT_TEAM
-        subtitle = texts.APPOINT_FOR_FEDERATION if kind == Role.Kind.FEDERATION_LEAD else texts.APPOINT_FOR_TEAM
+        head = {
+            "title": texts.APPOINT_FEDERATION_LEAD if kind == Role.Kind.FEDERATION_LEAD else texts.APPOINT_TEAM,
+            "subtitle": texts.APPOINT_FOR_FEDERATION if kind == Role.Kind.FEDERATION_LEAD else texts.APPOINT_FOR_TEAM,
+        }
         search_action = reverse(f"federation_search_{SLUG_OF[kind]}", args=[found.key])
         appoint_action = reverse(f"federation_appoint_{SLUG_OF[kind]}", args=[found.key])
     section = federation_section(kind, found)
     dialog = {
-        "title": title,
-        "subtitle": subtitle,
         "close_href": to_section(reverse("organisation"), section),
-        "form": form or FederationSearchForm(),
+        **head,
+        "form": form,
         "search_action": to_section(search_action, section),
         "appoint_action": to_section(appoint_action, section),
         "hits": hits_found or [],
@@ -2369,6 +2405,8 @@ def _federation_appoint(request: HttpRequest, kind: str, found: Unit) -> HttpRes
     if request.method == "POST":
         done, text, _values = request.rights.appoint_in_federation(kind, found, request.POST.get("person"))
         if done:
+            if kind == Role.Kind.ASSOCIATION_LEAD and _unsaved_name(request, found):
+                text = f"{text} {texts.NAME_NOT_SAVED}"
             messages.success(request, text)
             return redirect("organisation")
         return _federation_dialog(request, kind, found, notice=("warning", text))
@@ -2417,14 +2455,14 @@ def federation_search(request: HttpRequest, unit: str, role: str) -> HttpRespons
 
 @checks_rights(*FEDERATION_ROWS)
 def federation_appoint_lead(request: HttpRequest, unit: str) -> HttpResponse:
-    """Dialog „Bundesleitung benennen“ für einen Bund öffnen und benennen (RO-15, V4, V5)."""
+    """„Benennen“ im Dialog „… bearbeiten“ eines Bundes (RO-15, V4, V5, #431); zeigt sonst denselben Dialog."""
     kind, found = _federation_target(request, unit=unit)
     return _federation_appoint(request, kind, found)
 
 
 @checks_rights(*FEDERATION_ROWS)
 def federation_search_lead(request: HttpRequest, unit: str) -> HttpResponse:
-    """„Suchen“ im Dialog „Bundesleitung benennen“ (PK-13, PK-24)."""
+    """„Suchen“ unter „Bundesleitung benennen“ im Dialog „… bearbeiten“ eines Bundes (PK-13, PK-24, #431)."""
     kind, found = _federation_target(request, unit=unit)
     return _federation_search(request, kind, found, reverse("federation_appoint_lead", args=[found.key]))
 
@@ -2447,6 +2485,69 @@ def federation_remove(request: HttpRequest, role: str) -> HttpResponse:
     found, shown = rights.removal_in_federation(role)
     removal = Federation(rights, request.user).removal(found, shown, action=request.path)
     return _federation_page(request, removal=removal)
+
+
+# Bünde anlegen und umbenennen (#431, Teil 1 von #107). Wie beim Benennen hat jeder Dialog eine eigene Adresse
+# unter „/organisation/verband/“ und geht ohne Skript. Verband und Bund kommen aus der Adresse, nie aus dem
+# Formular. Ohne Rolle Verbandsleitung „nicht gefunden“, auch per Skript und im Support-Zugang (EH-20).
+ASSOCIATION_ROWS = ("EH-15", "EH-20", "EH-22", "EH-24")
+
+
+@checks_rights(*ASSOCIATION_ROWS)
+def federation_create_association(request: HttpRequest, unit: str) -> HttpResponse:
+    """Dialog „Bund anlegen“ zeigen und den Bund mit Name und „Hat Ringe“ anlegen (EH-22).
+
+    Danach steht der Bund auf der Seite „Verband“, mit der kurzen Meldung; bei einer Ablehnung bleibt der
+    Dialog mit Name und Schalter offen, der Grund steht am Feld.
+    """
+    rights = request.rights
+    rights.entry(Unit.objects.filter(kind=Unit.Kind.FEDERATION), unit, allowed=lambda _found: rights.is_federation_lead())
+    rings_on = False
+    if request.method == "POST":
+        form = UnitNameForm(request.POST)
+        rings_on = request.POST.get("hat_ringe") == "an"
+        if form.is_valid():
+            done, text = rights.create_association(form.cleaned_data["name"], has_rings=rings_on)
+            if done:
+                messages.success(request, text)
+                return redirect("organisation")
+            form.add_error("name", text)
+    elif request.method in READING:
+        form = UnitNameForm()
+    else:
+        raise Http404
+    return _federation_page(request, removal=create_association_dialog(form, action=request.path, rings_on=rings_on))
+
+
+@checks_rights(*ASSOCIATION_ROWS, "PK-13", "PK-24", "RO-15")
+def federation_edit_association(request: HttpRequest, unit: str) -> HttpResponse:
+    """Dialog „… bearbeiten“ eines Bundes auf der Seite „Verband“ zeigen und den Namen speichern (EH-22).
+
+    Im selben Dialog steht „Bundesleitung benennen“ mit eigenen Adressen zum Suchen und Benennen. Drückt jemand
+    ohne Skript Enter, kommt alles hier an: Mit Suchtext wird gesucht und nichts gespeichert.
+
+    Gespeichert wird nur der Name: „Hat Ringe“ liest die Adresse nicht, das entscheidet die Bundesleitung (EH-24). Wie bei
+    `organisation_edit()` schickt der Dialog den Namen vom Öffnen mit; ein unveränderter Name gilt als
+    „bleibt“ und dreht keine gleichzeitige Änderung zurück.
+    """
+    rights = request.rights
+    found = rights.entry(Unit.objects.select_related("parent"), unit, allowed=rights.may_rename_association)
+    name_form = None
+    if request.method == "POST":
+        if "enter" in request.POST and request.POST.get("suche", "").strip():
+            return _federation_search(request, Role.Kind.ASSOCIATION_LEAD, found, again=request.path)
+        name_form = UnitNameForm(request.POST)
+        if name_form.is_valid():
+            name = name_form.cleaned_data["name"]
+            done, text = rights.rename_association(found, None if name == request.POST.get("name_vorher") else name)
+            if done:
+                if text:
+                    messages.success(request, text)
+                return redirect("organisation")
+            name_form.add_error("name", text)
+    elif request.method not in READING:
+        raise Http404
+    return _federation_dialog(request, Role.Kind.ASSOCIATION_LEAD, found, name_form=name_form)
 
 
 # Support-Zugang der Admins (#92, BER-02). Der Dialog hat wie die übrigen eine eigene Adresse unter der Seite der
@@ -2529,11 +2630,12 @@ BUILDING_BLOCKS = {
         "pages": [_("Login-Seite"), _("Startseite"), _("Mein Profil"), _("Organisation"), _("Veranstaltungen")],
     },
     "textfeld": {
-        "name": _("Textfeld"), "template": "core/_textfeld.html", "issues": [111, 190, 215, 381, 387],
+        "name": _("Textfeld"), "template": "core/_textfeld.html", "issues": [111, 190, 215, 381, 387, 431],
         "purpose": _("Eine Eingabe mit Beschriftung, bei Pflichtfeldern „(Pflicht)“, und dem Fehler rot direkt "
                      "darunter; jedes Formular bindet es ein, statt sein Feld selbst zu schreiben. Das Feld zum "
                      "Antippen nutzt dieselbe Eingabe und denselben Fehler. Als Suchfeld steht der Knopf zum "
-                     "Abschicken rechts daneben und ein Satz darunter; in der Spielart „Filter“ für eine Liste, die "
+                     "Abschicken rechts daneben und ein Satz darunter, ebenso „Speichern“ neben dem Namen eines Bundes "
+                     "auf der Seite „Verband“; in der Spielart „Filter“ für eine Liste, die "
                      "schon ganz auf der Seite steht, filtert sie beim Tippen, und der Knopf „Suchen“ bleibt nur ohne "
                      "JavaScript (im Dialog der Kreisauswahl). Hat das Feld eine fachliche Grenze, "
                      "steht beim Tippen rechts darunter die Zahl der Zeichen, etwa „12/30“, rot mit Meldung, "
@@ -2578,11 +2680,12 @@ BUILDING_BLOCKS = {
     },
     "flaechenkopf": {
         "name": _("Überschrift einer Fläche"), "template": "core/_flaechenkopf.html",
-        "issues": [161, 190, 94, 218, 285, 117, 298],
+        "issues": [161, 190, 94, 218, 285, 117, 298, 431],
         "purpose": _("Überschrift einer Fläche mit einem Symbol im Kästchen davor; rechts darf ein Knopf mit Plus "
                      "stehen, etwa „Gruppenleitung benennen“ oder „Person aufnehmen“; am Handy zeigt er nur das Plus. Der Titel darf ein Link sein, etwa der eigene Bund "
                      "auf der Seite „Verband“. Hinter dem Titel darf klein und grau eine Zahl stehen, etwa "
-                     "„4 Personen“."),
+                     "„4 Personen“. Groß und ohne Symbol steht sie über mehreren Flächen, etwa „Bünde“ auf der "
+                     "Seite „Verband“ mit „Bund anlegen“."),
         "pages": [_("Mein Profil"), _("Organisation"), _("Veranstaltungen"), _("Kreise")],
     },
     "flaechenuntereinander": {
@@ -2816,7 +2919,7 @@ BUILDING_BLOCKS = {
         "pages": [_("Mein Profil"), _("Organisation")],
     },
     "trefferliste": {
-        "name": _("Trefferliste"), "template": "core/_treffer.html", "issues": [190, 285, 99, 163],
+        "name": _("Trefferliste"), "template": "core/_treffer.html", "issues": [190, 285, 99, 163, 431],
         "purpose": _("Vorschläge oder Treffer einer Suche: Kreis, Fahrtenname und Name, darunter die Organisation, "
                      "rechts „Benennen“. Bei sich selbst steht statt des Knopfs ein Satz, bei jemandem, der woanders "
                      "Mitglied ist, eine Warnung. Im Dialog „Person aufnehmen“ ohne Organisation darunter, mit dem "

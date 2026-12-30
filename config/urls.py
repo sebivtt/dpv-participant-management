@@ -41,6 +41,8 @@ from core.views import (
     events,
     federation_appoint,
     federation_appoint_lead,
+    federation_create_association,
+    federation_edit_association,
     federation_remove,
     federation_search,
     federation_search_lead,
@@ -98,6 +100,9 @@ urlpatterns = [
     ),
     path("organisation/verband/bund/<key:unit>/benennen/", federation_appoint_lead, name="federation_appoint_lead"),
     path("organisation/verband/bund/<key:unit>/benennen/suchen/", federation_search_lead, name="federation_search_lead"),
+    # Bünde anlegen und umbenennen (#431): Verband oder Bund immer aus der Adresse.
+    path("organisation/verband/<key:unit>/bund-anlegen/", federation_create_association, name="federation_create_association"),
+    path("organisation/verband/bund/<key:unit>/bearbeiten/", federation_edit_association, name="federation_edit_association"),
     path("organisation/verband/entfernen/<key:role>/", federation_remove, name="federation_remove"),
     path("organisation/<key:unit>/", organisation_unit, name="organisation_unit"),
     path("organisation/<key:unit>/benennen/", organisation_appoint, name="organisation_appoint"),

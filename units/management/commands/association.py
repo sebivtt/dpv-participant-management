@@ -1,7 +1,7 @@
 """Befehl für Admins: Bünde anlegen, umbenennen, „hat Ringe“ einschalten und auflisten (#88).
 
 „Hat Ringe“ ausschalten gibt es nicht, weder hier noch im Tool (#95, Frage 16 vom 28.10.2026); das
-baut #204 mit der Seite für Bünde (#107).
+baut #204. Im Tool legt die Verbandsleitung Bünde auf der Seite „Verband“ an und benennt sie um (#431).
 
 Beispiele:
     python manage.py association create "Pfadfinderbund Boreas"
@@ -21,7 +21,7 @@ from units.models import Kind, Unit
 
 
 class Command(BaseCommand):
-    """Pflegt die Bünde unter dem Verband; eine Seite dafür gibt es in P2 nicht (#107)."""
+    """Pflegt die Bünde unter dem Verband vom Server aus; im Tool macht das die Verbandsleitung (#431)."""
 
     help = "Bünde anlegen (create), umbenennen (rename), „hat Ringe“ einschalten (rings) und auflisten (list)."
 

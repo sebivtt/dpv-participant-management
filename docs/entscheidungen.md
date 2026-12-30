@@ -71,6 +71,25 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Keycloak-Fassung des DPV | 23.11.2026, #63, Nr. 2 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 7 (nur dass jede Abweichung von 26.7.5 eine Angleichung braucht) |
 | Eingebettete Gestaltung auf Seiten mit Editor | 26.11.2026, #358, Nr. 2 | 14.11.2026, #278, Nr. 1 (nur für die Gestaltung, die Trix beim Start auf Seiten mit dem Baustein „Editor“ in die Seite legt, mit Schlüssel je Aufruf) |
 | Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
+| Dialog zum Benennen einer Bundesleitung auf „Verband“ | 30.12.2026, #431, Nr. 2 | 30.10.2026, #94, Nr. 2 (nur dass dieser Dialog nur das Feld „Mail oder Benutzername“ hat) |
+
+---
+
+## 2026-12-30 · Bünde auf der Seite „Verband“: Baustein erweitert, alles im Stift, eigene Meldung bei doppeltem Namen (#431)
+
+**Entscheidung** (Sebastian am 30.12.2026; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/431#issuecomment-8231537486)):
+
+1. **Baustein** (bei der Umsetzung, Antwort „Baustein erweitern“): Der Baustein „Überschrift einer Fläche“ bekommt eine große Form ohne Symbol, für eine Überschrift über mehreren Flächen. „Bünde“ auf der Seite „Verband“ sieht damit aus wie vorher und hat rechts den Knopf „Bund anlegen“.
+2. **Der Stift enthält alle Optionen** (nach der Vorschau, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/431#issuecomment-8231537890)): Der Dialog „… bearbeiten“ eines Bundes auf „Verband“ hat oben den Namen mit „Speichern“ daneben und darunter „Bundesleitung benennen“; der eigene Knopf dafür entfällt. „Hat Ringe“ steht dort nicht. Das gilt nur für die Bünde, nicht für „DPV-Verbandsleitung“ und „DPV-Veranstaltungsteam“. Ersetzt den Eintrag vom 30.10.2026 (#94), Nr. 2, nur darin, dass der Dialog zum Benennen einer Bundesleitung nur das Feld „Mail oder Benutzername“ hat; die Suche ohne Vorschläge und der Satz beim eigenen Treffer gelten weiter.
+
+**Begründung:** Zu Nr. 1: Den Knopf neben einer großen Überschrift hatte der Bausteinkatalog noch nicht. Abgelehnt: ein eigener neuer Baustein; „Bünde“ klein und mit Symbol, weil „Bünde“ und „Verband“ gleich groß sein sollen (Sebastian, 30.10.2026, #94). Zu Nr. 2: wie an anderen Stellen, an denen der Stift alles öffnet. Abgelehnt: „Speichern“ unten im Dialog, weil es dann so aussähe, als gälte es auch für das Benennen.
+
+**Technische Wahl** (KI):
+
+- **Ein Formular für den ganzen Dialog:** So geht ein getippter Name beim Suchen und Benennen auch ohne Skript mit. „Suchen“ und „Benennen“ haben darin ihr eigenes Ziel; Textfeld und Trefferliste bekamen dafür je eine Angabe, ohne anders auszusehen. Enter nimmt im Browser immer den ersten Knopf eines Formulars; damit Enter im Suchfeld nie den Namen speichert, wirkt es mit Skript wie der Knopf neben dem Feld, und ohne Skript sucht es, sobald ein Suchtext dasteht.
+- **Doppelter Name:** Einen vorhandenen Bund nennt die Meldung bei doppeltem Namen nur der Verbandsleitung in seiner Schreibweise, weil sie alle Bünde sieht (EH-04). Benennt die Bundesleitung auf der Seite ihres Bundes um, nennt die Meldung wie bisher nur, was sie selbst eingegeben hat (EH-03).
+
+**Umsetzung:** `core/templates/core/_flaechenkopf.html`, `_textfeld.html`, `_treffer.html`, `verband.html`, `core/static/core/app.js` („Enter je Feld“), `core/views.py`, `units/organisation.py`, `access/rights.py`, `docs/gestaltung.md`, `docs/rechtematrix.md` (EH-20, EH-22, EH-24, EH-25).
 
 ---
 

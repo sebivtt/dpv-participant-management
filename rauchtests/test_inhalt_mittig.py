@@ -86,7 +86,7 @@ def test_grosser_bildschirm_block_mittig_auf_allen_seiten(browser, browser_name,
         page.goto(f"{BASE}{adresse}")
         _mittig_rechts_der_leiste(page)
         if adresse == "/organisation/":
-            expect(page.locator(".a-buende-titel")).to_be_visible()
+            expect(page.locator("#h-buende")).to_be_visible()
     # Gegenprobe: Rechts bleibt nicht mehr die ganze freie Fläche leer.
     kasten = _kasten(page, ".a-main-inhalt")
     assert kasten["left"] - LEISTE > 100, kasten

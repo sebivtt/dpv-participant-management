@@ -896,6 +896,42 @@ def edit_dialog(unit: Unit, form, action: str, rings: list[Unit] | None, rings_s
     return dialog
 
 
+def create_association_dialog(form, action: str, rings_on: bool = False) -> dict:
+    """Der Dialog „Bund anlegen“ auf der Seite „Verband“ (#431): das Feld „Name“ und der Schalter „Hat Ringe“, beim Öffnen auf „aus“."""
+    return {
+        "title": texts.CREATE_ASSOCIATION_TITLE,
+        "close_href": to_section(reverse("organisation"), sections.ASSOCIATIONS),
+        "confirm_action": to_section(action, sections.ASSOCIATIONS),
+        "confirm_label": texts.CREATE_BUTTON,
+        "confirm_primary": True,
+        "form_id": "f-dialog",
+        # Die Meldung am Feld kommt vom Tool, nicht als Blase des Browsers (#296).
+        "novalidate": True,
+        "form": form,
+        "switch": {"name": "hat_ringe", "value": "an", "title": texts.HAS_RINGS_TITLE, "text": texts.HAS_RINGS_OFF,
+                   "checked": rings_on, "locked": False},
+    }
+
+
+def edit_association_dialog(bund: Unit, name_form, shown_name: str) -> dict:
+    """Der Dialog „… bearbeiten“ auf der Seite „Verband“ (#431): der Name und „Bundesleitung benennen“ (EH-22, RO-15).
+
+    „Hat Ringe“ fehlt, das entscheidet die Bundesleitung (EH-24). `shown_name` ist der Name, den der Dialog beim
+    ersten Öffnen gezeigt hat, wie `name_vorher` in `edit_dialog()`. Die Teile zum Suchen ergänzt core/views.py.
+    """
+    section = sections.association(bund)
+    return {
+        "title": texts.EDIT_TITLE % {"unit": bund.name},
+        "close_href": to_section(reverse("organisation"), section),
+        "cancel_label": texts.CLOSE_BUTTON,
+        "form_id": "f-dialog",
+        "save_action": to_section(reverse("federation_edit_association", args=[bund.key]), section),
+        "hidden": [("name_vorher", shown_name)],
+        "name_form": name_form,
+        "appoint_title": texts.APPOINT_TITLE % {"role": RoleKind.ASSOCIATION_LEAD.label},
+    }
+
+
 def rings_question(bund: Unit, action: str, name: str, shown_name: str | None = None) -> dict:
     """Die Rückfrage aus O8, bevor „hat Ringe“ eingeschaltet wird (#95, EH-23).
 
@@ -1017,7 +1053,8 @@ class Association:
     href: str | None
     leads: list[Lead]
     notice: str
-    appoint_href: str | None
+    edit_href: str | None
+    edit_label: str
 
 
 # Kurze Namen der Rollen im Verband für Adressen, z. B. „/organisation/verband/team/benennen/“.
@@ -1104,8 +1141,9 @@ class Federation:
             href=reverse("organisation_unit", args=[bund.key]) if self.rights.opens_unit(bund) else None,
             leads=self._people(RoleKind.ASSOCIATION_LEAD, bund),
             notice="" if self.rights.has_lead(bund) else str(texts.NO_LEAD % {"unit": bund.name, "role": role}),
-            appoint_href=to_section(reverse("federation_appoint_lead", args=[bund.key]), sections.association(bund))
-            if self.manages else None,
+            edit_href=to_section(reverse("federation_edit_association", args=[bund.key]), sections.association(bund))
+            if self.rights.may_rename_association(bund) else None,
+            edit_label=str(texts.EDIT_TITLE % {"unit": bund.name}),
         ) for bund in bunds]
 
     def removal(self, role, shown: dict, action: str) -> dict:

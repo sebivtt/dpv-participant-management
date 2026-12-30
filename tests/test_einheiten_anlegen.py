@@ -394,8 +394,10 @@ def test_ov5_fiete_benennt_walhall_nicht_um_und_wanda_boreas_nicht(org):
 
 
 @pytest.mark.rechtematrix("EH-20")
-def test_niemand_legt_im_tool_einen_bund_an_oder_benennt_einen_fremden_um(org):
-    """EH-20: Verband und Bünde legen Admins per Befehl an; einen fremden Bund benennt niemand um."""
+def test_niemand_benennt_den_verband_um_oder_legt_ueber_die_seite_einer_organisation_einen_bund_an(org):
+    """EH-20: Den Verband benennen nur Admins per Befehl um; eine Bundesleitung benennt keinen fremden Bund um.
+
+    Bünde legt seit #431 die Verbandsleitung an, aber nur auf der Seite „Verband“ (EH-22, tests/test_buende.py)."""
     start = mark()
 
     for user in (org.verbandsleitung, org.bundesleitung, org.mosaik_leitung, org.max):

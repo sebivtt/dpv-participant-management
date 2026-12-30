@@ -95,7 +95,8 @@ def hits(root) -> dict[str, dict]:
     found = {}
     for entry in _all(root, lambda e: "a-treffer" in _classes(e) and e.name == "li"):
         name = _text(_one(_all(entry, lambda e: "a-leitung-name" in _classes(e))))
-        fields = _by_tag(entry, "input", name="person")
+        # Je Treffer ein eigenes Formular oder, im Dialog mit weiteren Feldern (#431), ein Knopf mit der Kennung.
+        fields = _by_tag(entry, "input", name="person") + _by_tag(entry, "button", name="person")
         found[name] = {"text": _visible_text(entry), "button": bool(fields), "key": _attr(fields[0], "value") if fields else None}
     return found
 

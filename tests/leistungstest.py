@@ -112,6 +112,8 @@ NOT_MEASURED = {
     "federation_appoint_lead": "Dialog auf der Seite „Verband“, ohne Personen der Bünde",
     "federation_appoint_team": "Dialog auf der Seite „Verband“, ohne Personen der Bünde",
     "federation_appoint_verbandsleitung": "Dialog auf der Seite „Verband“, ohne Personen der Bünde",
+    "federation_create_association": "Dialog auf der Seite „Verband“, ohne Personen der Bünde",
+    "federation_edit_association": "Dialog auf der Seite „Verband“, ohne Personen der Bünde",
     "federation_remove": "Rückfrage auf der Seite „Verband“, ohne Personen der Bünde",
     "federation_search_lead": "Suche über genaue Mail oder Benutzernamen wie die gemessene bei „Person aufnehmen“",
     "federation_search_team": "Suche über genaue Mail oder Benutzernamen wie die gemessene bei „Person aufnehmen“",

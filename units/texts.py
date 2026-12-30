@@ -268,9 +268,11 @@ CREATE_TITLE = {
     "troop": gettext_lazy("Stamm anlegen"),
     "group": gettext_lazy("Gruppe anlegen"),
 }
+CREATE_ASSOCIATION_TITLE = gettext_lazy("Bund anlegen")  # auf der Seite „Verband“ (#431)
 CREATE_IN = gettext_lazy("in %(unit)s")
 CREATE_BUTTON = gettext_lazy("Anlegen")
 CREATED = gettext_lazy("%(unit)s ist angelegt.")
+CREATED_WITH_RINGS = gettext_lazy("%(unit)s ist angelegt und hat Ringe.")
 NAME_LABEL = gettext_lazy("Name")
 NAME_TOO_LONG = gettext_lazy("Der Name darf höchstens 100 Zeichen haben.")
 # Gibt es den Namen dort schon, wo er eindeutig sein muss (#88); Namen in einfachen Anführungszeichen wie in OG1.
@@ -280,10 +282,15 @@ NAME_TAKEN = {
     "troop": gettext_lazy("Den Stamm ‚%(name)s‘ gibt es in %(place)s schon."),
     "group": gettext_lazy("Die Gruppe ‚%(name)s‘ gibt es in %(place)s schon."),
 }
+# Auf der Seite „Verband“ mit der Schreibweise des vorhandenen Bundes: Die Verbandsleitung sieht alle Bünde (EH-04, #431).
+ASSOCIATION_NAME_TAKEN = gettext_lazy("Es gibt schon einen Bund ‚%(name)s‘.")
 # Dialog „… bearbeiten“ (Sebastian bei der Vorschau, 11.11.2026): Stift, Name, Ring und Schalter „Hat Ringe“
 EDIT_TITLE = gettext_lazy("%(unit)s bearbeiten")
 SAVE_BUTTON = gettext_lazy("Speichern")
 RENAMED_TO = gettext_lazy("%(old)s heißt jetzt %(new)s.")
+# Angehängt an die Meldung nach dem Benennen, wenn im Dialog noch ein getippter Name stand (#431, S4).
+NAME_NOT_SAVED = gettext_lazy("Der neue Name ist nicht gespeichert.")
+CLOSE_BUTTON = gettext_lazy("Schließen")
 RING_LABEL = gettext_lazy("Ring")
 NO_RING_YET = gettext_lazy("ohne Ring (bisher)")
 HAS_RINGS_TITLE = gettext_lazy("Hat Ringe")

@@ -1909,7 +1909,8 @@ class Rights:
         """Darf die Person diese Organisation umbenennen (EH-14, EH-15, EH-20)?
 
         Jede Leitung ihre eigene Organisation und alle darunter, die Bundesleitung auch ihren Bund;
-        also genau der eigene Bereich. Den Verband und fremde Bünde benennt niemand im Tool um.
+        also genau der eigene Bereich. Den Verband benennt niemand im Tool um; die Verbandsleitung
+        benennt Bünde auf der Seite „Verband“ um (`may_rename_association()`, #431).
         """
         return unit is not None and self.sees_organisation() and unit.pk in self.area
 
@@ -2066,6 +2067,48 @@ class Rights:
         if kind == R.ASSOCIATION_LEAD:
             return unit.kind == UnitKind.ASSOCIATION
         return kind in (R.FEDERATION_LEAD, R.EVENT_TEAM) and unit.kind == UnitKind.FEDERATION
+
+    def create_association(self, name: str, has_rings: bool = False) -> tuple[bool, str]:
+        """Legt als Verbandsleitung einen Bund an, auf Wunsch gleich mit Ringen; gibt zurück, ob es geklappt hat, und die Meldung (EH-22).
+
+        Alle anderen bekommen „nicht gefunden“, auch ein Admin im Support-Zugang (EH-20). Gesperrt ist
+        das eigene Konto, dann wird das Recht frisch geprüft. Legen zwei gleichzeitig denselben Namen
+        an, entsteht genau einer; die Meldung nennt den vorhandenen Bund.
+        """
+        if not self.is_federation_lead():
+            raise Http404
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            federation = Unit.objects.filter(kind=UnitKind.FEDERATION).first()
+            if federation is None or not Rights(me).is_federation_lead():
+                raise Http404
+            created = Unit(kind=UnitKind.ASSOCIATION, name=name, parent=federation, has_rings=has_rings)
+            refused = _saved_or_reason(created, me, sees_associations=True)
+        if refused:
+            return False, refused
+        text = unit_texts.CREATED_WITH_RINGS if has_rings else unit_texts.CREATED
+        return True, str(text % {"unit": unit_label(created)})
+
+    def may_rename_association(self, unit: Unit | None) -> bool:
+        """Darf die Person diesen Bund auf der Seite „Verband“ umbenennen (EH-22)? Nur als Verbandsleitung und nur Bünde (EH-15, EH-20)."""
+        return unit is not None and unit.kind == UnitKind.ASSOCIATION and self.is_federation_lead()
+
+    def rename_association(self, unit: Unit, name: str | None) -> tuple[bool, str]:
+        """Benennt als Verbandsleitung einen Bund um; gibt zurück, ob es geklappt hat, und die Meldung (EH-22).
+
+        `None` heißt „bleibt“, die Meldung ist dann leer. „Hat Ringe“ ändert die Verbandsleitung hier nie;
+        das entscheidet die Bundesleitung (EH-24). Gesperrt wird wie bei `edit()`: Benennt die
+        Bundesleitung gleichzeitig um, stehen beide Änderungen nacheinander im Protokoll.
+        """
+        if not self.may_rename_association(unit):
+            raise Http404
+        with transaction.atomic():
+            me = self._lock_with(self.user.pk)
+            current = self._lock_structure(unit)
+            if not Rights(me).may_rename_association(current):
+                raise Http404
+            result = _apply_edit(current, me, name, ring=None, rings_on=False, sees_associations=True)
+        return _done_or_refused(result)
 
     def may_remove_in_federation(self, role: Role) -> bool:
         """Darf die Person diese Rolle auf der Seite „Verband“ entfernen oder, wenn es ihre ist, abgeben (RO-15, RO-20)?
@@ -2563,11 +2606,12 @@ def child_kind(parent: Unit | None) -> str | None:
     return CHILD_KINDS.get(parent.kind)
 
 
-def _saved_or_reason(unit: Unit, by, **options) -> str:
+def _saved_or_reason(unit: Unit, by, sees_associations: bool = False, **options) -> str:
     """Speichert die Organisation; gibt bei Ablehnung den Grund für die Seite zurück, sonst einen leeren Text.
 
     Gibt es den Namen schon, nennt der Grund die vorhandene Organisation wie in OG1; das gilt
-    auch, wenn die Datenbank einen gleichzeitig angelegten gleichen Namen ablehnt.
+    auch, wenn die Datenbank einen gleichzeitig angelegten gleichen Namen ablehnt. Einen
+    vorhandenen Bund nennt er nur mit `sees_associations`, also der Verbandsleitung (EH-03, EH-04).
     """
     try:
         with transaction.atomic():
@@ -2577,6 +2621,8 @@ def _saved_or_reason(unit: Unit, by, **options) -> str:
         if other is None:
             return " ".join(error.messages)
         if other.kind == UnitKind.ASSOCIATION:
+            if sees_associations:
+                return str(unit_texts.ASSOCIATION_NAME_TAKEN % {"name": other.name})
             # Andere Bünde sieht eine Leitung nicht (EH-03); die Meldung nennt deshalb nur den eigenen Namen.
             return str(unit_texts.NAME_TAKEN[other.kind] % {"name": unit.name})
         place = unit.parent.name if unit.kind == UnitKind.GROUP else other.association.name
@@ -2584,10 +2630,11 @@ def _saved_or_reason(unit: Unit, by, **options) -> str:
     return ""
 
 
-def _apply_edit(unit: Unit, by, name: str | None, ring: Unit | None, rings_on: bool) -> dict:
+def _apply_edit(unit: Unit, by, name: str | None, ring: Unit | None, rings_on: bool, sees_associations: bool = False) -> dict:
     """Schreibt die Änderungen aus „… bearbeiten“ nacheinander, je nur ihr Feld; sammelt Meldungen und Gründe (#95).
 
-    Nur innerhalb der Transaktion von `Rights.edit()`; bei einem Grund rollt sie alles zurück.
+    Nur innerhalb der Transaktion von `Rights.edit()`; bei einem Grund rollt sie alles zurück. Ebenso
+    von `Rights.rename_association()`, das nur den Namen ändert (#431).
     """
     messages, errors = [], {}
     # Zuerst prüfen, ob der Ring passt, solange der Name noch der alte ist; sonst nennte die Meldung
@@ -2602,7 +2649,7 @@ def _apply_edit(unit: Unit, by, name: str | None, ring: Unit | None, rings_on: b
     if name is not None and name.strip() != unit.name:
         old = unit_label(unit)
         unit.name = name
-        refused = _saved_or_reason(unit, by, update_fields=["name"])
+        refused = _saved_or_reason(unit, by, sees_associations=sees_associations, update_fields=["name"])
         if refused:
             errors["name"] = refused
         else:
