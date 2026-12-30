@@ -10,6 +10,8 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 | Thema | Gilt | Ersetzt |
 |---|---|---|
+| Modelle im externen Review | 30.12.2026, #35, Nr. 1 bis 3 | 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 2 (nur „zwei externe KI-Modelle“) und Nr. 4 (nur die Modelle des Pilots, „Kein Anbieter ist vorgeschrieben“ für Bericht A und B und die freie Wahl des dritten Modells beim Review nach P6) |
+| Auswertung des externen Reviews | 30.12.2026, #35, Nr. 1 | 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 9 |
 | Protokoll im Support-Zugang bei eigener Leitungsrolle | „ansehen“: 29.12.2026, #446, Nr. 1 und 2; „ändern“: 30.12.2026, #461, Nr. 1 | 12.11.2026, #92, „Technische Wahl“, Nr. 2 (nur der letzte Satz, woran das Protokoll erkennt, was nur der Zugang erlaubt) |
 | Prüfer an E1 | 17.11.2026, #375, Nr. 1 bis 4 | F3 aus der Bestandsaufnahme in #106 („Prüfer für E1“), das bisher nur dort stand |
 | Messung von Hand beim Leistungstest | 16.11.2026, #369, Nr. 1 | 14.11.2026, #145, Nr. 9 (nur der Satz „Die Messung von Hand am Ende von P2 (Server- und Browserzeit) beschreibt das `README.md` (L3, L4).“) |
@@ -69,6 +71,37 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Keycloak-Fassung des DPV | 23.11.2026, #63, Nr. 2 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 7 (nur dass jede Abweichung von 26.7.5 eine Angleichung braucht) |
 | Eingebettete Gestaltung auf Seiten mit Editor | 26.11.2026, #358, Nr. 2 | 14.11.2026, #278, Nr. 1 (nur für die Gestaltung, die Trix beim Start auf Seiten mit dem Baustein „Editor“ in die Seite legt, mit Schlüssel je Aufruf) |
 | Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
+
+---
+
+## 2026-12-30 · Externes Review nach P1 und P2 ausgewertet: Es bleibt, mit kleinen Änderungen (#35)
+
+**Entscheidung** (Sebastian; Klärung von #35 am 30.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/35#issuecomment-8213451463)). Ersetzt im Eintrag vom 21.10.2026, „Externes KI-Review am Ende jeder Phase“, Nr. 9 (Auswertung zusammen mit E1) und aus Nr. 4 die Modelle des Pilots und beim Review nach P6 die freie Wahl des dritten Modells; „Kein Anbieter ist vorgeschrieben“ gilt damit nur noch für das dritte Modell bei einem strittigen Befund, und aus den „zwei externen KI-Modellen“ in Nr. 2 werden zwei Berichte. Alles andere dort gilt weiter:
+
+1. **Das Review bleibt:** nach jeder Phase, mit zwei Berichten und einer ZIP-Datei, die Sebastian selbst hochlädt. Ausgewertet ist es damit jetzt, am Ende von P2, nicht erst an E1.
+2. **Bericht A und Bericht B schreibt ChatGPT,** in zwei getrennten, frischen Chats. B bekommt Bericht A weiter erst nach dem eigenen Bericht.
+3. **Der dritte Bericht nach P6** kommt von einem anderen Anbieter als A und B. Vor diesem Review zeigt ein Lesetest, ob dessen Modell eine ZIP-Datei des Repos lesen kann.
+4. **Fremde Pakete:** Hängt ein Befund am Verhalten eines Pakets, dessen Code nicht in der ZIP-Datei liegt, gilt er in den Berichten als „vermutet“, nicht als „belegt“.
+5. **Kontrolle nach dem Einfügen** der Berichte ins Review-Issue: ob die Formatierung der Webseite mitkam oder der Bericht doppelt dasteht.
+
+**Zahlen der Auswertung,** gezählt nach der Zusammenführung in #73 und #445 (Befunde gebündelt, Stand der Einordnung durch Sebastian):
+
+| | Review zu P1 (#73) | Review zu P2 (#445) |
+| --- | --- | --- |
+| Aufwand für Sebastian, von ihm geschätzt, ohne Klären und Beheben der Befunde | etwa 1 bis 2 Stunden | etwa 1 bis 2 Stunden |
+| Befunde | 14 | 12 |
+| davon belegt und eingeordnet als blockierend, zeitnah oder später | 7 (K1 bis K7) | 10 (Befunde 1 bis 10) |
+| Fehlalarme | 6 (A1, A2, B1, B-N2, B3, B4) | 2 (Befunde 11 und 12) |
+| Duplikate | 1 (A3) | 0 |
+| blockierend | 0 | 5 (Befunde 1 bis 5: #446 bis #450) |
+| blockierend und nur in einem der beiden Berichte | – | 2, nur in Bericht B (Befund 3: #448, Befund 4: #449) |
+| Modelle | A ChatGPT, B Gemini | A und B ChatGPT, in getrennten Chats; Gemini konnte die ZIP-Datei zweimal nicht lesen |
+
+Weil zu P2 beide Berichte vom selben Modell kamen, heißt die vorletzte Zeile dort „nur in einem Bericht“, nicht „nur von einem Modell“.
+
+**Begründung:** Das Review zu P2 fand fünf blockierende Befunde, die trotz grüner Tests und der unabhängigen Prüfung je Pull Request durchgerutscht waren, zwei davon nur in einem der beiden Berichte. Gemini konnte die ZIP-Datei zu P2 nicht lesen, und ein Gemini-Abo gibt es nicht mehr. Bekannter Nachteil: Dasselbe Modell übersieht eher zweimal dasselbe; deshalb kommt der Bericht vor den echten Daten (Tor E3) von einem anderen Anbieter. Beide als blockierend gemeldeten Befunde zu P1 waren Fehlalarme über django-allauth, das nicht in der ZIP-Datei liegt. Zu P2 kamen beide Berichte mit der Formatierung der Webseite ins Issue, einer doppelt. Abgelehnt: mehr automatisieren; das Review kleiner machen; immer ein anderer Anbieter für Bericht B.
+
+**Umsetzung:** `docs/review-leitfaden.md`, `.github/ISSUE_TEMPLATE/externes-review.yml`.
 
 ---
 
