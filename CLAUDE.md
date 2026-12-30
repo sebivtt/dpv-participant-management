@@ -136,5 +136,6 @@ Diese Fehler sind tatsächlich passiert, die meisten im Vorgänger-Repo. Sie wie
 - **Erst gründlich nachsehen, dann „geht nicht“ festhalten.** Eine Sperre für jeden Bezugsweg einzeln prüfen, bevor sie als Tatsache gilt.
 - **Eingabefelder auch wie am Handy prüfen,** mit Autokorrektur und Wortvorschlägen. Ein Rauchtest, der nur wie am Laptop tippt, übersah einmal verschwindenden Text.
 - **Fehler, die nur auf Sebastians Mac auftreten:** zuerst die dort installierten Pakete prüfen.
+- **Gleichzeitige Änderungen** (30.12.2026): Das Recht erst nach der Sperre prüfen (#303), und ein länger offener Dialog überschreibt nichts Neueres (#294). Beides mit einem Test, in dem zwei Personen gleichzeitig ändern (`CONTRIBUTING.md`, Abschnitt 7).
 
 Weitere Erfahrungen hier mit Datum ergänzen.
