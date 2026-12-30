@@ -240,8 +240,8 @@ def test_v6_weitere_verbandsleitung_und_teammitglied_ohne_mitgliedschaft(org):
 
 
 def test_v6_die_dialoge_heissen_wie_ihr_knopf_und_haben_nur_mail_oder_benutzername(org):
-    for address, title in ((federation_lead_address(org), "Verbandsleitung benennen"), (team_address(org), "Teammitglied benennen"),
-                           (lead_address(org.boreas), "Bundesleitung benennen")):
+    # „Bundesleitung benennen“ hat seit #431 keinen eigenen Knopf mehr; das prüft tests/test_buende.py (S1).
+    for address, title in ((federation_lead_address(org), "Verbandsleitung benennen"), (team_address(org), "Teammitglied benennen")):
         dialog = dialog_of(page_tree(org.verbandsleitung, address))
         assert _visible_text(_one(_by_tag(dialog, "h2"))) == title
         label = _one(_by_tag(dialog, "label"))

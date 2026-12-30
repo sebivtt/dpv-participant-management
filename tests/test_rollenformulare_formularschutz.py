@@ -62,16 +62,23 @@ def link_on(client: Client, page: str, address: str) -> str:
 def submit(client: Client, page_response, action: str, person=None, **fields):
     """Schickt das Formular mit dem Ziel `action` von der Seite ab, mit allen Feldern, die die Seite mitgibt.
 
-    Mit `person` das Formular, das diese Person benennt (je Treffer ein eigenes Formular); `fields` sind die Felder,
+    Mit `person` das Formular, das diese Person benennt (je Treffer ein eigenes Formular); hat ein Dialog nur ein
+    Formular für alles (#431), zählen dessen Knöpfe mit eigenem Ziel und eigenem Wert. `fields` sind die Felder,
     die die Person selbst ausfüllt, etwa der Suchbegriff. Gelesen werden nur `<input>`-Felder, alle mit ihrem Wert;
     das genügt für die Rollenformulare (versteckte Felder und Suchfeld). Für Formulare mit Auswahllisten, Textfeldern,
     Kästchen oder Knöpfen mit eigenem Wert müsste die Hilfe wie der Browser mehr lesen und nicht Angekreuztes weglassen.
     """
-    forms = [form for form in _by_tag(_tree(page_response), "form", method="post") if (_attr(form, "action") or "").split("#")[0] == action]
-    data_of = [
-        {_attr(field, "name"): _attr(field, "value") or "" for field in _by_tag(form, "input") if _attr(field, "name")}
-        for form in forms
-    ]
+    root = _tree(page_response)
+    all_forms = _by_tag(root, "form", method="post")
+    forms = [(form, None) for form in all_forms if (_attr(form, "action") or "").split("#")[0] == action]
+    for button in _by_tag(root, "button", type="submit"):
+        if (_attr(button, "formaction") or "").split("#")[0] == action:
+            forms += [(form, button) for form in all_forms
+                      if button in _by_tag(form, "button") or (_attr(button, "form") or "-") == _attr(form, "id")]
+    data_of = []
+    for form, button in forms:
+        inputs = [*_by_tag(form, "input"), *([button] if button else [])]
+        data_of.append({_attr(field, "name"): _attr(field, "value") or "" for field in inputs if _attr(field, "name")})
     if person is not None:
         data_of = [data for data in data_of if data.get("person") == person.key]
     assert len(data_of) == 1, f"{len(data_of)} statt genau einem Formular an {action}"
@@ -105,8 +112,10 @@ def test_rollenformulare_gelingen_mit_eingeschaltetem_formularschutz(org):
 
     # Vera benennt Otto als Bundesleitung von Boreas (RO-15).
     vera = browser(org.vera)
-    appoint = link_on(vera, ORGANISATION, f"/organisation/verband/bund/{org.boreas.key}/benennen/")
-    found = submit(vera, vera.get(appoint), f"{appoint}suchen/", suche="otto.ohne@example.org")
+    # Seit #431 über den Stift: Im Dialog „… bearbeiten“ stehen der Name und das Benennen.
+    pencil = link_on(vera, ORGANISATION, f"/organisation/verband/bund/{org.boreas.key}/bearbeiten/")
+    appoint = f"/organisation/verband/bund/{org.boreas.key}/benennen/"
+    found = submit(vera, vera.get(pencil), f"{appoint}suchen/", suche="otto.ohne@example.org")
     assert_done(submit(vera, found, appoint, person=org.otto), ORGANISATION)
     assert Role.objects.filter(user=org.otto, kind=R.ASSOCIATION_LEAD, unit=org.boreas).exists()
 

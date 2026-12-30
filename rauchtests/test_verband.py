@@ -64,19 +64,20 @@ def test_am_pc_nur_mit_der_tastatur_bundesleitung_benennen(pc):
     assert len(set(sizes)) == 1, sizes
     assert run_axe(pc) == []
 
-    selector = f'a[href^="/organisation/verband/bund/{units["boreas"].key}/benennen/"]'
+    # Seit #431 öffnet der Stift einen Dialog mit dem Namen und „Bundesleitung benennen“.
+    selector = f'a[href^="/organisation/verband/bund/{units["boreas"].key}/bearbeiten/"]'
     stations = _stations_to_element(pc, selector, steps=60)
     _all_visible(stations)
     pc.keyboard.press("Enter")
 
-    pc.wait_for_url(f"{ADDRESS}verband/bund/{units['boreas'].key}/benennen/")
+    pc.wait_for_url(f"{ADDRESS}verband/bund/{units['boreas'].key}/bearbeiten/")
     dialog = _dialog(pc)
     expect(dialog).to_be_visible()
     expect_modal(dialog)
-    expect(dialog.locator("h2")).to_have_text("Bundesleitung benennen")
-    field = pc.get_by_label("Mail oder Benutzername")
-    expect(field).to_be_focused()
+    expect(dialog.locator("h2")).to_have_text("Pfadfinderbund Boreas bearbeiten")
+    expect(dialog.locator("h3")).to_have_text("Bundesleitung benennen")
     assert run_axe(pc) == []
+    _all_visible(_stations_to_element(pc, 'dialog input[name="suche"]', steps=5))
 
     pc.keyboard.type("otto.ohne@example.org")
     pc.keyboard.press("Enter")

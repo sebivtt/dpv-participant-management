@@ -74,9 +74,13 @@ def _dialog_addresses(user, dialog: str) -> dict:
     assert response.status_code == 200
     box = dialog_of(_tree(response))
     close = _one(_all(box, lambda e: "a-schliessen" in _classes(e)))
-    cancel = _one(_all(box, lambda e: e.name == "a" and _visible_text(e) in ("Abbrechen", "Nicht löschen", "Zurück")))
-    # Auch „Suchen“ und die Knöpfe in der Trefferliste sind Formulare im Dialog.
+    cancel = _one(_all(box, lambda e: e.name == "a" and "a-schliessen" not in _classes(e)
+                       and _visible_text(e) in ("Abbrechen", "Nicht löschen", "Zurück", "Schließen")))
+    # Auch „Suchen“ und die Knöpfe in der Trefferliste sind Formulare im Dialog oder Knöpfe mit eigenem Ziel (#431);
+    # die Knöpfe des Adressfelds führen nach #410 zum Adressfeld, das prüft tests/test_adressfeld.py.
     forms = [_attr(form, "action") for form in _by_tag(box, "form")]
+    forms += [target for button in _by_tag(box, "button")
+              if (target := _attr(button, "formaction")) and not target.endswith("#adressfeld")]
     return {"close": _attr(close, "href"), "cancel": _attr(cancel, "href"), "forms": forms}
 
 
@@ -117,9 +121,9 @@ def _cases(o) -> list[tuple]:
         (o.vera, federation, f"/organisation/verband/entfernen/{o.viktor_role.key}/", "verbandsleitung", None),
         (o.vera, federation, f"/organisation/verband/{o.dpv.key}/team/benennen/", "team", None),
         (o.vera, federation, f"/organisation/verband/entfernen/{o.tom_role.key}/", "team", None),
-        (o.vera, federation, f"/organisation/verband/bund/{o.boreas.key}/benennen/", bund, None),
         (o.vera, federation, f"/organisation/verband/entfernen/{o.bruno_role.key}/", bund, None),
         (o.vera, federation, f"/organisation/verband/{o.dpv.key}/bund-anlegen/", "buende", None),
+        # Seit #431 steht „Bundesleitung benennen“ mit im Dialog des Stifts, ohne eigenen Knopf.
         (o.vera, federation, f"/organisation/verband/bund/{o.boreas.key}/bearbeiten/", bund, None),
         # „Veranstaltung erstellen“ ist seit #380 kein Dialog mehr, sondern Schritt 1 eines Ablaufs mit eigener Seite.
         (o.wanda, f"/veranstaltungen/{o.event.key}/", f"/veranstaltungen/{o.event.key}/bearbeiten/", None, None),

@@ -1,7 +1,7 @@
 """Tests für Bünde auf der Seite „Verband“: die Verbandsleitung legt sie an und benennt sie um (#431, Teil 1 von #107).
 
-Die Kennungen G1 bis G4, GV1 bis GV7, GG1 bis GG3 und U2 verweisen auf Sebastians Szenarien vom 27.11.2026
-(https://github.com/sebivtt/dpv-participant-management/issues/431#issuecomment-7213306392). Personen wie in den
+Die Kennungen S1 bis S5, G1 bis G4, GV1 bis GV7, GG1 bis GG3 und U2 verweisen auf Sebastians Szenarien vom 30.12.2026
+(https://github.com/sebivtt/dpv-participant-management/issues/431#issuecomment-8231537486). Personen wie in den
 Tests zu #94 (`tests/test_verband.py`): Vera und Viktor Verbandsleitungen, Bruno Bundesleitung von Boreas, Mona
 Bundesleitung des Mosaik, Max Admin, Tom im DPV-Veranstaltungsteam, Finn Mitglied der Sippe Falken. U1 (die Befehle
 für Admins bleiben) prüft weiter `tests/test_einheiten_befehle.py`, U3 `tests/test_verband.py`. Alle Namen sind erfunden.
@@ -14,7 +14,7 @@ from access.rights import Rights
 from core.sections import to_section
 from roles.models import Role
 from tests import test_verband
-from tests.test_benennen import _one_after_the_other, short_notices
+from tests.test_benennen import _one_after_the_other, dialog_of, hits, notices, roles_of, short_notices
 from tests.test_einheiten_anlegen import (
     _dialog,
     edit_address,
@@ -29,7 +29,7 @@ from tests.test_gestaltung import _all, _attr, _by_tag, _classes, _one, _text, _
 from tests.test_nicht_gefunden import assert_like_missing
 from tests.test_organisation import ADDRESS, client_for, page_tree, unit_address
 from tests.test_rollen import give
-from tests.test_verband import bunds, role_of, section_of
+from tests.test_verband import NOT_YOURSELF_TEXT, bunds, lead_address, role_of, section_of
 from units.models import Kind as U
 from units.models import Unit, UnitChange
 
@@ -79,8 +79,191 @@ def pencils(user) -> dict[str, str]:
     return {_text(_one(_all(link, lambda e: "sr-nur" in _classes(e)))).strip(): _attr(link, "href") for link in links}
 
 
+def press(client, response, label: str, **typed):
+    """Klickt im offenen Dialog den Knopf `label` wie der Browser: alle Felder des Formulars, die Eingaben `typed`,
+    Name und Wert des Knopfs und sein eigenes Ziel, wenn er eins hat. Mit leerem `label` ist es der unsichtbare erste
+    Knopf, den der Browser ohne Skript bei Enter nimmt."""
+    dialog = dialog_of(_tree(response))
+    form = _one(_by_tag(dialog, "form", method="post"))
+    if label:
+        button = _one([entry for entry in _by_tag(dialog, "button", type="submit") if _visible_text(entry) == label])
+        assert button in _by_tag(form, "button") or _attr(button, "form") == _attr(form, "id"), label
+    else:
+        button = _by_tag(form, "button", type="submit")[0]
+        assert _attr(button, "aria-hidden") == "true" and _attr(button, "tabindex") == "-1"
+    data = sent_by_browser(response, **typed)
+    if _attr(button, "name"):
+        data[_attr(button, "name")] = _attr(button, "value")
+    return client.post((_attr(button, "formaction") or _attr(form, "action")).split("#")[0], data)
+
+
+def shown_name(response) -> str:
+    """Was im Feld „Name“ des offenen Dialogs steht."""
+    return _attr(_one(_by_tag(dialog_of(_tree(response)), "input", name="name")), "value")
+
+
+def focused(response) -> list[str]:
+    """Das Feld, in dem der Dialog beginnt."""
+    return [_attr(e, "name") for e in _by_tag(dialog_of(_tree(response)), "input") if _attr(e, "autofocus") is not None]
+
+
 def names_of_bunds() -> set[str]:
     return set(Unit.objects.filter(kind=U.ASSOCIATION).values_list("name", flat=True))
+
+
+# ---------- S1 bis S5: der Stift mit Name und Bundesleitung ----------
+
+OTTO = "otto.ohne@example.org"
+APPOINTED = "Otto Ohne ist jetzt Bundesleitung von Pfadfinderbund Boreas."
+NOT_SAVED = "Der neue Name ist nicht gespeichert."
+
+
+@pytest.mark.rechtematrix("EH-22", "EH-24", "RO-15")
+def test_s1_der_stift_oeffnet_name_und_bundesleitung_benennen_ohne_eigenen_knopf(org):
+    root = page_tree(org.verbandsleitung)
+    for bund in _all(root, lambda e: "a-bund" in _classes(e)):
+        assert not _all(bund, lambda e: "a-flaeche-aktion" in _classes(e))
+        assert "Bundesleitung benennen" not in _text(bund)
+
+    address = pencils(org.verbandsleitung)["Pfadfinderbund Boreas bearbeiten"]
+    dialog = dialog_of(_tree(client_for(org.verbandsleitung).get(address)))
+
+    assert _visible_text(_one(_by_tag(dialog, "h2"))) == "Pfadfinderbund Boreas bearbeiten"
+    assert [_visible_text(e).split(" (")[0].strip() for e in _by_tag(dialog, "label")] == ["Name", "Mail oder Benutzername"]
+    assert _visible_text(_one(_by_tag(dialog, "h3"))) == "Bundesleitung benennen"
+    buttons = [_visible_text(e) for e in _by_tag(dialog, "button", type="submit") if _visible_text(e)]
+    assert buttons == ["Speichern", "Suchen"]
+    assert "Hat Ringe" not in _visible_text(dialog)
+    # Unten steht nur „Schließen“; die übrigen Knöpfe stehen bei ihrem Feld.
+    foot = _one(_all(dialog, lambda e: "a-dialog-fuss" in _classes(e)))
+    assert _visible_text(foot) == "Schließen"
+
+
+@pytest.mark.rechtematrix("RO-15", "PK-13")
+def test_s2_vera_sucht_otto_im_dialog_und_benennt_ihn(org):
+    vera = client_for(org.verbandsleitung)
+
+    found = press(vera, vera.get(bund_address(org.boreas)), "Suchen", suche=OTTO)
+    dialog = dialog_of(_tree(found))
+    assert _visible_text(_one(_by_tag(dialog, "h2"))) == "Pfadfinderbund Boreas bearbeiten"
+    assert list(hits(dialog)) == ["Otto Ohne"]
+    done = press(vera, found, "Benennen")
+
+    assert (done.status_code, done["Location"]) == (302, ADDRESS)
+    assert short_notices(vera.get(ADDRESS)) == [APPOINTED]
+    assert (R.ASSOCIATION_LEAD, "Pfadfinderbund Boreas") in roles_of(org.ohne)
+    assert fresh(org.boreas).name == "Pfadfinderbund Boreas"
+
+
+@pytest.mark.rechtematrix("RO-15", "PK-13")
+def test_s2_ohne_treffer_und_bei_einer_ablehnung_bleibt_der_dialog_offen(org):
+    vera = client_for(org.verbandsleitung)
+    opened = vera.get(bund_address(org.boreas))
+
+    nobody = press(vera, opened, "Suchen", suche="niemand@example.org")
+    refused = vera.post(lead_address(org.boreas), {**sent_by_browser(opened), "person": org.verbandsleitung.key})
+
+    for response, text in ((nobody, "Kein Konto gefunden. Die Person muss sich zuerst einmal im Tool anmelden."),
+                           (refused, NOT_YOURSELF_TEXT)):
+        assert response.status_code == 200
+        dialog = dialog_of(_tree(response))
+        assert notices(dialog) == [text]
+        assert _visible_text(_one(_by_tag(dialog, "h2"))) == "Pfadfinderbund Boreas bearbeiten"
+    assert (R.ASSOCIATION_LEAD, "Pfadfinderbund Boreas") not in roles_of(org.verbandsleitung)
+
+
+@pytest.mark.rechtematrix("EH-22", "RO-15")
+@pytest.mark.parametrize("text", [OTTO, "niemand@example.org", ""])
+def test_s3_der_getippte_name_bleibt_beim_suchen_stehen_und_ist_nicht_gespeichert(org, text):
+    vera, start = client_for(org.verbandsleitung), mark()
+
+    found = press(vera, vera.get(bund_address(org.boreas)), "Suchen", name="Pfadfinderbund Nordwind", suche=text)
+
+    assert shown_name(found) == "Pfadfinderbund Nordwind"
+    assert fresh(org.boreas).name == "Pfadfinderbund Boreas"
+    assert entries(start) == []
+    # Gegenprobe: „Speichern“ speichert ihn danach.
+    assert press(vera, found, "Speichern").status_code == 302
+    assert fresh(org.boreas).name == "Pfadfinderbund Nordwind"
+
+
+@pytest.mark.rechtematrix("EH-22", "RO-15")
+def test_s4_benennen_speichert_den_getippten_namen_nicht_und_sagt_es(org):
+    vera, start = client_for(org.verbandsleitung), mark()
+    found = press(vera, vera.get(bund_address(org.boreas)), "Suchen", name="Pfadfinderbund Nordwind", suche=OTTO)
+
+    assert press(vera, found, "Benennen").status_code == 302
+
+    assert short_notices(vera.get(ADDRESS)) == [f"{APPOINTED} {NOT_SAVED}"]
+    assert (R.ASSOCIATION_LEAD, "Pfadfinderbund Boreas") in roles_of(org.ohne)
+    assert fresh(org.boreas).name == "Pfadfinderbund Boreas"
+    assert entries(start) == []
+
+
+def test_s4_auch_ein_erst_nach_der_suche_getippter_name_wird_genannt(org):
+    """Risikovariante zu S4: Der Name geht mit „Benennen“ mit, nicht nur mit „Suchen“."""
+    vera = client_for(org.verbandsleitung)
+    found = press(vera, vera.get(bund_address(org.boreas)), "Suchen", suche=OTTO)
+
+    press(vera, found, "Benennen", name="Pfadfinderbund Nordwind")
+
+    assert short_notices(vera.get(ADDRESS)) == [f"{APPOINTED} {NOT_SAVED}"]
+
+
+def test_s4_hat_bruno_inzwischen_umbenannt_gilt_der_alte_name_im_feld_nicht_als_getippt(org):
+    """Fehlermechanismus: Das vorbelegte Feld geht immer mit. Verglichen nur mit dem jetzigen Namen, hieße der alte
+    Name „neu“, die Meldung wäre falsch, und „Speichern“ drehte Brunos Änderung zurück."""
+    vera = client_for(org.verbandsleitung)
+    opened = vera.get(bund_address(org.boreas))
+    assert rename(org.bundesleitung, org.boreas, "Bund Boreas").status_code == 302
+
+    found = press(vera, opened, "Suchen", suche=OTTO)
+    assert shown_name(found) == "Bund Boreas"
+    press(vera, found, "Benennen")
+
+    assert short_notices(vera.get(ADDRESS)) == ["Otto Ohne ist jetzt Bundesleitung von Bund Boreas."]
+    assert fresh(org.boreas).name == "Bund Boreas"
+
+
+def test_enter_ohne_skript_sucht_mit_suchtext_und_speichert_sonst_den_namen(org):
+    """Fehlermechanismus zu S3: Bei Enter nimmt der Browser den ersten Knopf des Formulars, gleich in welchem Feld.
+    Wäre das „Speichern“, speicherte Enter im Suchfeld den getippten Namen."""
+    vera = client_for(org.verbandsleitung)
+    opened = vera.get(bund_address(org.boreas))
+
+    found = press(vera, opened, "", name="Pfadfinderbund Nordwind", suche=OTTO)
+    assert list(hits(dialog_of(_tree(found)))) == ["Otto Ohne"]
+    assert shown_name(found) == "Pfadfinderbund Nordwind"
+    assert fresh(org.boreas).name == "Pfadfinderbund Boreas"
+
+    assert press(vera, opened, "", name="Pfadfinderbund Nordwind").status_code == 302
+    assert fresh(org.boreas).name == "Pfadfinderbund Nordwind"
+
+
+def test_der_dialog_beginnt_im_namen_und_nach_dem_suchen_im_suchfeld(org):
+    """Risikovariante: Mit zwei Feldern im Dialog darf nur eins den Fokus verlangen, sonst springt er nach der Suche weg."""
+    vera = client_for(org.verbandsleitung)
+    opened = vera.get(bund_address(org.boreas))
+
+    assert focused(opened) == ["name"]
+    assert focused(press(vera, opened, "Suchen", suche="niemand@example.org")) == ["suche"]
+    assert focused(press(vera, opened, "Speichern", name="")) == ["name"]
+
+
+@pytest.mark.rechtematrix("EH-20", "RO-15")
+def test_s5_ohne_die_rolle_verbandsleitung_lehnen_alle_adressen_des_dialogs_ab(org):
+    """Dass Tom keinen Stift sieht, prüft `test_gv4_nur_die_verbandsleitung_hat_knopf_und_stifte`."""
+    start, before = mark(), roles_of(org.ohne)
+
+    for user in (org.team, org.bundesleitung, org.max, org.falke):
+        for address in (bund_address(org.boreas), lead_address(org.boreas), f"{lead_address(org.boreas)}suchen/"):
+            assert_like_missing(user, address)
+            sent = {"name": "Gekapert", "suche": OTTO, "enter": "ja", "person": org.ohne.key}
+            assert client_for(user).post(address, sent).status_code == 404, (user.username, address)
+
+    assert roles_of(org.ohne) == before
+    assert names_of_bunds() == {"DPBM Mosaik", "Pfadfinderbund Boreas"}
+    assert entries(start) == []
 
 
 # ---------- Erlaubt ----------
@@ -217,9 +400,9 @@ def test_gv4_nur_die_verbandsleitung_hat_knopf_und_stifte(org):
 @pytest.mark.rechtematrix("EH-24", "EH-22")
 def test_gv5_bei_bestehenden_buenden_aendert_vera_hat_ringe_nicht(org):
     client, start = client_for(org.verbandsleitung), mark()
-    shown = _dialog(client.get(bund_address(org.boreas)))
-    assert (shown["title"], shown["names"]) == ("Pfadfinderbund Boreas bearbeiten", ["name"])
-    assert "Hat Ringe" not in _visible_text(shown["dialog"])
+    dialog = dialog_of(_tree(client.get(bund_address(org.boreas))))
+    assert not _by_tag(dialog, "input", type="checkbox")
+    assert "Hat Ringe" not in _visible_text(dialog)
 
     for more in ({"hat_ringe": "an"}, {"hat_ringe": "an", "bestaetigt": "ja", "has_rings": "on"}):
         client.post(bund_address(org.boreas), {"name": "Pfadfinderbund Boreas", **more})
