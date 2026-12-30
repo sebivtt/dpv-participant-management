@@ -641,6 +641,8 @@ class Rights:
                 return False, str(unit_texts.ALREADY_LEAD % values)
             if membership is not None and membership.unit_id not in fresh.area:
                 return False, str(unit_texts.MEMBER_ELSEWHERE)
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_appoint(unit) and (
+                membership is None or membership.unit_id in rights.area))
             try:
                 Role(user=target, kind=kind, unit=unit).save(by=me)
             except ValidationError as error:
@@ -648,7 +650,7 @@ class Rights:
                     raise
                 target_name = unit_texts.KIND_AND_NAME[unit.kind] % {"unit": unit.name}
                 return False, str(unit_texts.NOT_ON_PATH % {**values, "unit": membership.unit.name, "target": target_name})
-            fresh._record_change(lambda rights: rights.may_appoint(unit))
+            fresh._record_change(only_via_support)
         return True, str(unit_texts.APPOINTED % values)
 
     def _lock_with(self, other: int):
@@ -733,8 +735,9 @@ class Rights:
                 return False, str(unit_texts.OTHER_ORGANISATION)
             if target.pk == me.pk:
                 raise Http404
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_admit(unit))
             Role(user=target, kind=R.MEMBER, unit=unit).save(by=me)
-            fresh._record_change(lambda rights: rights.may_admit(unit))
+            fresh._record_change(only_via_support)
         return True, str(unit_texts.ADMITTED % {"person": name, "unit": unit_label(unit)})
 
     # Austragen und Austreten (#286, Teil 2 von #65)
@@ -811,9 +814,10 @@ class Rights:
             membership = fresh._expellable(unit, person_key)
             user = membership.user
             name = display_name(user.first_name, user.last_name, user.scout_name) or user.username
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_expel(unit))
             if not membership.leave(unit, by=me, entirely=entirely):
                 raise Http404
-            fresh._record_change(lambda rights: rights.may_expel(unit))
+            fresh._record_change(only_via_support)
         return str(unit_texts.EXPELLED % {"person": name, "unit": unit_label(unit)})
 
     # Verschieben (#287, Teil 3 von #65)
@@ -891,9 +895,10 @@ class Rights:
                          for lead in blocking]
                 text = unit_texts.MOVE_ROLE_DOES_NOT_FIT if len(roles) == 1 else unit_texts.MOVE_ROLES_DO_NOT_FIT
                 return False, str(text % {"person": name, "roles": listed(roles), "target": unit_label(target)})
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_move(unit))
             membership.unit = target
             membership.save(by=me)
-            fresh._record_change(lambda rights: rights.may_move(unit))
+            fresh._record_change(only_via_support)
         return True, str(unit_texts.MOVED % {"person": name, "unit": unit_label(target)})
 
     def own_membership(self) -> Role | None:
@@ -1028,6 +1033,7 @@ class Rights:
                 raise Http404
             if ManagedPerson.objects.filter(creation_key=creation_key).exists():
                 return ""
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_add_managed(unit))
             created = ManagedPerson(unit=unit, creation_key=creation_key, consent_by=me, consent_at=timezone.now(),
                                     **{name: values[name] for name in EDITABLE_FIELDS})
             try:
@@ -1041,7 +1047,7 @@ class Rights:
             # Seit #118 steht das Anlegen als „vergeben“ im Protokoll der Rollenänderungen; scheitert der
             # Eintrag, wird niemand angelegt (VG4).
             RoleChange.record_managed(me, created, unit, RoleChange.Action.GRANTED)
-            fresh._record_change(lambda rights: rights.may_add_managed(unit))
+            fresh._record_change(only_via_support)
         return str(person_texts.ADDED % {"person": created.display_name, "unit": unit_label(unit)})
 
     def edit_managed(self, unit: Unit, person_key, values: dict, version) -> tuple[bool, ManagedPerson, str]:
@@ -1070,11 +1076,12 @@ class Rights:
                     # Doppelklick oder dieselben Angaben von jemand anderem: schon gespeichert (#391).
                     return True, entry, str(person_texts.SAVED % {"person": entry.display_name})
                 return False, entry, str(person_texts.CHANGED_MEANWHILE % {"person": entry.display_name})
+            only_via_support = fresh._only_via_support(lambda rights: entry.unit_id in rights.area)
             for name in EDITABLE_FIELDS:
                 setattr(entry, name, values[name])
             entry.version += 1
             entry.save()
-            fresh._record_change(lambda rights: rights._managed_entries().filter(pk=entry.pk).exists())
+            fresh._record_change(only_via_support)
         return True, entry, str(person_texts.SAVED % {"person": entry.display_name})
 
     # Veranstaltungen (#100, TEAM-01; Probe in P2)
@@ -1596,11 +1603,12 @@ class Rights:
             blocking = entry.leads_outside(target)
             if blocking:
                 return False, roles_blocking(entry, blocking, target)
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_move(unit))
             entry.unit = target
             entry.save(update_fields=["unit"])
             RoleChange.record_managed(me, entry, unit, RoleChange.Action.REMOVED)
             RoleChange.record_managed(me, entry, target, RoleChange.Action.GRANTED)
-            fresh._record_change(lambda rights: rights.may_move(unit))
+            fresh._record_change(only_via_support)
         return True, str(unit_texts.MOVED % {"person": entry.display_name, "unit": unit_label(target)})
 
     def expel_managed(self, unit: Unit, person_key, choice: str) -> str:
@@ -1615,11 +1623,12 @@ class Rights:
             fresh, me, unit, entry = self._changing_managed(unit, person_key,
                                                             lambda rights: rights.may_expel_managed(unit))
             target = after_leaving(unit, False)
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_expel_managed(unit))
             entry.unit = target
             entry.save(update_fields=["unit"])
             RoleChange.record_managed(me, entry, unit, RoleChange.Action.REMOVED)
             RoleChange.record_managed(me, entry, target, RoleChange.Action.GRANTED)
-            fresh._record_change(lambda rights: rights.may_expel_managed(unit))
+            fresh._record_change(only_via_support)
         return str(unit_texts.EXPELLED % {"person": entry.display_name, "unit": unit_label(unit)})
 
     def delete_managed(self, unit: Unit, person_key) -> str:
@@ -1633,9 +1642,10 @@ class Rights:
             fresh, me, unit, entry = self._changing_managed(unit, person_key,
                                                             lambda rights: rights.may_delete_managed(unit))
             name = entry.display_name
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_delete_managed(unit))
             RoleChange.record_managed(me, entry, unit, RoleChange.Action.REMOVED)
             entry.delete()
-            fresh._record_change(lambda rights: rights.may_delete_managed(unit))
+            fresh._record_change(only_via_support)
         return str(person_texts.DELETED % {"person": name})
 
     # Angezeigte Leitungsrollen verwalteter Personen (#99, PER-07)
@@ -1712,13 +1722,15 @@ class Rights:
                 return False, str(person_texts.DISPLAYED_OFF_PATH % {
                     "person": entry.display_name, "unit": unit_label(entry.unit),
                     "target": unit_texts.KIND_AND_NAME[unit.kind] % {"unit": unit.name}})
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_appoint(unit)
+                                                       and entry.unit_id in rights.area)
             try:
                 with transaction.atomic():
                     DisplayedLead(person=entry, kind=kind, unit=unit).save()
             except IntegrityError:
                 # Nur am Tool vorbei möglich, weil die Sperre gleichzeitiges Eintragen nacheinander reiht.
                 return False, str(unit_texts.ALREADY_LEAD % values)
-            fresh._record_change(lambda rights: rights.may_appoint(unit))
+            fresh._record_change(only_via_support)
         return True, str(unit_texts.APPOINTED % values)
 
     def displayed_leads(self) -> list[dict]:
@@ -1774,8 +1786,9 @@ class Rights:
             fresh = Rights(me)
             entry = fresh._displayed_removable(unit, role_key, DisplayedLead.objects.select_for_update())
             values = {"person": entry.person.display_name, "role": entry.get_kind_display(), "unit": unit.name}
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_appoint(unit))
             entry.delete()
-            fresh._record_change(lambda rights: rights.may_appoint(unit))
+            fresh._record_change(only_via_support)
         return str(unit_texts.REMOVED % values)
 
     # Leitungen entfernen und die eigene Rolle abgeben (#191)
@@ -1838,8 +1851,9 @@ class Rights:
             fresh = Rights(me)
             role = fresh._removable(unit, role_key)
             shown = fresh._describe(role)
-            fresh._record_change(lambda rights: rights.may_remove(role))
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_remove(role))
             role.delete(by=me)
+            fresh._record_change(only_via_support)
         values = {**shown, "unit": unit.name}
         return str((unit_texts.GAVE_UP if shown["is_self"] else unit_texts.REMOVED) % values)
 
@@ -1882,10 +1896,11 @@ class Rights:
             fresh = Rights(me)
             if not fresh.may_create(parent):
                 raise Http404
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_create(parent))
             created = Unit(kind=child_kind(parent), name=name, parent=parent)
             refused = _saved_or_reason(created, me)
             if not refused:
-                fresh._record_change(lambda rights: rights.may_create(parent))
+                fresh._record_change(only_via_support)
         if refused:
             return False, refused
         return True, str(unit_texts.CREATED % {"unit": unit_label(created)})
@@ -1963,12 +1978,15 @@ class Rights:
             target = fresh._ring_target(current, ring_key)
             if rings_on and not current.has_rings and not fresh.may_introduce_rings(current):
                 raise Http404
+            # „hat Ringe“ braucht keinen eigenen Vergleich: Im Bereich liegt ein Bund nur bei seiner Bundesleitung.
+            only_via_support = fresh._only_via_support(lambda rights: rights.may_rename(current) and (
+                target is None or rights.may_change_ring(current)))
             saved = transaction.savepoint_create()
             result = _apply_edit(current, me, name, target, rings_on and not current.has_rings)
             if result["errors"]:
                 transaction.savepoint_rollback(saved)
             elif result["messages"]:
-                fresh._record_change(lambda rights: rights.may_rename(current))
+                fresh._record_change(only_via_support)
         return result
 
     def _ring_target(self, troop: Unit, ring_key: str | None) -> Unit | None:
@@ -2471,9 +2489,13 @@ class Rights:
         AdminAccess.record(self.user, AdminAccess.Action.VIEWED, self.support.unit, detail=detail)
         self._viewed = True
 
-    def _record_change(self, allowed: Callable[["Rights"], bool]) -> None:
-        """Schreibt „ändern“ in der Transaktion der Änderung, wenn erst der Zugang sie erlaubt; scheitert er, scheitert sie (SG1)."""
-        if self._only_via_support(allowed):
+    def _record_change(self, only_via_support: bool) -> None:
+        """Schreibt „ändern“ in der Transaktion der Änderung, wenn erst der Zugang sie erlaubt; scheitert er, scheitert sie (SG1).
+
+        `only_via_support` ist das Ergebnis von `_only_via_support()` für genau diese Änderung, mit Person und
+        Ziel, berechnet vor dem Speichern: Danach zählte schon der neue Stand, etwa ein Stamm im neuen Ring (#461).
+        """
+        if only_via_support:
             AdminAccess.record(self.user, AdminAccess.Action.CHANGED, self.support.unit)
 
     # Leitungen (BER-01, Grund 3)

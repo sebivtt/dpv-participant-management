@@ -10,7 +10,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 | Thema | Gilt | Ersetzt |
 |---|---|---|
-| Protokoll im Support-Zugang bei eigener Leitungsrolle | 29.12.2026, #446, Nr. 1 und 2 | 12.11.2026, #92, „Technische Wahl“, Nr. 2 (nur der letzte Satz, woran das Protokoll erkennt, was nur der Zugang erlaubt) |
+| Protokoll im Support-Zugang bei eigener Leitungsrolle | „ansehen“: 29.12.2026, #446, Nr. 1 und 2; „ändern“: 30.12.2026, #461, Nr. 1 | 12.11.2026, #92, „Technische Wahl“, Nr. 2 (nur der letzte Satz, woran das Protokoll erkennt, was nur der Zugang erlaubt) |
 | Prüfer an E1 | 17.11.2026, #375, Nr. 1 bis 4 | F3 aus der Bestandsaufnahme in #106 („Prüfer für E1“), das bisher nur dort stand |
 | Messung von Hand beim Leistungstest | 16.11.2026, #369, Nr. 1 | 14.11.2026, #145, Nr. 9 (nur der Satz „Die Messung von Hand am Ende von P2 (Server- und Browserzeit) beschreibt das `README.md` (L3, L4).“) |
 | Gesundheitsblock (Probe von FRM-04, #102) in P4 statt P2 | 16.11.2026, #368, Nr. 1 bis 5 | W2 und F1 (nur der Teil zu FRM-04) aus der Bestandsaufnahme in #106, die bisher nur dort standen; 21.10.2026, „P1 beginnt früher, Restpunkte von P0 laufen parallel“, „Begründung“ (nur der Satzteil zum Gesundheitsblock in P2) |
@@ -69,6 +69,20 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Keycloak-Fassung des DPV | 23.11.2026, #63, Nr. 2 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 7 (nur dass jede Abweichung von 26.7.5 eine Angleichung braucht) |
 | Eingebettete Gestaltung auf Seiten mit Editor | 26.11.2026, #358, Nr. 2 | 14.11.2026, #278, Nr. 1 (nur für die Gestaltung, die Trix beim Start auf Seiten mit dem Baustein „Editor“ in die Seite legt, mit Schlüssel je Aufruf) |
 | Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
+
+---
+
+## 2026-12-30 · Protokoll der Admin-Zugriffe: „ändern“ nur, wenn erst der Support-Zugang genau diese Änderung erlaubt (#461)
+
+**Entscheidung** (Sebastian; Klärung von #461 am 29.12.2026, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/461#issuecomment-8187993281), Frage 2: „Alle drei mit“, Frage 5: „Ja, stimmt“; [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/461#issuecomment-8187992923) mit „Alle passen“). Fasst den Eintrag vom 12.11.2026 (#92), Nr. 3 (Frage 5), für „ändern“ genauer, wie #446 für „ansehen“, und ersetzt dort „Technische Wahl“, Nr. 2, den letzten Satz auch für „ändern“:
+
+1. **Genau diese Änderung, verglichen mit dem Stand davor:** „ändern“ kommt genau dann ins Protokoll, wenn genau diese Änderung, mit dieser Person und diesem Ziel, ohne den Support-Zugang nicht möglich gewesen wäre. Höchstens ein Eintrag je Änderung, auch wenn ein Dialog Name und Ring zugleich ändert. Was der Admin auch ohne Zugang darf, schreibt nichts.
+
+**Technische Wahl** (KI): Jede Änderung in `access/rights.py` berechnet mit `Rights._only_via_support()` vor dem Speichern, ob erst der Zugang sie erlaubt; `Rights._record_change()` schreibt den Eintrag danach in derselben Transaktion. Beim Benennen zählt auch, ob die Person ohne Zugang erreichbar wäre, beim Bearbeiten auch das Recht am Ringwechsel. Verglichen wird dieselbe Handlung, nicht ein anderer Weg zum selben Ergebnis: Trägt sich ein Admin ohne Leitungsrolle in der Organisation dort im Zugang selbst aus, bleibt der Eintrag wie bisher, obwohl er unter „Mein Profil“ austreten könnte.
+
+**Begründung:** Das Abschlusskriterium von P2 verlangt jeden Admin-Zugriff im Protokoll. Bisher wurde nur geprüft, ob der Admin die Organisation überhaupt verwalten darf, und erst nach der Änderung; dadurch fehlten Einträge, und beim eigenen Austragen kam einer zu viel.
+
+**Umsetzung:** `access/rights.py`, `docs/rechtematrix.md` (SZ-03), `tests/test_support_zugang.py`.
 
 ---
 
