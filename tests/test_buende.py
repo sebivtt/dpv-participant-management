@@ -87,7 +87,7 @@ def names_of_bunds() -> set[str]:
 
 
 @pytest.mark.rechtematrix("EH-22", "PR-04")
-def test_g1_vera_legt_den_pfadfinderbund_nordlicht_ohne_ringe_an(org):
+def test_g1_vera_legt_nordlicht_ohne_ringe_an(org):
     start, client = mark(), client_for(org.verbandsleitung)
 
     response = add_bund(org, org.verbandsleitung, "Pfadfinderbund Nordlicht", client=client)
@@ -104,7 +104,7 @@ def test_g1_vera_legt_den_pfadfinderbund_nordlicht_ohne_ringe_an(org):
 
 
 @pytest.mark.rechtematrix("EH-22", "EH-24")
-def test_g2_vera_legt_den_pfadfinderbund_polarlicht_mit_ringen_an(org):
+def test_g2_vera_legt_polarlicht_mit_ringen_an(org):
     start, client = mark(), client_for(org.verbandsleitung)
 
     response = add_bund(org, org.verbandsleitung, "Pfadfinderbund Polarlicht", client=client, hat_ringe="an")
