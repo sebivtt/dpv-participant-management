@@ -1,6 +1,6 @@
 ---
 name: phase-steuern
-description: Eine Phase als Steuerungssession führen, vom Phasenstart über Aufträge und die Pflege des Phasen-Issues bis zur Übergabe an die nächste Steuerungssession und zum Abschluss. Verwenden, wenn eine Phase beginnt, wenn eine Steuerungssession startet oder übernimmt, und wenn Sebastian „Phase steuern“, „Phase starten“ oder „Phase abschließen“ sagt.
+description: Eine Phase als Steuerungssession führen, vom Phasenstart über Aufträge, Nachtläufe und die Pflege des Phasen-Issues bis zur Übergabe an die nächste Steuerungssession und zum Abschluss. Verwenden, wenn eine Phase beginnt, wenn eine Steuerungssession startet oder übernimmt, und wenn Sebastian „Phase steuern“, „Phase starten“, „Nachtlauf“ oder „Phase abschließen“ sagt.
 ---
 
 # Phase steuern
@@ -45,10 +45,10 @@ Beim Start legt die Steuerungssession das Phasen-Issue nach Vorlage an und macht
 ## 2. Aufträge
 
 - **Vor dem Auftrag** prüfen, ob das Issue das Label `geklärt` trägt, keine offenen blockierenden Issues hat, alles, was die Umsetzung wissen muss, in seinem Text steht und der Lauf auf `main` nicht dagegen spricht (`gh run list --workflow "Prüfungen" --branch main --limit 2`; Regel in `CLAUDE.md`, „Roter Lauf auf `main` geht vor“; außer für die Behebung selbst). Geht die Abfrage nicht, das offen sagen und Sebastian fragen. Fehlt etwas, erst den Text des Issues ergänzen lassen (über `grill-me`), nicht den Auftrag.
-- **Auftrag:** Ein Auftrag besteht nur aus dem Link zum Issue und dem Verweis auf `CLAUDE.md`, etwa „Setze #123 um, nach `CLAUDE.md`.“ Was sonst wichtig ist, steht vorher im Issue. <!-- R11 --> Er geht an eine neue Session.
+- **Auftrag:** Ein Auftrag besteht nur aus dem Link zum Issue und dem Verweis auf `CLAUDE.md`, etwa „Setze #123 um, nach `CLAUDE.md`.“ Was sonst wichtig ist, steht vorher im Issue. <!-- R11 --> Nur ein Nachtlauf verweist zusätzlich auf Abschnitt 6. Der Auftrag geht an eine neue Session.
 - **Stand selbst feststellen:** Ob ein Lauf grün oder ein Pull Request übernommen ist, stellt die Steuerungssession selbst fest, nicht über Sebastians Meldung: für Läufe wie in `CLAUDE.md`, Ablauf je Aufgabe Nr. 6; für die Übernahme bei jedem Wiedereinstieg mit `gh pr view <nummer> --json state,mergedAt`, und wartet sie darauf, mit einem Hintergrundauftrag, der diese Abfrage wiederholt und sie bei der Übernahme weckt.
 - **Nachträge** zu einem geklärten Issue nach `CLAUDE.md` („Neuer Inhalt zu einem geklärten Issue“) an eine Klärung mit `grill-me` geben (Kurzform möglich).
-- **In der Claude-Code-Desktop-App:** Wird der Zug der Steuerungssession durch die Meldung einer anderen Session oder durch ihren eigenen Hintergrundauftrag ausgelöst, kann sie selbst keine neue Session starten. Sie legt sie stattdessen als Vorschlag an (eine Karte in der App), den Sebastian mit einem Klick startet; der Inhalt ist der Auftrag nach Punkt „Auftrag“.
+- **In der Claude-Code-Desktop-App:** Wird der Zug der Steuerungssession durch die Meldung einer anderen Session oder durch ihren eigenen Hintergrundauftrag ausgelöst, legt sie eine neue Session als Vorschlag an (eine Karte in der App), den Sebastian mit einem Klick startet; der Inhalt ist der Auftrag nach Punkt „Auftrag“. Ausnahme sind Nachtläufe (Abschnitt 6): Nach der Rückmeldung einer Session, die sie selbst gestartet hat, darf sie die nächste selbst starten, weil Sebastian das abends in Worten freigegeben hat. Weckt sie ihr eigener Hintergrundauftrag, lässt die App das nicht zu.
 - **Klären läuft voraus:** Richtwert sind die nächsten drei Issues der Reihe, geklärt in Gruppen, die fachlich zusammenhängen (also auch zwei, vier oder eines). Die nächste Gruppe ist spätestens in Klärung, wenn die Umsetzung der laufenden beginnt. Issues, die ein Zielbild brauchen (`CLAUDE.md`, „Zielbild vor Gestaltung“), kommen früher in Klärung, etwa zwei Gruppen vorher, weil das Warten auf das Zielbild dauert. <!-- R04 --> Dafür beim Start einer Umsetzung die nächste Gruppe zum Klären an Sebastian geben.
 
 ## 3. Phasen-Issue pflegen
@@ -124,3 +124,34 @@ Abgeschlossen ist eine Phase, wenn alle Häkchen im Phasen-Issue einen Beleg hab
    - **Entscheidung:** Die Steuerungssession legt Sebastian die Vorschläge vor, und er entscheidet je Vorschlag. Was er annimmt, kommt ins Issue „Aufräumen“ der nächsten Phase (gibt es das noch nicht, beim Phasenstart, Abschnitt 1) oder in ein eigenes Issue.
 5. Danach der weitere Rückblick mit Sebastian: was lief gut, was nicht. Dazu aus den Zeilen „Unabhängige Prüfung“ der Pull Requests der Phase bis zu drei häufige Fehlerarten mit je einer Folgerung, mit der Zahl der ausgewerteten Pull Requests und fehlenden Angaben; die gestrichenen oder zusammengefassten Regeln oder der Grund, warum es keine gibt (Regel oben). Neustarts mit dem Issue „Wackelnde Prüfungen“ abgleichen (`gh run list --workflow "Prüfungen" --created ">=<Phasenstart>" --limit 1000 --json attempt,headSha,url`, Versuch über 1; kommen genau 1000 zurück, das offen sagen). Streichungen und neue Erfahrungen kommen als Issue (Skill `issue-anlegen`) und von dort per Auftrag an eine Umsetzungs-Session in `CLAUDE.md`, „Erfahrungen“.
 6. Erst danach geht der „Stand“ im `README.md` ebenso per Issue und Auftrag an eine Umsetzungs-Session. Ist er in `main`, das Phasen-Issue schließen.
+
+## 6. Nachtläufe
+
+Geklärte Issues werden über Nacht umgesetzt, damit die Wartezeit in die Nacht fällt (`docs/entscheidungen.md`, 01.01.2027, #479). Alle übrigen Regeln gelten auch nachts, besonders die unabhängige Prüfung, grüne Prüfungen und „Was die KI nie allein entscheidet oder tut“ in `CLAUDE.md`.
+
+**Abends**
+
+- **Liste:** Die Steuerungssession schlägt Issues vor, und nachts läuft nur, was Sebastian abends in seinen eigenen Worten als feste Liste freigegeben hat; nachts kommt keines dazu. <!-- R45 --> Seine Freigabe kommt im Wortlaut als Kommentar ins Phasen-Issue.
+- **Je Issue** prüft sie, was Abschnitt 2, „Vor dem Auftrag“, verlangt, und dass im Text „Vorschau: keine.“ steht.
+- **Nur in der Probezeit:** Auf der Liste stehen zwei bis drei Issues, die voneinander unabhängig und nicht heikel sind, und jedes startet von `main`. <!-- R46 --> Heikel sind: Code der Rechteprüfung, Datenbankänderungen, neue oder geänderte Pakete, der Prüfablauf auf GitHub samt `pruefen.sh` und die Sperren für die KI. Nicht heikel sind Issues, die nur Tests, die Code-Prüfung (`ruff`) oder Regeltexte ändern.
+- **Dateien vergleichen:** Sie stellt fest, welche Dateien die Issues voraussichtlich ändern. Ändern zwei dieselbe, kommt nur eines auf die Liste; ausgenommen sind neue Einträge in `docs/entscheidungen.md`.
+- **Vor dem Start** fragt sie den Lauf auf `main` ab (Abschnitt 2) und beginnt nur, wenn er nicht dagegen spricht. Keine andere von ihr gestartete Session arbeitet noch oder wartet in einem Fragefenster, sonst weckt die App sie nachts womöglich nicht. Dann schreibt sie den Stand im Phasen-Issue neu (Abschnitt 4), mit Link zur Freigabe und Nummer der Nacht, damit beides auch nach einem unerwarteten Ende dasteht. Sie erinnert Sebastian: Mac am Netzteil und aufgeklappt, App offen.
+
+**Nachts**
+
+- **Nacheinander:** Jedes Issue läuft in einer eigenen, frischen Session. Der Auftrag lautet „Setze #123 um, nach `CLAUDE.md`, als Nachtlauf nach Skill `phase-steuern`, Abschnitt 6.“
+- **Die nächste starten:** Meldet sich eine Session, sieht die Steuerungssession selbst nach. Fertig ist sie, wenn ihr Pull Request auf „bereit“ steht und alle Prüfungen für den letzten Stand grün sind; angehalten hat sie, wenn Frage oder Stand im Issue steht und sie geendet ist. Erst dann startet die nächste. Wartet die Session noch auf GitHub, startet nichts. Eigene Hintergrundaufträge legt die Steuerungssession nachts nicht an (Grund: Abschnitt 2, „In der Claude-Code-Desktop-App“).
+- **Probe vor der ersten Nacht:** Dieses Starten probiert sie einmal tagsüber ohne Sebastians Zutun aus, besonders, ob die Rückmeldung auch kommt, wenn die Umsetzung zwischendurch auf GitHub gewartet hat. Womit geprobt wird, schlägt sie vor; Sebastian gibt es vorher in seinen eigenen Worten frei, und dann gelten für die Probe dieselben Ausnahmen wie für eine Nacht. Das Ergebnis kommt als Kommentar ins Phasen-Issue. Klappt es nicht, gelten feste Startzeiten, die sie abends anlegt; jede Session prüft dann beim Start, ob die vorige fertig ist oder angehalten hat, und beginnt sonst nicht. Ihr Auftrag nennt dafür zusätzlich Startzeit und voriges Issue. Startet die App sie verspätet, etwa morgens beim Öffnen, beginnt sie ebenfalls nicht.
+- **Anhalten statt fragen:** Bei einer fachlichen Frage oder einer roten Prüfung, die Sebastian beurteilen muss, hält nur das betroffene Issue an: Die Umsetzungs-Session schreibt die Frage mit Möglichkeiten und Empfehlung oder den Stand ins Issue und endet, ohne ein Fragefenster zu öffnen. <!-- R47 --> An einem Fragefenster bliebe sie bis zum Morgen hängen. Ebenso hält sie an, wenn sich erst nachts zeigt, dass das Issue heikel ist. Das nächste Issue startet.
+- **Nutzungslimit oder schlafender Mac:** Alles ruht. Morgens stellt die Steuerungssession den Stand fest und macht erst nach Sebastians Wort weiter.
+
+**Morgens**
+
+- **Morgenliste** im Chat der Steuerungssession: grüne Pull Requests in der Reihenfolge zum Übernehmen, offene Fragen mit Empfehlung, was hängen blieb und warum, und Einstellungen, die nur Sebastian machen kann. Offene Fragen stehen zusätzlich im betroffenen Issue. Danach schreibt sie den Stand im Phasen-Issue neu (Abschnitt 4).
+- **Übernehmen:** Sebastian übernimmt einzeln; nach jeder Übernahme bringt die KI den nächsten Pull Request auf den Stand von `main` und schickt den Link, sobald alle Prüfungen für diesen Stand grün sind. <!-- R48 --> Das macht die Session, die ihn umgesetzt hat, auf Nachricht der Steuerungssession (`SendMessage`); gibt es sie nicht mehr, eine neue Session für dasselbe Issue. Einen neuen Auftrag vergibt die Steuerungssession erst, wenn die grünen Pull Requests der Nacht in `main` sind.
+- **Konflikte:** Treffen sich beim Aktualisieren nur neue Einträge in `docs/entscheidungen.md`, bleiben alle stehen, ebenso ihre neuen Zeilen in der Übersicht. Bei jedem anderen Konflikt, auch an einer bestehenden Zeile der Übersicht, fragt die KI Sebastian.
+
+**Probezeit**
+
+- Sie dauert drei Nächte. Es zählt jede Nacht, in der mindestens ein Issue gestartet ist, auch eine misslungene. Die Zahl steht im Stand des Phasen-Issues, bei den Besonderheiten.
+- Nach der dritten Nacht zeigt die Steuerungssession Sebastian: freigegeben, grün geworden, hängen geblieben, Nacharbeit und seine Wartezeit am Morgen. Er entscheidet, ob es dabei bleibt und ob aufbauende und heikle Issues dazukommen. Bis dahin gibt es keine weitere Nacht.
