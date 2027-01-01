@@ -150,7 +150,7 @@ class Command(BaseCommand):
                             help="Zusätzlich die Massendaten für den Leistungstest anlegen (#104).")
 
     def handle(self, *args, **options):
-        """Leert und füllt die Datenbank in einem Schritt: Scheitert etwas, bleibt alles, wie es war. Admins behalten ihr Recht."""
+        """Leert die Datenbank bis auf die Konten und füllt sie, in einem Schritt: Scheitert etwas, bleibt alles, wie es war. Admins behalten ihr Recht."""
         local = _allowed_environment()
         realm = _realm() if local else {}
         notes = []

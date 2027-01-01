@@ -718,7 +718,7 @@ class DeadlinesForm(forms.Form):
                    form_id=form_id)
 
     def clean(self) -> dict:
-        """Prüft die Fristen gegeneinander und gegen den Beginn, aber erst, wenn jede für sich ein gültiges Datum ist."""
+        """Prüft die Fristen gegeneinander und gegen den Beginn, aber erst, wenn kein Datum ungültig ist; leere sind erlaubt."""
         cleaned = super().clean()
         if self.errors:
             return cleaned

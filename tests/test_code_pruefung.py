@@ -26,7 +26,9 @@ def gemeldet(pfad: str, code: str) -> set[str]:
     return {fund["code"] for fund in json.loads(lauf.stdout or "[]")}
 
 
-@pytest.mark.parametrize("pfad", ["core/probe.py", "units/management/commands/probe.py"])
+@pytest.mark.parametrize("pfad", [
+    "core/probe.py", "units/management/commands/probe.py", ".github/probe.py", ".claude/hooks/probe.py",
+])
 def test_oeffentliches_ohne_kurzbeschreibung_wird_gemeldet(pfad):
     assert gemeldet(pfad, OHNE_KURZBESCHREIBUNG) == KURZBESCHREIBUNGEN
 

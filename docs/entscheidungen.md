@@ -84,7 +84,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 1. **Kurzbeschreibungen:** `ruff` meldet öffentliche Klassen, Methoden und Funktionen ohne Kurzbeschreibung (D101 bis D103), auch in den Prüfskripten unter `.github/` und `.claude/`. Ausgenommen sind Tests und Migrationen.
 2. **`print()`:** Die Ausnahme für Verwaltungsbefehle entfällt, weil kein Befehl sie nutzt; sie schreiben mit `self.stdout`.
 
-**Begründung:** Beides prüfte bisher nur, wer den Code liest, und es fehlten 41 Kurzbeschreibungen (36 Methoden, 5 Funktionen).
+**Begründung:** Fehlende Kurzbeschreibungen und `print()` in Verwaltungsbefehlen fand bisher nur, wer den Code liest; es fehlten 41 Kurzbeschreibungen (36 Methoden, 5 Funktionen).
 
 **Grenzen:** Ob eine Kurzbeschreibung hilft oder nur den Namen wiederholt, sieht `ruff` nicht; das bleibt beim Review.
 
