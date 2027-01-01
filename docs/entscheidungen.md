@@ -71,7 +71,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Keycloak-Fassung des DPV | 23.11.2026, #63, Nr. 2 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 7 (nur dass jede Abweichung von 26.7.5 eine Angleichung braucht) |
 | Eingebettete Gestaltung auf Seiten mit Editor | 26.11.2026, #358, Nr. 2 | 14.11.2026, #278, Nr. 1 (nur für die Gestaltung, die Trix beim Start auf Seiten mit dem Baustein „Editor“ in die Seite legt, mit Schlüssel je Aufruf) |
 | Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
-| Nachtläufe | 01.01.2027, #479, Nr. 1 bis 6 | „Der Reihe nach“ und „danach nichts mehr nachschieben“ (R29) in `CLAUDE.md` (je nur für Nachtläufe), die bisher nur dort standen; 26.10.2026, #169, Nr. 3 (nur dass ein Auftrag allein auf `CLAUDE.md` verweist, für Nachtläufe); 15.11.2026, #353, „Grenzen“ (nur dass die Steuerung nach der Meldung einer anderen Session den nächsten Auftrag als Karte anlegt, für Nachtläufe) |
+| Nachtläufe | 01.01.2027, #479, Nr. 1 bis 6 | „Der Reihe nach“ und „danach nichts mehr nachschieben“ (R29) in `CLAUDE.md` (je nur für Nachtläufe), die bisher nur dort standen; 26.10.2026, #169, Nr. 3 (nur dass ein Auftrag allein auf `CLAUDE.md` verweist, für Nachtläufe); 15.11.2026, #353, „Grenzen“ (nur dass die Steuerung nach der Meldung einer anderen Session den nächsten Auftrag als Karte anlegt, für Nachtläufe); 03.11.2026, #239, Nr. 2 (nur dass die Steuerung beim Warten einen Hintergrundauftrag nutzt, nachts) |
 | Dialog zum Benennen einer Bundesleitung auf „Verband“ | 30.12.2026, #431, Nr. 2 | 30.10.2026, #94, Nr. 2 (nur dass dieser Dialog nur das Feld „Mail oder Benutzername“ hat) |
 
 ---
@@ -85,7 +85,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 3. **Anhalten statt fragen:** Bei einer Frage oder Störung hält nur das betroffene Issue an; beim Nutzungslimit oder schlafenden Mac ruht alles bis zu Sebastians Wort (Frage 6).
 4. **Morgens** steht die Liste im Chat der Steuerungssession. Sebastian übernimmt einzeln, und dazwischen bringt die KI den nächsten Pull Request auf den Stand von `main` (Fragen 5 und 9).
 5. **Probezeit von drei Nächten** ohne aufbauende und ohne heikle Issues (Fragen 3, 7, 8 und 10). Danach entscheidet Sebastian neu.
-6. **Ersetzt** nur für Nachtläufe: in `CLAUDE.md` „Der Reihe nach“ (nur dass der nächste Pull Request erst beginnt, wenn der vorige in `main` ist) und in R29 „danach nichts mehr nachschieben“ (nur für das Aktualisieren am Morgen); im Eintrag vom 26.10.2026 (#169), Nr. 3, dass ein Auftrag allein auf `CLAUDE.md` verweist; im Eintrag vom 15.11.2026 (#353), „Grenzen“, dass die Steuerung nach der Meldung einer anderen Session den nächsten Auftrag als Karte anlegt.
+6. **Ersetzt** nur für Nachtläufe: in `CLAUDE.md` „Der Reihe nach“ (nur dass der nächste Pull Request erst beginnt, wenn der vorige in `main` ist) und in R29 „danach nichts mehr nachschieben“ (nur für das Aktualisieren am Morgen); im Eintrag vom 26.10.2026 (#169), Nr. 3, dass ein Auftrag allein auf `CLAUDE.md` verweist; im Eintrag vom 15.11.2026 (#353), „Grenzen“, dass die Steuerung nach der Meldung einer anderen Session den nächsten Auftrag als Karte anlegt; im Eintrag vom 03.11.2026 (#239), Nr. 2, dass die Steuerung beim Warten einen Hintergrundauftrag nutzt (nur nachts).
 
 **Begründung:** Die Wartezeit soll in die Nacht fallen, und Sebastian entscheidet und übernimmt morgens nur noch; in einem anderen Projekt hat er damit gute Erfahrung gemacht. Nacheinander schont das Nutzungslimit je Stunde, und beim Limit ist höchstens ein Issue halb fertig; empfohlen war gleichzeitig. Bei heiklen Issues hatte die KI nur einen Hinweis empfohlen, keinen Ausschluss. Abgelehnt: automatisches Übernehmen nach dem Klick und eine gelockerte Sperre auf GitHub.
 
@@ -94,6 +94,11 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 - **Auftrag mit Verweis auf den Abschnitt:** Nur so weiß eine Umsetzungs-Session, dass sie nachts läuft und kein Fragefenster öffnen darf.
 - **Erst nachts als heikel erkannt:** Dann hält das Issue an wie bei einer Frage, sonst liefe in der Probezeit doch ein heikles.
 - **Aktualisieren am Morgen** macht die Session, die den Pull Request umgesetzt hat, weil sie ihn kennt und die Steuerungssession selbst nichts umsetzt.
+- **Vor dem Start** arbeitet keine andere von der Steuerungssession gestartete Session mehr, weil die App sie sonst womöglich nicht weckt. Den Stand schreibt sie schon abends, damit Liste und Zahl der Nächte ein unerwartetes Ende überstehen.
+- **Probe am Tag:** Sebastian gibt vorher frei, womit geprobt wird; sonst wäre das Starten ohne ihn von keiner Ausnahme gedeckt.
+- **Feste Startzeiten:** Eine verspätet gestartete Session beginnt nicht, sonst liefe sie morgens ohne Sebastians Wort los.
+- **Übersicht „Geltende Grundsätze“:** Neue Zeilen gehören zu neuen Einträgen und bleiben beim Aktualisieren ebenso stehen; bei einer bestehenden Zeile fragt die KI.
+- **Nächster Auftrag** am Tag erst, wenn die grünen Pull Requests der Nacht in `main` sind; das folgt aus „Der Reihe nach“.
 - Die Regeln tragen die Kennungen R45 bis R48.
 
 **Grenzen:** Dass die App der Steuerungssession nach einer Rückmeldung das Starten erlaubt, ist bisher nur gelesen, nicht ausprobiert; das klärt die Probe. Morgens wartet Sebastian zwischen zwei Übernahmen je einen Lauf auf GitHub, am 30.12.2026 etwa 17 bis 25 Minuten. Ob sich eine Session an den Ablauf hält, prüft kein Test, nur dass die Regeln da sind.

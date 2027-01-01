@@ -57,7 +57,7 @@ Für die Umsetzung gilt außerdem:
 - **Nachziehen:** Vor dem Entwurf des Pull Requests (Ablauf je Aufgabe Nr. 5) sucht die KI mit `git grep "#<nummer>"` nach Verweisen auf das Issue und mit Stichworten des Geänderten nach Grundsätzen, Kommentaren und Doku, die sich darauf beziehen, und zieht nach, was durch diese Änderung veraltet ist. Der Pull Request nennt unter „Wie geprüft wurde“ Suchbegriffe und Ergebnis. <!-- R22 -->
 - Der Reihe nach: Der nächste Pull Request beginnt erst, wenn der vorige in `main` ist; Pull Requests bauen nie aufeinander auf. Ausnahme nur vom ersten Halbsatz: Nachtläufe (Skill `phase-steuern`, Abschnitt 6).
 - Ein Sammel-Issue wird geschlossen, wenn sein letztes Unter-Issue erledigt ist.
-- Taucht beim Umsetzen eine fachliche Frage auf, anhalten, Sebastian fragen und die Antwort ins Issue übernehmen. Im Nachtlauf gilt für jede Frage an ihn stattdessen der Skill `phase-steuern`, Abschnitt 6, „Nachts“.
+- Taucht beim Umsetzen eine fachliche Frage auf, anhalten, Sebastian fragen und die Antwort ins Issue übernehmen. Läuft das Issue als Nachtlauf, gilt nachts für jede Frage an ihn stattdessen der Skill `phase-steuern`, Abschnitt 6, „Nachts“.
 
 ## Musterdateien für neue Seiten
 
