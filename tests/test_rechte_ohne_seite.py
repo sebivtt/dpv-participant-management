@@ -335,6 +335,13 @@ def internal_numbers() -> set[str]:
     return {str(number) for model in (User, Unit) for number in model.objects.values_list("pk", flat=True)}
 
 
+def searched_text(response) -> str:
+    """Was eine Antwort verraten kann: Inhalt, Kopfzeilen (z. B. einer Weiterleitung) und Cookies."""
+    headers = " ".join(f"{name}: {value}" for name, value in response.headers.items())
+    cookies = " ".join(cookie.OutputString() for cookie in response.cookies.values())
+    return " ".join((response.content.decode(errors="replace"), headers, cookies))
+
+
 def numbers_shown(response, numbers: set[str]) -> set[str]:
     """Interne Nummern in der Antwort: in Links, angehängten Parametern, Formularfeldern (auch `hx-vals`), im Text, in den Kopfzeilen (z. B. einer Weiterleitung) und in Cookies.
 
@@ -342,10 +349,7 @@ def numbers_shown(response, numbers: set[str]) -> set[str]:
     Nummer nur enthält, ist kein Treffer. Verschlüsselte oder umkodierte Nummern (z. B. Base64)
     findet die Suche nicht; die bleiben Sache der unabhängigen Prüfung.
     """
-    headers = " ".join(f"{name}: {value}" for name, value in response.headers.items())
-    cookies = " ".join(cookie.OutputString() for cookie in response.cookies.values())
-    text = " ".join((response.content.decode(errors="replace"), headers, cookies))
-    return set(DIGITS.findall(text)) & numbers
+    return set(DIGITS.findall(searched_text(response))) & numbers
 
 
 def pages_with_numbers(org, patterns=ALL) -> list[tuple[str, str]]:
@@ -514,8 +518,9 @@ def problems_with_real_keys(org, entries, patterns=ALL) -> tuple[list[tuple[str,
     ändert: Dort fand keine Kennung einen Eintrag, und ein Verstoß erst beim gefundenen Eintrag bliebe unentdeckt
     (Befund B1 der unabhängigen Prüfung).
 
-    Verstoß heißt: Nach den Aufrufen ist etwas aus `protected_state()` anders, oder eine Antwort zeigt, was nur im
-    Protokoll (PR-01, PR-03, PR-05) oder in den Daten des Logins steht, oder die Kennung einer fremden Sitzung (TD-01).
+    Verstoß heißt: Nach den Aufrufen ist etwas aus `protected_state()` anders, oder eine Antwort zeigt in Inhalt,
+    Kopfzeilen oder Cookies, was nur im Protokoll (PR-01, PR-03, PR-05) oder in den Daten des Logins steht, oder die
+    Kennung einer fremden Sitzung (TD-01).
     """
     form = manipulated_form(org)
     other = Client()
@@ -530,13 +535,12 @@ def problems_with_real_keys(org, entries, patterns=ALL) -> tuple[list[tuple[str,
             for response in _attempts(address, form, org):
                 if response.status_code == 200:
                     found.add(pattern)
+                text = searched_text(response)
+                problems += [(address, kind, f"zeigt {secret}") for secret in hidden if secret in text]
             # Ein reines Formular wie „Entwurf löschen“ zeigt nie eine Seite; gefunden hat es den Eintrag, wenn es ihn
             # löscht (oder einen anlegt).
             if kind.objects.count() != count:
                 found.add(pattern)
-                headers = " ".join(f"{name}: {value}" for name, value in response.headers.items())
-                text = response.content.decode(errors="replace") + headers
-                problems += [(address, kind, f"zeigt {secret}") for secret in hidden if secret in text]
             after = protected_state(other_session)
             problems += [(address, kind, name) for name in before if after[name] != before[name]]
             transaction.set_rollback(True)
