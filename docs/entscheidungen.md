@@ -71,7 +71,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 | Keycloak-Fassung des DPV | 23.11.2026, #63, Nr. 2 | 22.10.2026, „Test-Realm im Keycloak des DPV: Konten, Passwörter, Nachweis“ (#38), Nr. 7 (nur dass jede Abweichung von 26.7.5 eine Angleichung braucht) |
 | Eingebettete Gestaltung auf Seiten mit Editor | 26.11.2026, #358, Nr. 2 | 14.11.2026, #278, Nr. 1 (nur für die Gestaltung, die Trix beim Start auf Seiten mit dem Baustein „Editor“ in die Seite legt, mit Schlüssel je Aufruf) |
 | Umbruch langer Wörter | 30.11.2026, #327, Nr. 3 | Regel für den Baustein „Dialog“ aus #331 in `docs/gestaltung.md`, Abschnitt „Dialog: lange Namen brechen um“ (nur „ein Wort länger als eine Zeile notfalls mitten im Wort“ und „Normale Namen brechen wie bisher nur an Leerzeichen um“), dazu Szenario 7 aus #331 und Szenario 6 aus #214 (je nur „nur an Leerzeichen“), die bisher nur dort standen |
-| Wie viele Issues geklärt bereitliegen | 01.01.2027, #480, Nr. 2 | 26.10.2026, #169, Nr. 2 (nur „Richtwert die nächsten drei Issues“ und dass die nächste Gruppe immer spätestens in Klärung ist, wenn die Umsetzung der laufenden beginnt) |
+| Wie viele Issues geklärt bereitliegen | 01.01.2027, #480, Nr. 2 und „Technische Wahl“, „Auslegung zum Vorrat“ | 26.10.2026, #169, Nr. 2 (nur „Richtwert die nächsten drei Issues“ und dass die nächste Gruppe immer spätestens in Klärung ist, wenn die Umsetzung der laufenden beginnt) |
 | Nachtläufe | 01.01.2027, #479, Nr. 1 bis 6 | „Der Reihe nach“ und „danach nichts mehr nachschieben“ (R29) in `CLAUDE.md` (je nur für Nachtläufe), die bisher nur dort standen; 26.10.2026, #169, Nr. 3 (nur dass ein Auftrag allein auf `CLAUDE.md` verweist, für Nachtläufe); 15.11.2026, #353, „Grenzen“ (nur dass die Steuerung nach der Meldung einer anderen Session den nächsten Auftrag als Karte anlegt, für Nachtläufe); 03.11.2026, #239, Nr. 2 (nur dass die Steuerung beim Warten einen Hintergrundauftrag nutzt, nachts) |
 | Dialog zum Benennen einer Bundesleitung auf „Verband“ | 30.12.2026, #431, Nr. 2 | 30.10.2026, #94, Nr. 2 (nur dass dieser Dialog nur das Feld „Mail oder Benutzername“ hat) |
 
@@ -82,7 +82,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 **Entscheidung** (Sebastian in der Klärung von #480 am 01.01.2027, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/480#issuecomment-8283916223); maßgeblich ist der Text des Issues):
 
 1. **Label `nachts möglich`:** Es sagt nur, dass sich ein Issue seiner Art nach für einen Nachtlauf eignet, auch wenn es noch auf ein anderes wartet. Ungeklärte Issues dürfen es als Vermutung tragen; jede Klärung prüft es und nennt Sebastian das Ergebnis mit Grund (Fragen 1 und 2).
-2. **Vorrat:** Mindestens drei Nacht-Issues und drei Tag-Issues sollen geklärt und frei bereitliegen (Frage 3). Das ersetzt im Eintrag vom 26.10.2026 (#169), Nr. 2, den Richtwert „die nächsten drei Issues“ und damit auch, dass die nächste Gruppe immer spätestens in Klärung ist, wenn die Umsetzung der laufenden beginnt: Das gilt jetzt, wenn der Vorrat unter dem Mindestwert liegt.
+2. **Vorrat:** Mindestens drei Nacht-Issues und drei Tag-Issues sollen geklärt und frei bereitliegen (Frage 3). Das ersetzt im Eintrag vom 26.10.2026 (#169), Nr. 2, den Richtwert „die nächsten drei Issues“.
 3. **Aufsparen:** Sind höchstens drei Nacht-Issues frei, schlägt die Steuerungssession tagsüber stattdessen das nächste freie Tag-Issue vor (Frage 4), mit zwei Ausnahmen. Solange keine Nächte laufen, wird nichts aufgespart und kein Vorrat für die Nacht verlangt.
 
 **Begründung:** Sebastian soll an jedem geklärten Issue sehen, ob es nachts laufen kann, und rechtzeitig genug für Nacht und Tag klären. Zählte beim Label auch das Warten auf ein anderes Issue, müsste es nach jeder Übernahme nachgezogen werden.
@@ -90,6 +90,7 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 **Technische Wahl** (KI):
 
 - **Ein Ort je Angabe:** Die Bedeutung des Labels steht in `issue-anlegen`, die Prüfung am Ende der Klärung in `grill-me`, Vorrat und Aufsparen in `phase-steuern`, Abschnitt 2. Was sich eignet, steht weiter nur in `phase-steuern`, Abschnitt 6.
+- **Auslegung zum Vorrat:** Mit dem Richtwert entfällt aus demselben Eintrag (#169, Nr. 2) auch, dass die nächste Gruppe immer spätestens in Klärung ist, wenn die Umsetzung der laufenden beginnt. Das gilt jetzt nur, wenn der Vorrat unter dem Mindestwert liegt; sonst hätte der Mindestwert keine Wirkung.
 - **Befehl für den Vorrat:** Er liest Label, offene Abhängigkeiten und Unter-Issues direkt von GitHub, damit niemand von Hand zählt. Was zur Phase gehört, entscheidet die Reihenfolge im Phasen-Issue, weil das Phasen-Label nie ein Filter ist.
 - Die Regeln tragen die Kennungen R49 bis R51; R04 bleibt am geänderten Satz.
 
