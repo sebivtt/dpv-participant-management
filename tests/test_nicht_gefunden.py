@@ -521,3 +521,15 @@ def test_testseite_mit_nummer_einer_fremden_person_ist_nicht_gefunden(org):
 def test_testseite_fuer_vorhandene_eintraege_antwortet_wie_nicht_vorhanden(org):
     """Die Testseite für die Schutztests mit vorhandenen Einträgen (#326, S5) hält sich selbst an „nicht gefunden“."""
     assert_like_missing(org.walhall_leitung, f"/test/vorhanden/{org.adler_kind.key}/")
+
+
+@pytest.mark.wie_nicht_vorhanden("test/protokoll/<key:key>/")
+def test_testseite_mit_namen_aus_dem_protokoll_ist_fuer_andere_nicht_gefunden(org):
+    """Die Testseite für die Schutztests (#476) verrät nur Max etwas; allen anderen antwortet sie „nicht gefunden“."""
+    assert_like_missing(org.walhall_leitung, f"/test/protokoll/{org.adler_kind.key}/")
+
+
+@pytest.mark.wie_nicht_vorhanden("test/login-daten/<key:key>/")
+def test_testseite_mit_login_daten_im_cookie_ist_ohne_solche_daten_nicht_gefunden(org):
+    """Die Testseite für die Schutztests (#476) verrät nur etwas, wenn es Daten des Logins gibt; hier gibt es keine."""
+    assert_like_missing(org.walhall_leitung, f"/test/login-daten/{org.adler_kind.key}/")

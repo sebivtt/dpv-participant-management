@@ -10,6 +10,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.urls import path
 from django.views.decorators.csrf import csrf_exempt
 
@@ -179,10 +180,11 @@ def log_for_one_person(request: HttpRequest, key: str) -> HttpResponse:
 
 
 def login_data_in_cookie(request: HttpRequest, key: str) -> HttpResponse:
-    """Zeigt nichts, legt aber etwas aus den Daten des Logins in einem Cookie ab (TD-01, #476)."""
+    """Zeigt nichts, legt aber etwas aus den Daten des Logins in einem Cookie ab (TD-01, #476); gibt es keine solchen Daten, „nicht gefunden“."""
     _require_entry(key)
+    account = get_object_or_404(SocialAccount)
     response = HttpResponse()
-    response.set_cookie("login", SocialAccount.objects.get().uid)
+    response.set_cookie("login", account.uid)
     return response
 
 
