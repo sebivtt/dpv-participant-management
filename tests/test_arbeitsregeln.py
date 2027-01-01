@@ -530,6 +530,9 @@ KENNUNGEN = {
     "R46": "Probezeit: nachts nichts Heikles und nichts Aufbauendes",  # #479
     "R47": "Nachts anhalten und ins Issue schreiben statt fragen",  # #479
     "R48": "Morgens einzeln übernehmen, dazwischen aktualisieren",  # #479
+    "R49": "„nachts möglich“ heißt nur geeignet, keine Freigabe",  # #480
+    "R50": "Jede Klärung prüft „nachts möglich“",  # #480
+    "R51": "Nacht-Issues tagsüber aufsparen",  # #480
 }
 
 
