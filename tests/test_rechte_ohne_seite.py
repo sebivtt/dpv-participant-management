@@ -576,3 +576,19 @@ def test_seite_die_nur_bei_vorhandenem_eintrag_ein_konto_anlegt_macht_den_schutz
     assert snapshot(User, "pk", "username") == before
     problems, _unfound = problems_with_real_keys(org, entries, patterns)
     assert {kind for _address, kind, what in problems if what == "Konten"} == set(entries)
+
+
+@pytest.mark.urls("tests.urls")
+@pytest.mark.parametrize(("name", "secret"), [("log_for_one_person", OLD_PERSON_NAME), ("login_data_in_cookie", "nur-test-1")])
+def test_seite_die_nur_bei_vorhandenem_eintrag_etwas_verraet_macht_den_schutztest_rot(org, entries, name, secret):
+    """#476: Durchsucht wird jede Antwort, nicht nur die letzte, und auch ihre Cookies.
+
+    Die erste Testseite zeigt den Namen aus dem Protokoll nur Max und nur beim Lesen, die zweite legt Daten des
+    Logins nur in einem Cookie ab. Gemeldet werden müssen beide für jede Art von Eintrag.
+    """
+    patterns = [(pattern, entry) for pattern, entry in _all_patterns(test_urls.urlpatterns) if entry.name == name]
+    assert len(patterns) == 1
+
+    problems, _unfound = problems_with_real_keys(org, entries, patterns)
+
+    assert {kind for _address, kind, what in problems if what == f"zeigt {secret}"} == set(entries)
