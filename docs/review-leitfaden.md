@@ -316,7 +316,10 @@ Begründung Review B: [BEGRÜNDUNG B]
 
 Antworte: Besteht das Problem? Belegt (mit Datei und Zeile) oder vermutet? Welche Stufe
 schlägst du vor: blockierend, zeitnah oder später (Bedeutung in docs/review-leitfaden.md,
-Abschnitt 8)? Das Repo enthält nur erfundene Testdaten. Kannst du die ZIP-Datei nicht öffnen
+Abschnitt 8)?
+Hängt ein Befund am Verhalten eines fremden Pakets, dessen Code nicht in der ZIP-Datei
+liegt (z. B. django-allauth), ist er „vermutet“, nicht „belegt“.
+Das Repo enthält nur erfundene Testdaten. Kannst du die ZIP-Datei nicht öffnen
 oder siehst du nur Dateinamen statt ihres Inhalts, antworte nur mit „ZIP-Datei nicht lesbar“.
 Antworte auf Deutsch.
 ```
