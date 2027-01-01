@@ -871,3 +871,18 @@ def test_451_lg5_vor_387_ohne_teilnahmekreis_veroeffentlicht_warnt_bis_zum_ende(
     assert warnings_in(tile_for(org.wanda, pfingstlager)) == [EMPTY_WARNING]
     at(monkeypatch, 2028, 6, 6, 0, 0)
     assert warnings_in(tile_for(org.wanda, pfingstlager)) == []
+
+
+@pytest.mark.rechtematrix("TK-04")
+def test_451_offener_dialog_mit_der_geloeschten_sippe_speichert_nichts(org, pfingstlager, sippe_leer):
+    """Letzter Punkt unter „Was bleibt unverändert?“ (Befund 1 der unabhängigen Prüfung): Wandas Dialog ist noch offen,
+    während Max die schon gewählte Sippe löscht; auch neben einer erlaubten Auswahl wird nichts gespeichert."""
+    published(give_parts(pfingstlager, token(sippe_leer)))
+    opened_version = version_of(pfingstlager)
+    emergency_delete(sippe_leer)
+    for chosen_parts in ([token(sippe_leer)], [token(sippe_leer), token(org.walhall)]):
+        response = choose(client_for(org.wanda), dialog_address(pfingstlager), pfingstlager, *chosen_parts,
+                          version=opened_version, bestaetigt="1")
+        assert response.status_code == 200
+        assert NOT_POSSIBLE in notes_in(_tree(response))
+        assert parts_of(pfingstlager) == set()
