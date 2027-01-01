@@ -196,6 +196,10 @@ AUDIENCE_STEP_TEXT = gettext_lazy("Wer die Veranstaltung sehen und sich anmelden
 AUDIENCE_TILE_TEXT = gettext_lazy("Sieht die Einladung und darf sich anmelden.")
 AUDIENCE_NOT_SET = gettext_lazy("Noch nicht festgelegt")
 AUDIENCE_NEEDED = gettext_lazy("Zum Veröffentlichen nötig.")
+# Warnung in der Kachel, solange eine veröffentlichte, nicht beendete Veranstaltung keinen Teilnahmekreis hat (#451).
+AUDIENCE_EMPTY_TITLE = gettext_lazy("Der Teilnahmekreis ist leer.")
+AUDIENCE_EMPTY_TEXT = gettext_lazy("Die Veranstaltung ist veröffentlicht, richtet sich aber an niemanden. Lege den "
+                                   "Teilnahmekreis neu fest.")
 AUDIENCE_INTRO = gettext_lazy("Wähle, wer die Veranstaltung sehen und sich anmelden darf. Eine Organisation schließt "
                               "alle Organisationen darunter ein.")
 AUDIENCE_ALL = gettext_lazy("Alle")

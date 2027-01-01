@@ -76,6 +76,23 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2027-01-01 · Leerer Teilnahmekreis: Löschen geht immer, die Leitung bekommt eine Warnung (#451)
+
+**Entscheidung** (Sebastian, 01.01.2027, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/451#issuecomment-8283870571); maßgeblich sind Text und [Szenarien](https://github.com/sebivtt/dpv-participant-management/issues/451#issuecomment-8283870281) von #451):
+
+1. **Der Teilnahmekreis verhindert das Löschen nie.** Wird eine Organisation gelöscht, fällt sie aus jedem Teilnahmekreis heraus. Eine veröffentlichte Veranstaltung bleibt veröffentlicht, auch wenn ihr Teilnahmekreis dadurch leer wird.
+2. **Warnung statt Ablehnung:** Ist eine Veranstaltung veröffentlicht, nicht beendet und ihr Teilnahmekreis leer, sehen ihre Leitungen in der Kachel „Teilnahmekreis“ eine Warnmeldung. Es zählen nur diese drei Bedingungen, nicht der Grund; die Warnung erscheint auch bei Veranstaltungen, die vor #387 ohne Teilnahmekreis veröffentlicht wurden.
+3. **Überall gleich:** Dieselbe Regel gilt, wenn ein Kreis aufgelöst wird (#382, #388) und wenn Leitungen eine Organisation löschen (#108). Das klärt den Satz „was dann gilt, klärt #108“ im Eintrag vom 28.11.2026 (#387), „Technische Wahl“, Nr. 1.
+4. **Der Befehl `emergency_delete`** bleibt, wie er ist, und nennt betroffene Veranstaltungen nicht.
+
+**Begründung:** Eine Gruppe muss sich löschen lassen, auch wenn eine Veranstaltung sie einlädt. Sonst könnte eine alte Veranstaltung, an der niemand mehr etwas ändert, das Löschen auf Dauer blockieren. Die KI hatte zuerst empfohlen, das Löschen abzulehnen, und das zurückgezogen.
+
+**Technische Wahl** (KI): Die Warnung wird bei jedem Aufruf aus Zustand und Bausteinen berechnet (`Event.lacks_audience()`), nicht gespeichert. So gilt sie ohne Zutun für jeden späteren Weg, auf dem ein Teilnahmekreis leer wird, und verschwindet von selbst. Sie steht direkt unter der Überschrift der Kachel, über dem Satz und „Noch nicht festgelegt“.
+
+**Umsetzung:** `events/models.py` (`Event.lacks_audience()`), `events/texts.py`, `core/views.py` (`audience_tile()`), `core/templates/core/_teilnahmekreis.html`, `docs/rechtematrix.md` (TK-04), `docs/gestaltung.md`, `tests/test_teilnahmekreis.py`.
+
+---
+
 ## 2027-01-01 · Nachtläufe: geklärte Issues über Nacht umsetzen, morgens übernehmen (#479)
 
 **Entscheidung** (Sebastian in der Klärung von #479 am 01.01.2027, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/479#issuecomment-8283501415); maßgeblich ist der Text des Issues). Der Ablauf steht im Skill `phase-steuern`, Abschnitt 6:

@@ -1184,6 +1184,7 @@ def _event_page(request: HttpRequest, entry, dialog: dict | None = None) -> Http
     } for registration in request.rights.event_registrations(entry)]
     now = timezone.now()
     state = entry.status_at(now)
+    parts = request.rights.audience_of(entry)
     return render(request, "core/veranstaltung.html", {
         "event": entry,
         "head_line": with_location(period(entry), entry, address=True),
@@ -1201,8 +1202,8 @@ def _event_page(request: HttpRequest, entry, dialog: dict | None = None) -> Http
         "signup_edit": event_texts.SIGNUP_EDIT,
         "signup_href": reverse("event_edit_deadlines", args=[entry.key]),
         "timeline": deadline_timeline(entry, timezone.localtime(now).date()),
-        "audience": audience_tile(request.rights.audience_of(entry), reverse("event_edit_audience", args=[entry.key]),
-                                  event_texts.AUDIENCE_CHANGE, published=entry.published),
+        "audience": audience_tile(parts, reverse("event_edit_audience", args=[entry.key]), event_texts.AUDIENCE_CHANGE,
+                                  published=entry.published, warn=entry.lacks_audience(now, parts)),
         "registrations": registrations,
         "registrations_title": event_texts.REGISTRATIONS,
         "no_registrations": event_texts.NO_REGISTRATIONS,
@@ -1471,12 +1472,13 @@ def audience_marks(parts, options: AudienceOptions | None = None) -> list[dict]:
     return [audience_mark(part, options) for part in sorted(parts, key=key)]
 
 
-def audience_tile(parts, edit_href: str, edit_label, published: bool = False) -> dict:
+def audience_tile(parts, edit_href: str, edit_label, published: bool = False, warn: bool = False) -> dict:
     """Was die Kachel „Teilnahmekreis“ (Leitungsseite, Zusammenfassung) zeigt: Marken ohne × oder „Noch nicht festgelegt“
     mit „Zum Veröffentlichen nötig.“ (Zielbild, Ansicht 5; TG1, TG2); den Satz nicht bei einer Veranstaltung, die schon
-    vor #387 veröffentlicht war (Befund G3)."""
+    vor #387 veröffentlicht war (Befund G3). Mit `warn` steht darüber die Warnung, dass er leer ist (#451)."""
+    warning = {"title": event_texts.AUDIENCE_EMPTY_TITLE, "text": event_texts.AUDIENCE_EMPTY_TEXT} if warn else None
     return {"title": event_texts.AUDIENCE, "heading_id": "h-teilnahmekreis", "anchor": AUDIENCE_ID,
-            "edit_href": edit_href, "edit_label": edit_label,
+            "edit_href": edit_href, "edit_label": edit_label, "warning": warning,
             "field": {"sentence": event_texts.AUDIENCE_TILE_TEXT, "parts": audience_marks(parts),
                       "empty": event_texts.AUDIENCE_NOT_SET, "needed": "" if published else event_texts.AUDIENCE_NEEDED}}
 

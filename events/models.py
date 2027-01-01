@@ -173,6 +173,14 @@ class Event(PostalAddress):
         """Der Zustand jetzt, nach der Uhr des Servers (`status_at()`)."""
         return self.status_at(timezone.now())
 
+    def lacks_audience(self, now: datetime, parts) -> bool:
+        """Fehlt ihr zum Zeitpunkt `now` der Teilnahmekreis, obwohl sie veröffentlicht und nicht beendet ist (#451)?
+
+        `parts` sind die Bausteine ihres Teilnahmekreises. Es zählt nur, dass er leer ist, nicht warum: gelöschte
+        Organisation, aufgelöster Kreis (#388) oder vor #387 veröffentlicht. Ein Entwurf braucht noch keinen.
+        """
+        return not parts and self.status_at(now) not in (self.Status.DRAFT, self.Status.ENDED)
+
     def starts_before(self, now: datetime) -> bool:
         """Liegt der Beginn vor dem Tag von `now`? Dann lässt sie sich nicht veröffentlichen (VER-03, Frage 2).
 
@@ -211,7 +219,8 @@ class AudiencePart(models.Model):
     Frage 1); eine Rolle gilt im ganzen Verband (Frage 3); „Alle“ heißt alle mit Zuordnung (BER-03). Wer welchen
     Baustein hinzufügen darf, prüft die Rechteprüfung (`Rights.edit_audience()`); die Datenbank hält nur fest, dass
     jeder Baustein genau zu seiner Art passt und je Veranstaltung nur einmal vorkommt. Wird eine Organisation gelöscht,
-    fällt ihr Baustein mit ihr weg; was dann gilt, klärt #108.
+    fällt ihr Baustein mit ihr weg; das verhindert das Löschen nie. Wird der Teilnahmekreis dadurch leer, bleibt die
+    Veranstaltung veröffentlicht, und ihre Leitung sieht bis zum Ende eine Warnung (#451, `Event.lacks_audience()`).
     """
 
     class Kind(models.TextChoices):

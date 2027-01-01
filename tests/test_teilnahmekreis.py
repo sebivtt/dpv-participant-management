@@ -10,9 +10,11 @@ Falken), Finn (Mitglied Sippe Falken), Zora (Mitglied Stamm Zugvögel), Bruno (B
 Walhall und Zugvögel gehören zu Boreas, Stamm Leuchtturm zu Mosaik. Alle Namen sind erfunden.
 """
 
+import io
 from datetime import date
 
 import pytest
+from django.core.management import call_command
 
 from events.models import AudiencePart, Event
 from roles.models import Role
@@ -747,3 +749,140 @@ def test_die_auswahl_waechst_nicht_mit_den_abfragen(org, pfingstlager, django_as
     give_parts(pfingstlager, token(org.walhall))
     with django_assert_max_num_queries(25):
         assert client.get(dialog_address(pfingstlager)).status_code == 200
+
+
+# ---------- Leerer Teilnahmekreis nach dem Veröffentlichen (#451) ----------
+#
+# Die Kennungen L1 bis L3 und LG1 bis LG5 verweisen auf die Szenarien vom 01.01.2027
+# (https://github.com/sebivtt/dpv-participant-management/issues/451#issuecomment-8283870281).
+
+EMPTY_WARNING = ["Der Teilnahmekreis ist leer.",
+                 "Die Veranstaltung ist veröffentlicht, richtet sich aber an niemanden. Lege den Teilnahmekreis neu fest."]
+
+
+@pytest.fixture
+def sippe_leer(org):
+    """„Sippe Leer“: eine Gruppe ohne Personen im Stamm Walhall."""
+    from tests.test_rollen import unit as new_unit
+    from units.models import Unit
+
+    return new_unit(Unit.Kind.GROUP, "Sippe Leer", org.walhall)
+
+
+def emergency_delete(unit) -> None:
+    """Max löscht die Organisation mit dem Befehl auf dem Server (#92)."""
+    from units.models import Unit
+
+    call_command("emergency_delete", unit.key, stdout=io.StringIO())
+    assert not Unit.objects.filter(pk=unit.pk).exists()
+
+
+def tile_for(user, entry):
+    """Die Kachel „Teilnahmekreis“ auf der Leitungsseite, wie `user` sie sieht."""
+    return tile(_tree(client_for(user).get(event_address(entry))))
+
+
+def warnings_in(element) -> list[list[str]]:
+    """Die Warnmeldungen in der Kachel, je fetter erster Satz und Rest."""
+    found = []
+    for box in _all(element, lambda e: {"a-meldung", "ist-warnung"} <= set(_classes(e))):
+        title = _visible_text(_one(_by_tag(box, "strong")))
+        found.append([title, _visible_text(box).split(title, 1)[1].strip()])
+    return found
+
+
+@pytest.mark.rechtematrix("TK-04")
+def test_451_l1_nach_dem_notfall_loeschen_warnt_die_kachel_und_die_veranstaltung_bleibt_veroeffentlicht(
+        org, pfingstlager, sippe_leer):
+    published(give_parts(pfingstlager, token(sippe_leer)))
+    assert warnings_in(tile_for(org.wanda, pfingstlager)) == []
+
+    emergency_delete(sippe_leer)
+
+    pfingstlager.refresh_from_db()
+    assert pfingstlager.published is True
+    found = tile_for(org.wanda, pfingstlager)
+    assert marks(found) == []
+    assert NOT_SET in _visible_text(found)
+    assert warnings_in(found) == [EMPTY_WARNING]
+
+
+@pytest.mark.rechtematrix("TK-04")
+def test_451_l2_fiete_als_mitleitung_sieht_dieselbe_warnung(org, pfingstlager, sippe_leer):
+    pfingstlager.leads.add(org.fiete)
+    published(give_parts(pfingstlager, token(sippe_leer)))
+    emergency_delete(sippe_leer)
+    assert warnings_in(tile_for(org.fiete, pfingstlager)) == [EMPTY_WARNING]
+
+
+@pytest.mark.rechtematrix("TK-04")
+def test_451_l3_mit_neuem_teilnahmekreis_ist_die_warnung_weg(org, pfingstlager, sippe_leer):
+    published(give_parts(pfingstlager, token(sippe_leer)))
+    emergency_delete(sippe_leer)
+    assert warnings_in(tile_for(org.wanda, pfingstlager)) == [EMPTY_WARNING]
+    client = client_for(org.wanda)
+
+    asked = choose(client, dialog_address(pfingstlager), pfingstlager, token(org.walhall))
+    assert dialog_text(asked)[0] == "Teilnahmekreis jetzt ändern?"
+    saved = choose(client, dialog_address(pfingstlager), pfingstlager, token(org.walhall), bestaetigt="1")
+    assert saved.status_code == 302
+
+    found = tile_for(org.wanda, pfingstlager)
+    assert marks(found) == ["Stamm Walhall"]
+    assert warnings_in(found) == []
+
+
+def test_451_lg1_bleibt_eine_andere_auswahl_gibt_es_keine_warnung(org, pfingstlager, sippe_leer):
+    published(give_parts(pfingstlager, token(sippe_leer), token(org.falken)))
+    emergency_delete(sippe_leer)
+    found = tile_for(org.wanda, pfingstlager)
+    assert marks(found) == ["Sippe Falken Stamm Walhall"]
+    assert warnings_in(found) == []
+
+
+def test_451_lg2_ein_entwurf_bleibt_wie_bisher_ohne_warnung(org, pfingstlager, sippe_leer):
+    give_parts(pfingstlager, token(sippe_leer))
+    emergency_delete(sippe_leer)
+    found = tile_for(org.wanda, pfingstlager)
+    assert _visible_text(found).endswith("Noch nicht festgelegt Zum Veröffentlichen nötig.")
+    assert warnings_in(found) == []
+
+
+def test_451_lg3_waehrend_die_veranstaltung_laeuft_erscheint_die_warnung(org, pfingstlager, sippe_leer, monkeypatch):
+    published(give_parts(pfingstlager, token(sippe_leer)))
+    at(monkeypatch, 2028, 6, 3)
+    emergency_delete(sippe_leer)
+    assert warnings_in(tile_for(org.wanda, pfingstlager)) == [EMPTY_WARNING]
+
+
+def test_451_lg4_nach_dem_ende_laesst_sich_loeschen_und_es_gibt_keine_warnung(org, pfingstlager, sippe_leer, monkeypatch):
+    published(give_parts(pfingstlager, token(sippe_leer)))
+    at(monkeypatch, 2028, 6, 6)
+    emergency_delete(sippe_leer)
+    found = tile_for(org.wanda, pfingstlager)
+    assert _visible_text(found).endswith(NOT_SET)
+    assert warnings_in(found) == []
+
+
+def test_451_lg5_vor_387_ohne_teilnahmekreis_veroeffentlicht_warnt_bis_zum_ende(org, pfingstlager, monkeypatch):
+    published(pfingstlager)
+    assert warnings_in(tile_for(org.wanda, pfingstlager)) == [EMPTY_WARNING]
+    at(monkeypatch, 2028, 6, 5, 23, 59)
+    assert warnings_in(tile_for(org.wanda, pfingstlager)) == [EMPTY_WARNING]
+    at(monkeypatch, 2028, 6, 6, 0, 0)
+    assert warnings_in(tile_for(org.wanda, pfingstlager)) == []
+
+
+@pytest.mark.rechtematrix("TK-04")
+def test_451_offener_dialog_mit_der_geloeschten_sippe_speichert_nichts(org, pfingstlager, sippe_leer):
+    """Letzter Punkt unter „Was bleibt unverändert?“ (Befund 1 der unabhängigen Prüfung): Wandas Dialog ist noch offen,
+    während Max die schon gewählte Sippe löscht; auch neben einer erlaubten Auswahl wird nichts gespeichert."""
+    published(give_parts(pfingstlager, token(sippe_leer)))
+    opened_version = version_of(pfingstlager)
+    emergency_delete(sippe_leer)
+    for chosen_parts in ([token(sippe_leer)], [token(sippe_leer), token(org.walhall)]):
+        response = choose(client_for(org.wanda), dialog_address(pfingstlager), pfingstlager, *chosen_parts,
+                          version=opened_version, bestaetigt="1")
+        assert response.status_code == 200
+        assert NOT_POSSIBLE in notes_in(_tree(response))
+        assert parts_of(pfingstlager) == set()
