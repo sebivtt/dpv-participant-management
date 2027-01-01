@@ -3,7 +3,7 @@
 Die Regeln dürfen umformuliert und verschoben werden, ohne dass ein Test angepasst werden muss.
 Deshalb vergleichen diese Tests keine einzelnen Sätze (bis #262 taten sie es, siehe
 `docs/entscheidungen.md`, 05.11.2026). Sie prüfen stattdessen, dass Verweise auf Dateien, Abschnitte
-und Entscheidungen ins Ziel treffen und dass keine der 43 Kernregeln samt Kennung `<!-- Rnn -->`
+und Entscheidungen ins Ziel treffen und dass keine der Kernregeln samt Kennung `<!-- Rnn -->`
 still verschwindet (die fünf Tests am Ende). Dazu kommen wenige Prüfungen von Form und Aufbau: dass
 jeder Skill auf CLAUDE.md verweist, statt Regeln zu wiederholen (ein Ort je Angabe, #169), die
 Überschriften der Skills und die Felder der Vorlagen, und dass es jede Musterdatei für neue Seiten
@@ -138,7 +138,7 @@ def test_phase_steuern_hat_die_handgriffe_fuer_die_ganze_phase():
     headings = " ".join(re.findall(r"^## (.+)$", text, flags=re.MULTILINE))
 
     assert "name: phase-steuern" in text
-    for step in ["Phasenstart", "Aufträge", "Phasen-Issue pflegen", "Übergabe", "Abschluss"]:
+    for step in ["Phasenstart", "Aufträge", "Phasen-Issue pflegen", "Übergabe", "Abschluss", "Nachtläufe"]:
         assert step in headings, step
     assert "phase.yml" in text
 
@@ -526,6 +526,10 @@ KENNUNGEN = {
     "R42": "Aufräumen: bestehende Tests bleiben unverändert",  # #247
     "R43": "Aufräumen: ein Unter-Issue je Bereich",  # #247
     "R44": "Rückblick zählt die Regel- und Doku-Dateien",  # #269
+    "R45": "Nachts nur Issues von Sebastians Liste",  # #479
+    "R46": "Probezeit: nachts nichts Heikles und nichts Aufbauendes",  # #479
+    "R47": "Nachts anhalten und ins Issue schreiben statt fragen",  # #479
+    "R48": "Morgens einzeln übernehmen, dazwischen aktualisieren",  # #479
 }
 
 
