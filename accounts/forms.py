@@ -40,6 +40,7 @@ class ScoutNameForm(forms.Form):
     )
 
     def clean_scout_name(self) -> str:
+        """Entfernt erst die Leerzeichen am Rand, dann zählt die Länge; leer heißt „kein Fahrtenname“."""
         value = trimmed(self.cleaned_data["scout_name"])
         if len(value) > SCOUT_NAME_MAX_LENGTH:
             raise forms.ValidationError(texts.SCOUT_NAME_TOO_LONG, code="max_length")

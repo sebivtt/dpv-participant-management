@@ -145,10 +145,12 @@ class Command(BaseCommand):
     help = "Erfundene Testdaten anlegen; leert dafür die Datenbank bis auf die Konten. Nur lokal und in der Testumgebung."
 
     def add_arguments(self, parser):
+        """Ein Schalter: `--mass-data` legt zusätzlich viele Einträge für den Leistungstest an."""
         parser.add_argument("--mass-data", action="store_true",
                             help="Zusätzlich die Massendaten für den Leistungstest anlegen (#104).")
 
     def handle(self, *args, **options):
+        """Leert und füllt die Datenbank in einem Schritt: Scheitert etwas, bleibt alles, wie es war. Admins behalten ihr Recht."""
         local = _allowed_environment()
         realm = _realm() if local else {}
         notes = []

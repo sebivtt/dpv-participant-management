@@ -30,11 +30,13 @@ class Command(BaseCommand):
     help = "Verbandsleitung benennen (grant BENUTZERNAME) oder entfernen (revoke BENUTZERNAME)."
 
     def add_arguments(self, parser):
+        """Zwei Aktionen, `grant` und `revoke`, je mit dem Benutzernamen; ohne Aktion bricht der Befehl ab."""
         actions = parser.add_subparsers(dest="action", required=True)
         actions.add_parser("grant", help="Verbandsleitung benennen").add_argument("username")
         actions.add_parser("revoke", help="Verbandsleitung entfernen").add_argument("username")
 
     def handle(self, *args, action: str, username: str, **options):
+        """Führt die Aktion aus; den Verband muss es schon geben. Ein zweites Benennen ändert nichts."""
         user = get_user_model().objects.filter(username=username.strip()).first()
         if user is None:
             raise CommandError(texts.UNKNOWN_USERNAME)

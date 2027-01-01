@@ -2880,6 +2880,7 @@ class RightsMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        """Hängt die Rechte an die Anfrage; ob ein abgelaufener Support-Zugang woanders hinführt, sagt `_after_expiry()`."""
         request.rights = SimpleLazyObject(lambda: Rights(getattr(request, "user", None)))
         after_expiry = self._after_expiry(request)
         if after_expiry is not None:

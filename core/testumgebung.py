@@ -23,6 +23,7 @@ class NoIndexMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
+        """Ergänzt in der Testumgebung die Kopfzeile für Suchmaschinen; im Betrieb bleibt die Antwort, wie sie ist."""
         response = self.get_response(request)
         if settings.TEST_ENVIRONMENT:
             response["X-Robots-Tag"] = "noindex, nofollow"

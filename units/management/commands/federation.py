@@ -19,11 +19,13 @@ class Command(BaseCommand):
     help = "Legt den Verband an (create NAME) oder benennt ihn um (rename NEUER_NAME)."
 
     def add_arguments(self, parser):
+        """Zwei Aktionen, `create` und `rename`, je mit dem Namen; den bisherigen Namen braucht es nicht, es gibt nur einen Verband."""
         actions = parser.add_subparsers(dest="action", required=True)
         actions.add_parser("create", help="Verband anlegen").add_argument("name")
         actions.add_parser("rename", help="Verband umbenennen").add_argument("name")
 
     def handle(self, *args, action: str, name: str, **options):
+        """Führt die Aktion aus; einen zweiten Verband lehnt schon das Speichern ab, der Befehl nennt dann den Grund."""
         with refuse_with_reason():
             if action == "create":
                 unit = Unit(kind=Kind.FEDERATION, name=name)

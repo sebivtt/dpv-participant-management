@@ -26,6 +26,7 @@ class Command(BaseCommand):
     help = "Bünde anlegen (create), umbenennen (rename), „hat Ringe“ einschalten (rings) und auflisten (list)."
 
     def add_arguments(self, parser):
+        """Je Aktion eigene Angaben; `rings` kennt nur `on`, weil sich „hat Ringe“ hier nicht ausschalten lässt."""
         actions = parser.add_subparsers(dest="action", required=True)
         create = actions.add_parser("create", help="Bund anlegen")
         create.add_argument("name")
@@ -39,6 +40,7 @@ class Command(BaseCommand):
         actions.add_parser("list", help="Verband und Bünde anzeigen")
 
     def handle(self, *args, action: str, **options):
+        """Ruft die Methode zur Aktion auf, etwa `_create()`; lehnt das Speichern ab, nennt der Befehl nur den Grund."""
         with refuse_with_reason():
             getattr(self, f"_{action}")(**options)
 

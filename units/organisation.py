@@ -208,6 +208,7 @@ class Hit:
 
     @property
     def initial(self) -> str:
+        """Der Buchstabe im runden Zeichen neben dem Namen, immer groß."""
         return self.name[:1].upper()
 
     @property
@@ -286,6 +287,7 @@ class Organisation:
     # Bausteine
 
     def access(self, unit: Unit) -> str | None:
+        """Wie weit die Person diese Organisation sieht, oder None; die Regeln stehen in `Rights.unit_access()`."""
         return self.rights.unit_access(unit)
 
     def href(self, unit: Unit) -> str | None:
@@ -1123,9 +1125,11 @@ class Federation:
                 if kind == RoleKind.ASSOCIATION_LEAD for entry in entries]
 
     def federation_leads(self) -> list[Lead]:
+        """Die Verbandsleitungen, nach Nachnamen; leer, solange es keinen Verband gibt."""
         return self._people(RoleKind.FEDERATION_LEAD, self.federation)
 
     def team(self) -> list[Lead]:
+        """Das DPV-Veranstaltungsteam, nach Nachnamen; die eigene Rolle kann jede Person dort selbst abgeben."""
         return self._people(RoleKind.EVENT_TEAM, self.federation)
 
     def associations(self) -> list[Association]:

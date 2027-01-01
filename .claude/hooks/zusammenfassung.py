@@ -16,6 +16,7 @@ HINWEIS = "Claude Code hat das Gespräch zusammengefasst. Weiter nach `CLAUDE.md
 
 
 def main():
+    """Gibt nach einer automatischen Zusammenfassung den Verweis aus; sonst und bei kaputter Eingabe nichts."""
     # Kaputte Eingabe darf nie eine Sitzung stören: dann keine Ausgabe, Exit 0.
     with contextlib.suppress(Exception):
         daten = json.load(sys.stdin)

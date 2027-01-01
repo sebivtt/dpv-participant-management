@@ -35,9 +35,11 @@ class Command(BaseCommand):
     help = "Leere Organisation im Notfall löschen (KENNUNG aus der Adresse ihrer Seite)."
 
     def add_arguments(self, parser):
+        """Nur die Kennung, kein Name: Namen können doppelt vorkommen, die Kennung ist eindeutig."""
         parser.add_argument("key")
 
     def handle(self, *args, key: str, **options):
+        """Löscht unter Sperre und mit Eintrag im Protokoll; ist die Organisation nicht leer, bleibt beides aus."""
         key = key.strip()
         if not is_key(key) or not Unit.objects.filter(key=key).exists():
             raise CommandError(texts.EMERGENCY_UNKNOWN)
