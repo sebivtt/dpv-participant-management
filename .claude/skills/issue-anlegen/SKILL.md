@@ -15,7 +15,7 @@ Gesprochen wird mit Sebastian nach `CLAUDE.md`, „Zusammenarbeit mit Sebastian�
 - **Anforderung** (Label `enhancement`): Das Tool soll etwas können, was bisher nicht vorgesehen ist. Vorlage `.github/ISSUE_TEMPLATE/anforderung.yml`.
 - **Befund aus einem externen Review** (Label `review-befund`): nur nach `docs/review-leitfaden.md`, Abschnitt 7, und erst nach Sebastians Einordnung. Vorlage `.github/ISSUE_TEMPLATE/review-befund.yml`; das Review-Issue einer Phase hat die Vorlage `externes-review.yml`.
 - Ein Thema pro Issue. Stecken mehrere Themen in einer Meldung, mehrere Issues vorschlagen.
-- Dazu das Label der Phase und bei Bedarf `vorgemerkt`, nach Abschnitt „Labels“ unten.
+- Dazu das Label der Phase und bei Bedarf `vorgemerkt` und `nachts möglich`, nach Abschnitt „Labels“ unten.
 
 ## 2. Inhalt aufbauen
 
@@ -49,7 +49,7 @@ Erst den fertigen Text Sebastian zeigen und sein Okay abwarten. Dann:
 
 ```bash
 gh api repos/sebivtt/dpv-participant-management/issues \
-  -f title='…' -F body=@<datei.md> -f 'labels[]=bug' -f 'labels[]=P2'   # bzw. enhancement, Phase und ggf. vorgemerkt
+  -f title='…' -F body=@<datei.md> -f 'labels[]=bug' -f 'labels[]=P2'   # bzw. enhancement, Phase und ggf. vorgemerkt, nachts möglich
 ```
 
 Abhängigkeiten über die eingebaute Funktion von GitHub eintragen. Sie braucht die interne `id` des anderen Issues, nicht seine Nummer:
@@ -76,6 +76,12 @@ Wie das Phasen-Issue bearbeitet wird, steht im Skill `phase-steuern`, Abschnitt 
 **Phase:** Jedes Issue trägt das Label der Phase (`P0` bis `P10`), in die es laut `docs/fahrplan.md` voraussichtlich gehört; ist sie unklar, keins. Was beim Klären auf später verschoben oder noch ungeklärt für eine spätere Phase angelegt wird, trägt zusätzlich `vorgemerkt`. Das Phasen-Label ist nur Orientierung, nie ein Filter.
 
 **Auf später verschoben:** Was beim Klären auf später verschoben wird, bekommt ein eigenes Issue mit `vorgemerkt` und Verweis auf das Protokoll, aus dem es stammt. Ein Vermerk nur unter „Nicht Teil dieser Anforderung“ geht verloren, sobald das Issue geschlossen ist.
+
+**Für die Nacht geeignet:** `nachts möglich` sagt, dass sich ein Issue seiner Art nach für einen Nachtlauf eignet. Was sich eignet, steht nur im Skill `phase-steuern`, Abschnitt 6 („Abends“: Vorschau und „heikel“).
+
+- Ob das Issue gerade auf ein anderes wartet, zählt dafür nicht; das zeigen die Abhängigkeiten auf GitHub.
+- Das Label heißt nur „geeignet“; es ersetzt weder `geklärt` noch Sebastians Freigabe am Abend. <!-- R49 -->
+- Ein ungeklärtes Issue trägt es nur als Vermutung: Beim Anlegen setzt es die KI, wenn die Eignung absehbar ist. Verbindlich ist es erst zusammen mit `geklärt`; am Ende jeder Klärung wird es geprüft (Skill `grill-me`, Abschnitt 9).
 
 ## 6. Abschluss
 

@@ -66,7 +66,7 @@ Diese Themen immer durchgehen und nur auslassen, was offensichtlich nicht zutrif
 
 ## 4. Zusammenfassen und bestätigen lassen
 
-Alle Entscheidungen kurz als Liste zeigen und fragen, ob das so stimmt. Erst nach Sebastians Bestätigung weiter.
+Alle Entscheidungen kurz als Liste zeigen und fragen, ob das so stimmt. Die Liste nennt auch, ob das Label `nachts möglich` passt (Abschnitt 9), mit Grund. Erst nach Sebastians Bestätigung weiter.
 
 ## 5. Szenarien
 
@@ -114,7 +114,7 @@ Aufteilen, wenn mindestens eines zutrifft:
 
 Begleitende Doku oder kleine Folgearbeit, die im selben Pull Request erledigt werden soll, kommt in den Text desselben Issues, nicht in ein eigenes; die Prüfung „PR-Angaben“ lässt nur ein „Closes“ zu.
 
-Jeder Teil muss für sich umsetzbar sein, einen eigenen Test bekommen und etwas liefern, das Sebastian ausprobieren kann. Den Vorschlag (Teile, Reihenfolge, Begründung) Sebastian zeigen und sein Okay abwarten. Dann:
+Jeder Teil muss für sich umsetzbar sein, einen eigenen Test bekommen und etwas liefern, das Sebastian ausprobieren kann. Den Vorschlag (Teile, Reihenfolge, Begründung, je Teil `nachts möglich` oder nicht mit Grund) Sebastian zeigen und sein Okay abwarten. Dann:
 - jeden Teil als eigenes Issue nach Vorlage anlegen, mit den Kriterien, die zu ihm gehören,
 - die Teile als Unter-Issues an das ursprüngliche Issue hängen, das damit zum Sammel-Issue wird,
 - eine technisch nötige Reihenfolge als „blockiert durch“ eintragen, jede andere nur im Phasen-Issue (`CLAUDE.md`, „Ein Ort je Angabe“).
@@ -128,6 +128,13 @@ gh api repos/sebivtt/dpv-participant-management/issues/<sammel>/sub_issues -F su
 
 ## 9. Freigeben
 
+Am Ende jeder Klärung, auch in der Kurzform, prüft die KI, ob das Label `nachts möglich` passt (Bedeutung: Skill `issue-anlegen`, Abschnitt „Labels“), und setzt es oder nimmt es ab, bei einer Aufteilung an jedem Unter-Issue. <!-- R50 -->
+
+```bash
+gh issue edit <nummer> --add-label "nachts möglich"      # passt
+gh issue edit <nummer> --remove-label "nachts möglich"   # passt nicht
+```
+
 Ist alles geklärt, bittet die KI Sebastian, das Label `geklärt` selbst zu setzen, und schickt den Link zum Issue (bei einer Aufteilung zu jedem Unter-Issue; das Sammel-Issue selbst wird nicht umgesetzt). Vorher muss im Issue der Kommentar „Szenarien (Datum)“ stehen, oder das Issue hält fest, dass es keine Szenarien braucht, und zwar als Zeile „Szenarien: keine.“ mit dem Grund im Text des Issues (diese Form liest die Prüfung „PR-Angaben“). Braucht es ein Zielbild, müssen auch Zielbild und Nachklärung im Issue stehen (Abschnitt 6). Danach prüft die KI auf GitHub, ob das Label da ist.
 
 ## Kurzform
@@ -136,7 +143,7 @@ Für Issues mit höchstens einem neuen Punkt oder ohne fachliches Verhalten. Die
 
 - **Lesen** (Abschnitt 1) nur das Issue samt Kommentaren, seine eingetragenen Abhängigkeiten und die betroffenen Dateien, nicht alle offenen Issues und nicht die ganze Doku.
 - **Themen** (Abschnitt 2) nur, soweit sie zutreffen.
-- **Unverändert bleiben:** Fragen einzeln (Abschnitt 3), Zusammenfassung (Abschnitt 4), Szenarien, wenn nötig (Abschnitt 5), Entwurf und Zielbild, wenn nötig (Abschnitt 6), Protokoll (Abschnitt 7) und die Freigabe durch Sebastian (Abschnitt 9).
+- **Unverändert bleiben:** Fragen einzeln (Abschnitt 3), Zusammenfassung (Abschnitt 4), Szenarien, wenn nötig (Abschnitt 5), Entwurf und Zielbild, wenn nötig (Abschnitt 6), Protokoll (Abschnitt 7), das Label `nachts möglich` und die Freigabe durch Sebastian (Abschnitt 9).
 
 ## Danach
 
