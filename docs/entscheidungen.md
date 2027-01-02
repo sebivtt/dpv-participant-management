@@ -77,6 +77,19 @@ Nur Themen, bei denen ein Eintrag einen älteren ganz oder teilweise ersetzt, je
 
 ---
 
+## 2027-01-01 · Code-Prüfung meldet fehlende Kurzbeschreibungen, `print()` auch in Verwaltungsbefehlen (#474)
+
+**Entscheidung** (KI, technisch; in der Klärung von #328 am 30.12.2026 genannt, [#474](https://github.com/sebivtt/dpv-participant-management/issues/474)):
+
+1. **Kurzbeschreibungen:** `ruff` meldet öffentliche Klassen, Methoden und Funktionen ohne Kurzbeschreibung (D101 bis D103), auch in den Prüfskripten unter `.github/` und `.claude/`. Ausgenommen sind Tests und Migrationen.
+2. **`print()`:** Die Ausnahme für Verwaltungsbefehle entfällt, weil kein Befehl sie nutzt; sie schreiben mit `self.stdout`.
+
+**Begründung:** Fehlende Kurzbeschreibungen und `print()` in Verwaltungsbefehlen fand bisher nur, wer den Code liest; es fehlten 41 Kurzbeschreibungen (36 Methoden, 5 Funktionen).
+
+**Grenzen:** Ob eine Kurzbeschreibung hilft oder nur den Namen wiederholt, sieht `ruff` nicht; das bleibt beim Review.
+
+**Umsetzung:** `ruff.toml`, `CONTRIBUTING.md` (Abschnitt 2), `tests/test_code_pruefung.py`.
+
 ## 2027-01-01 · Label „nachts möglich“ beim Klären, Vorrat für Nacht und Tag (#480)
 
 **Entscheidung** (Sebastian in der Klärung von #480 am 01.01.2027, [Protokoll](https://github.com/sebivtt/dpv-participant-management/issues/480#issuecomment-8283916223); maßgeblich ist der Text des Issues):

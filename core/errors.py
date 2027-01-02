@@ -182,6 +182,7 @@ class ClientErrorLogMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
+        """Schreibt zu den Antworten aus `MESSAGES` eine Zeile, mit dem Muster statt der echten Adresse; ändert die Antwort nie."""
         response = self.get_response(request)
         message = self.MESSAGES.get(response.status_code)
         if message:

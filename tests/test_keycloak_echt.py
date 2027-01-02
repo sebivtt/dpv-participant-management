@@ -148,8 +148,32 @@ def test_nach_abgelaufener_sitzung_fragt_keycloak_beim_abmelden_einmal_nach(clie
     assert 'name="confirmLogout"' in keycloak_logout.text, keycloak_logout.text[:2000]
 
 
-def test_registrierung_bei_keycloak_und_danach_sofort_angemeldet(client, browser):
+@pytest.fixture
+def new_name():
+    """Ein zufälliger Benutzername zum Registrieren; sein Konto verschwindet danach aus Keycloak, auch wenn der Test scheitert (#474).
+
+    Gesucht wird genau dieser Name, also nie ein anderes Konto. Scheitert der Test schon vor dem
+    Registrieren, gibt es keins, und es bleibt nichts zu tun.
+    """
+    # Erst hier: tests/test_testrealm_echt.py bindet selbst aus dieser Datei ein.
+    from tests.test_testrealm_echt import KeycloakAdmin
+
+    admin = KeycloakAdmin()
     name = f"neu.{secrets.token_hex(4)}"
+
+    def accounts() -> list[dict]:
+        answer = admin.request("GET", "/dpv/users", params={"username": name, "exact": "true"})
+        assert answer.status_code == 200, answer.text[:500]
+        return answer.json()
+
+    yield name
+    for account in accounts():
+        admin.request("DELETE", f"/dpv/users/{account['id']}")
+    assert accounts() == [], f"Das Konto {name} ist noch in Keycloak"
+
+
+def test_registrierung_bei_keycloak_und_danach_sofort_angemeldet(client, browser, new_name):
+    name = new_name
     page = _open_keycloak(client, browser, auth_params="prompt=create")
     assert page.status_code == 200
     assert 'name="password-confirm"' in page.text, "Keycloak zeigt keine Registrierung"

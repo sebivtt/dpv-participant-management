@@ -138,10 +138,12 @@ def closes_nummer(beschreibung):
 
 
 def ist_test(pfad):
+    """Liegt die Datei in einem Testordner? Ein Test-Commit darf nur solche Dateien ändern."""
     return pfad.startswith(TESTORDNER)
 
 
 def ist_code(pfad):
+    """Zählt die Datei als Code (`CONTRIBUTING.md`, Abschnitt 3)? Auch Prüfskripte und Einstellungen zählen dazu."""
     return not (pfad.startswith(KEIN_CODE) or pfad.endswith(".md"))
 
 
@@ -155,6 +157,7 @@ def ist_abgleich(commit):
 
 
 def aendert_code(commit):
+    """Ändert der Commit selbst Code? Ein Abgleich mit `main` zählt nicht, bei Umbenennungen zählt auch der alte Ort."""
     return not ist_abgleich(commit) and any(ist_code(pfad) for pfad in _pfade(commit))
 
 
@@ -560,6 +563,7 @@ def _ausgeben(zeile):
 
 
 def main(umgebung=None):
+    """Prüft den Pull Request aus der Ereignisdatei von GitHub; 1 heißt, dass etwas fehlt oder er nicht prüfbar ist."""
     umgebung = os.environ if umgebung is None else umgebung
     try:
         nummer = _nummer_aus_ereignis(umgebung["GITHUB_EVENT_PATH"])

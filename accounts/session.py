@@ -100,6 +100,7 @@ class SessionMaxAgeMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
+        """Meldet vor der Seite ab, wenn der Login zu lange her ist; die Anfrage läuft dann ohne Anmeldung weiter."""
         if request.user.is_authenticated and login_too_old(request):
             logout(request)
         return self.get_response(request)

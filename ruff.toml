@@ -15,7 +15,8 @@ select = [
     "E722",   # pauschales "except:"
     "B",      # häufige Fehlerquellen (z. B. veränderliche Standardwerte)
     "C90",    # Komplexität
-    "T20",    # print() im Anwendungscode
+    "T20",    # print(), auch in Verwaltungsbefehlen; die schreiben mit self.stdout (#474)
+    "D101", "D102", "D103", # Kurzbeschreibung fehlt an öffentlicher Klasse, Methode oder Funktion (#474)
     "G",      # keine zusammengebauten Log-Zeilen; der Log-Schutz erkennt Fehler nur als Platzhalter (#75)
     "PLE1205", "PLE1206", # Zahl der Platzhalter passt zu den Werten im Log-Aufruf (#75)
     "S",      # Sicherheit (entspricht dem Werkzeug bandit)
@@ -27,9 +28,7 @@ select = [
 max-complexity = 12
 
 [lint.per-file-ignores]
-# Verwaltungsbefehle geben ihre Ergebnisse bewusst mit print() aus (CONTRIBUTING.md, Abschnitt 2).
-"*/management/commands/*" = ["T20"]
-# Tests prüfen mit assert und übergeben erfundene Passwörter.
-"tests/*" = ["S101", "S106"]
-"rauchtests/*" = ["S101", "S106"]
-"containertests/*" = ["S101", "S106"]
+# Tests prüfen mit assert, übergeben erfundene Passwörter und sagen schon im Namen, was sie prüfen (#474).
+"tests/*" = ["S101", "S106", "D"]
+"rauchtests/*" = ["S101", "S106", "D"]
+"containertests/*" = ["S101", "S106", "D"]

@@ -62,7 +62,9 @@ class KeyConverter:
     regex = KEY_PATTERN
 
     def to_python(self, value: str) -> str:
+        """Gibt die Kennung aus der Adresse unverändert weiter; ob es den Eintrag gibt, klärt erst die Rechteprüfung."""
         return value
 
     def to_url(self, value: str) -> str:
+        """Setzt die Kennung unverändert in eine Adresse ein; passt ihre Form nicht, lehnt Django die Adresse danach ab."""
         return value

@@ -112,6 +112,7 @@ class UnitNameForm(forms.Form):
     )
 
     def clean_name(self) -> str:
+        """Prüft die Länge erst nach dem Entfernen der Leerzeichen am Rand, das Django schon erledigt hat."""
         value = self.cleaned_data["name"]
         if len(value) > UNIT_NAME_MAX_LENGTH:
             raise forms.ValidationError(unit_texts.NAME_TOO_LONG, code="max_length")
@@ -156,12 +157,14 @@ class CircleForm(forms.Form):
     )
 
     def clean_name(self) -> str:
+        """Prüft die Länge erst nach dem Entfernen der Leerzeichen am Rand, das Django schon erledigt hat."""
         value = self.cleaned_data["name"]
         if len(value) > CIRCLE_NAME_MAX_LENGTH:
             raise forms.ValidationError(circle_texts.NAME_TOO_LONG, code="max_length")
         return value
 
     def clean_description(self) -> str:
+        """Zählt einen Zeilenumbruch als ein Zeichen, so wie die Anzeige beim Tippen, und speichert ihn auch so."""
         # Browser schicken Zeilenumbrüche als zwei Zeichen; gezählt und gespeichert wird einer, wie beim Tippen
         # (unabhängige Prüfung, M1).
         value = self.cleaned_data["description"].replace("\r\n", "\n").replace("\r", "\n")
@@ -244,9 +247,11 @@ class ManagedPersonForm(forms.Form):
         return value
 
     def clean_first_name(self) -> str:
+        """Der Vorname nach den Regeln von `_name()`; hier kommt nur der Satz dazu, wenn er zu lang ist."""
         return self._name("first_name", person_texts.FIRST_NAME_TOO_LONG)
 
     def clean_last_name(self) -> str:
+        """Der Nachname nach den Regeln von `_name()`; hier kommt nur der Satz dazu, wenn er zu lang ist."""
         return self._name("last_name", person_texts.LAST_NAME_TOO_LONG)
 
     def clean_birth_date(self) -> date:
@@ -265,6 +270,7 @@ class ManagedPersonForm(forms.Form):
         return value
 
     def clean_scout_name(self) -> str:
+        """Freiwillig, aber mit Höchstlänge; nur Leerzeichen gilt als kein Fahrtenname."""
         value = trimmed(self.cleaned_data["scout_name"])
         if len(value) > SCOUT_NAME_MAX_LENGTH:
             raise forms.ValidationError(person_texts.SCOUT_NAME_TOO_LONG, code="max_length")
@@ -394,6 +400,7 @@ class AddressForm(forms.Form):
     coordinates = forms.CharField(required=False, widget=forms.HiddenInput)
 
     def clean(self) -> dict:
+        """Bereinigt und prüft die Adresse als Ganzes, weil erst das Zusammenspiel zeigt, welche Felder Pflicht sind."""
         cleaned = super().clean()
         if not all(name in cleaned for name in PLACE_PARTS):
             # Ein Feld ist schon falsch (etwa ein Land, das es nicht gibt); der Fehler steht dort.
@@ -556,6 +563,7 @@ class EventForm(AddressForm):
         return cls(initial={"start_time": START_TIME_DEFAULT, "end_time": END_TIME_DEFAULT, "country": GERMANY}, **kwargs)
 
     def clean_name(self) -> str:
+        """Nur Leerzeichen gilt als leer, auch in unsichtbarer Form; gezählt wird ohne die am Rand."""
         value = trimmed(self.cleaned_data["name"])
         if not value:
             raise forms.ValidationError(event_texts.NAME_EMPTY, code="required")
@@ -564,12 +572,15 @@ class EventForm(AddressForm):
         return value
 
     def clean_start_time(self):
+        """Ohne Sekunden, damit der Beginn beim nächsten Speichern nicht als geändert gilt (`_whole_minute()`)."""
         return _whole_minute(self.cleaned_data["start_time"])
 
     def clean_end_time(self):
+        """Ohne Sekunden, aus demselben Grund wie beim Beginn (`_whole_minute()`)."""
         return _whole_minute(self.cleaned_data["end_time"])
 
     def clean_location(self) -> str:
+        """Freiwillig; Leerzeichen am Rand fallen weg, bevor die Länge zählt."""
         value = trimmed(self.cleaned_data["location"])
         if len(value) > LOCATION_MAX_LENGTH:
             raise forms.ValidationError(event_texts.LOCATION_TOO_LONG, code="max_length")
@@ -659,6 +670,7 @@ class InvitationForm(forms.Form):
         self.fields["invitation_text"].widget.attrs["form"] = form_id
 
     def clean_invitation_text(self) -> str:
+        """Gibt nur bereinigten Text zurück; die Höchstzahl gilt für die sichtbaren Zeichen, nicht für die Formatierung."""
         text = invitation.clean(self.cleaned_data.get("invitation_text", ""))
         count = invitation.visible_length(text)
         if count > INVITATION_MAX_LENGTH:
@@ -706,6 +718,7 @@ class DeadlinesForm(forms.Form):
                    form_id=form_id)
 
     def clean(self) -> dict:
+        """Prüft die Fristen gegeneinander und gegen den Beginn, aber erst, wenn kein Datum ungültig ist; leere sind erlaubt."""
         cleaned = super().clean()
         if self.errors:
             return cleaned
