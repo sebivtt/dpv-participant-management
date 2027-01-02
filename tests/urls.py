@@ -4,17 +4,20 @@
 schlägt schon der Import fehl, und die Tests werden rot.
 """
 
+from allauth.socialaccount.models import SocialAccount
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.urls import path
 from django.views.decorators.csrf import csrf_exempt
 
 from access.keys import new_key
 from config.urls import handler500
 from config.urls import urlpatterns as tool_urlpatterns
+from roles.models import RoleChange
 from units.models import Unit
 
 __all__ = ["handler500", "kinds_with_key", "urlpatterns"]
@@ -135,8 +138,8 @@ def without_number(request: HttpRequest) -> HttpResponse:
     )
 
 
-# Eine Seite, die nur bei einem vorhandenen Eintrag etwas Verbotenes tut: Gegenprobe zu den Schutztests mit
-# Kennungen vorhandener Einträge (#326, S5).
+# Seiten, die nur bei einem vorhandenen Eintrag etwas Verbotenes tun: Gegenproben zu den Schutztests mit
+# Kennungen vorhandener Einträge (#326, S5; #476).
 
 
 def kinds_with_key() -> list:
@@ -147,15 +150,42 @@ def kinds_with_key() -> list:
     ]
 
 
+def _require_entry(key: str) -> None:
+    """„Nicht gefunden“, wenn es keinen Eintrag mit dieser Kennung gibt, gleich welcher Art."""
+    if not any(model.objects.filter(key=key).exists() for model in kinds_with_key()):
+        raise Http404
+
+
 def account_for_existing_entry(request: HttpRequest, key: str) -> HttpResponse:
     """Legt ein Konto an, aber nur, wenn es einen Eintrag mit dieser Kennung gibt, gleich welcher Art (EP-09).
 
     Die Antwort ist immer „nicht gefunden“, genau wie bei einer erfundenen Kennung; wer nur die Antworten
     vergleicht, sieht nichts. Auffallen muss das neue Konto in der Datenbank.
     """
-    if any(model.objects.filter(key=key).exists() for model in kinds_with_key()):
-        get_user_model().objects.get_or_create(username=f"gekapert-{key}")
+    _require_entry(key)
+    get_user_model().objects.get_or_create(username=f"gekapert-{key}")
     raise Http404
+
+
+def log_for_one_person(request: HttpRequest, key: str) -> HttpResponse:
+    """Zeigt die Namen aus dem Protokoll der Rollenänderungen, aber nur Max und nur beim Lesen (PR-01, #476).
+
+    Alle anderen und jedes Formular bekommen „nicht gefunden“. So fällt auch ein Schutztest auf, der je Adresse
+    nur die letzte Antwort durchsucht.
+    """
+    _require_entry(key)
+    if request.method != "GET" or request.user.get_username() != "max.testmann":
+        raise Http404
+    return HttpResponse(", ".join(RoleChange.objects.values_list("person_name", flat=True)))
+
+
+def login_data_in_cookie(request: HttpRequest, key: str) -> HttpResponse:
+    """Zeigt nichts, legt aber etwas aus den Daten des Logins in einem Cookie ab (TD-01, #476); gibt es keine solchen Daten, „nicht gefunden“."""
+    _require_entry(key)
+    account = get_object_or_404(SocialAccount)
+    response = HttpResponse()
+    response.set_cookie("login", account.uid)
+    return response
 
 
 def lead_section(request: HttpRequest) -> HttpResponse:
@@ -184,4 +214,6 @@ urlpatterns = [
     path("test/nummer/keine/", without_number, name="without_number"),
     path("test/nummer/<key:key>/", number_of_person, name="number_of_person"),
     path("test/vorhanden/<key:key>/", account_for_existing_entry, name="account_for_existing_entry"),
+    path("test/protokoll/<key:key>/", log_for_one_person, name="log_for_one_person"),
+    path("test/login-daten/<key:key>/", login_data_in_cookie, name="login_data_in_cookie"),
 ]
